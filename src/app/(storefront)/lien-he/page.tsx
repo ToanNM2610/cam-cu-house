@@ -42,9 +42,11 @@ export default function LienHePage() {
     : (s.address && s.address.includes('Đắk Nông') ? s.address : dualAddress);
   const monThuHours = isEn && s.hours.monThuEn ? s.hours.monThuEn : s.hours.monThu;
   const friSunHours = isEn && s.hours.friSunEn ? s.hours.friSunEn : s.hours.friSun;
+  const rawEmbed = c?.contactMapEmbedUrl || '';
   const mapEmbedUrl =
-    c?.contactMapEmbedUrl ||
-    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3890.316875888277!2d107.69!3d11.99!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTHCsDU5JzI0LjAiTiAxMDfCsDQxJzI0LjAiRQ!5e0!3m2!1svi!2svn!4v1700000000000!5m2!1svi!2svn';
+    rawEmbed && !rawEmbed.includes('0x0%3A0x0')
+      ? rawEmbed
+      : 'https://maps.google.com/maps?q=11.99,107.69&z=15&output=embed';
 
   const contactEyebrow = isEn && c?.contactEyebrowEn ? c.contactEyebrowEn : (c?.contactEyebrow || (isEn ? 'MAP & BOTANICAL SANCTUARY CONTACT' : 'BẢN ĐỒ & LIÊN HỆ QUÁN'));
   const contactTitle = isEn && c?.contactTitleEn ? c.contactTitleEn : (c?.contactTitle || (isEn ? 'Contact & Directions' : 'Liên Hệ & Chỉ Đường'));
@@ -420,7 +422,36 @@ export default function LienHePage() {
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-3.5">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Quick Occasion Chips */}
+            <div className="flex flex-wrap items-center gap-2 pb-1">
+              <span className="text-xs font-mono text-ink-muted mr-1">
+                {isEn ? 'Quick select:' : 'Chọn nhanh:'}
+              </span>
+              {[
+                { label: isEn ? 'Morning Coffee' : 'Cà phê sáng', topic: 'Tư vấn chung' },
+                { label: isEn ? 'Evening BBQ' : 'Tiệc BBQ tối', topic: 'Đặt BBQ' },
+                { label: isEn ? 'Group / Birthday' : 'Họp nhóm / Sinh nhật', topic: 'Đặt BBQ' },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => {
+                    setSubject(chip.topic);
+                    if (!message.trim()) {
+                      setMessage(
+                        isEn
+                          ? `Inquiry regarding: ${chip.label}`
+                          : `Mình muốn hỏi thông tin về: ${chip.label}`
+                      );
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-[4px] bg-moss-soft hover:bg-accent-botanical hover:text-white border terroir-rule text-xs font-mono text-ink-primary transition-colors"
+                >
+                  + {chip.label}
+                </button>
+              ))}
+            </div>
             {errorMessage && (
               <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 rounded-xl text-xs font-sans flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />

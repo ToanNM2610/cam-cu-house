@@ -187,7 +187,15 @@ export default function QuickSupportWidget() {
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        aria-label={isOpen ? 'Đóng kênh hỗ trợ' : 'Mở kênh hỗ trợ'}
+        aria-label={
+          isOpen
+            ? isEn
+              ? 'Close support channels'
+              : 'Đóng kênh hỗ trợ'
+            : isEn
+            ? 'Open support channels'
+            : 'Mở kênh hỗ trợ'
+        }
         className="w-12 h-12 sm:w-13 sm:h-13 p-3 rounded-full bg-accent-botanical text-white shadow-xl flex items-center justify-center hover:bg-forest-800 transition-colors focus:outline-none focus:ring-4 focus:ring-accent-botanical/30"
       >
         {isOpen ? <X className="w-6 h-6" /> : <Headphones className="w-6 h-6" />}

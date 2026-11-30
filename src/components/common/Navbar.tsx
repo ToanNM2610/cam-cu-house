@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { useApp } from '@/context/AppContext';
 import { SPRING_PILL_TRANSITION } from '@/components/motion/EditorialMotion';
 import GlobalSearchModal from '@/components/common/GlobalSearchModal';
+import OpenStatusBadge from '@/components/common/OpenStatusBadge';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -165,7 +166,11 @@ export default function Navbar() {
   return (
     <>
       <header
-        className="fixed top-0 left-0 right-0 z-40 transition-colors duration-200 h-[72px] flex items-center bg-paper border-b border-forest-200 dark:border-forest-700 shadow-subtle"
+        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-200 h-[72px] flex items-center terroir-rule border-b ${
+          scrolled
+            ? 'bg-paper/85 backdrop-blur-md shadow-subtle'
+            : 'bg-paper/95 backdrop-blur-sm'
+        }`}
       >
         <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 h-[72px] flex items-center justify-between gap-6">
           {/* Zone 1: Brand Logo (Left, shrink-0 whitespace-nowrap) */}
@@ -212,13 +217,17 @@ export default function Navbar() {
             {/* Compact Global Search Button (Hidden on tiny mobile, visible sm+) */}
             <button
               onClick={() => setSearchOpen(true)}
-              className="hidden sm:flex h-9 px-3 rounded-full bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-primary hover:text-accent-botanical transition-all shadow-xs text-xs font-sans items-center gap-1.5 shrink-0 whitespace-nowrap"
-              title="Tìm kiếm (Ctrl + K)"
-              aria-label="Search"
+              className="hidden sm:flex h-9 px-3 rounded-full bg-moss-soft/90 border terroir-rule text-ink-primary hover:text-accent-botanical transition-all shadow-xs text-xs font-sans items-center gap-1.5 shrink-0 whitespace-nowrap"
+              title={language === 'en' ? 'Search (Ctrl + K)' : 'Tìm kiếm (Ctrl + K)'}
+              aria-label={language === 'en' ? 'Search' : 'Tìm kiếm'}
             >
               <Search className="w-3.5 h-3.5 text-accent-botanical shrink-0" />
-              <span className="hidden 2xl:inline text-[11px] text-ink-muted font-normal whitespace-nowrap">Ctrl K</span>
+              <span className="hidden 2xl:inline text-[11px] text-ink-muted font-mono whitespace-nowrap">Ctrl K</span>
             </button>
+
+            <div className="hidden 2xl:inline-flex shrink-0">
+              <OpenStatusBadge />
+            </div>
 
             {/* Bilingual Switcher Pill (VI / EN) (Hidden on tiny mobile, visible sm+) */}
             <div className="relative hidden sm:flex h-9 items-center rounded-full bg-forest-100 dark:bg-forest-900 p-0.5 border border-forest-200 dark:border-forest-700 text-xs font-sans shadow-xs shrink-0 whitespace-nowrap">

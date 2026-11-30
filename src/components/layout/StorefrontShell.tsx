@@ -126,6 +126,8 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
         gaId={data?.settings?.gaMeasurementId}
         gtmId={data?.settings?.gtmContainerId}
       />
+      {/* Subtle tactile organic paper-grain overlay */}
+      <div aria-hidden="true" className="terroir-grain-overlay fixed inset-0 z-[5] pointer-events-none" />
       {/* 120Hz/120fps 8K Cinematic Intro Preloader Overlay (Storefront Home Only) */}
       <Suspense fallback={null}>
         <CinematicIntro8K />

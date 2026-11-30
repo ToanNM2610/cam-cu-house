@@ -58,9 +58,9 @@ function PlateCard({
   return (
     <div
       onClick={onOpen}
-      className="group relative bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow duration-200 cursor-pointer flex flex-col justify-between h-full"
+      className="group relative bg-white dark:bg-forest-900 rounded-[6px] border terroir-rule overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow duration-200 cursor-pointer flex flex-col justify-between h-full"
     >
-      <div className="relative w-full aspect-[16/10] overflow-hidden bg-forest-100 dark:bg-forest-800 border-b border-forest-200 dark:border-forest-700">
+      <div className="relative w-full aspect-[4/5] sm:aspect-[3/2] overflow-hidden bg-moss-soft border-b terroir-rule">
         <img
           src={imgSrc}
           alt={title}
@@ -70,31 +70,33 @@ function PlateCard({
           className="w-full h-full object-cover block opacity-100 group-hover:scale-105 transition-transform duration-300 ease-out"
         />
 
-        <div className="absolute top-3 left-3 bg-white dark:bg-forest-900 px-2.5 py-1 rounded-md text-xs font-sans font-bold text-accent-botanical border border-forest-200 dark:border-forest-700 shadow-sm z-10">
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/35 to-transparent pointer-events-none" />
+
+        <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-[4px] text-xs font-mono font-bold text-white border border-white/15 shadow-sm z-10">
           {plate.id}
         </div>
 
-        <div className="absolute top-3 right-3 p-1.5 bg-white dark:bg-forest-900 rounded-full text-ink-muted opacity-0 group-hover:opacity-100 transition-opacity shadow-sm z-10">
-          <Maximize2 className="w-4 h-4 text-accent-botanical" />
+        <div className="absolute top-3 right-3 p-1.5 bg-black/70 backdrop-blur-md rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-sm z-10">
+          <Maximize2 className="w-4 h-4 text-emerald-300" />
         </div>
 
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-center gap-1.5 text-xs font-sans text-ink-primary bg-white dark:bg-forest-900 py-1.5 px-2.5 rounded-lg border border-forest-200 dark:border-forest-700 shadow-sm z-10">
-          <MapPin className="w-3.5 h-3.5 text-accent-botanical flex-shrink-0" />
+        <div className="absolute bottom-3 left-3 right-3 flex items-center gap-1.5 text-xs font-mono text-white z-10">
+          <MapPin className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0" />
           <span className="truncate">{location}</span>
         </div>
       </div>
 
       <div className="p-5 space-y-2 bg-white dark:bg-forest-900">
-        <div className="text-xs font-sans uppercase tracking-wider text-accent-botanical font-semibold">
+        <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-semibold">
           {chapter}
         </div>
-        <h3 className="font-serif text-base font-bold text-ink-primary line-clamp-1">
+        <h3 className="font-serif text-lg font-bold text-ink-primary line-clamp-1">
           {title}
         </h3>
-        <p className="text-xs text-ink-muted leading-relaxed line-clamp-3 font-sans">
+        <p className="text-sm text-ink-muted leading-relaxed line-clamp-3 font-sans">
           {description}
         </p>
-        <span className="text-xs font-sans text-accent-botanical font-medium block pt-1 group-hover:underline">
+        <span className="text-xs font-mono text-accent-botanical dark:text-emerald-300 font-medium block pt-1 group-hover:underline">
           {isEn ? 'Enlarge Plate →' : 'Phóng to chi tiết →'}
         </span>
       </div>

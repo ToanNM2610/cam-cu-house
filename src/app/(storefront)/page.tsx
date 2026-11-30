@@ -43,7 +43,7 @@ import {
 } from '@/components/motion/VividMotion';
 
 function BestSellerCard({ item, isEn }: { item: MenuItem; isEn: boolean }) {
-  const name = isEn && item.nameEn ? item.nameEn : item.vietnameseTitle;
+  const name = isEn && item.nameEn ? item.nameEn : (item.vietnameseTitle || item.name);
   const highlight = isEn && item.highlightEn ? item.highlightEn : item.highlight;
   const note = isEn && item.editorialNoteEn ? item.editorialNoteEn : item.editorialNote;
   const desc = isEn && item.descriptionEn ? item.descriptionEn : item.description;
@@ -59,52 +59,46 @@ function BestSellerCard({ item, isEn }: { item: MenuItem; isEn: boolean }) {
     : (isEn ? 'House Specialty' : 'Đặc sản Cẩm Cù');
 
   return (
-    <InteractiveTiltCard maxTilt={3.5} spotlight={true} className="h-full">
-      <div className="p-5 rounded-2xl bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 hover:border-accent-botanical/50 shadow-subtle transition-all duration-200 flex flex-col justify-between group h-full">
-        <div>
-          <div className="flex items-start justify-between gap-3 mb-2">
-            <div className="flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-serif text-lg font-bold text-ink-primary group-hover:text-accent-botanical transition-colors">
-                  {name}
-                </h3>
-                {highlight && (
-                  <span className="text-[10px] font-sans text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 rounded font-semibold flex items-center gap-1">
-                    <Sparkles className="w-2.5 h-2.5" />
-                    {highlight}
-                  </span>
-                )}
-              </div>
-              {note && (
-                <p className="text-xs font-serif italic text-accent-earth mt-0.5">
-                  {note}
-                </p>
-              )}
-            </div>
-            <div className="font-sans text-base font-bold text-accent-botanical whitespace-nowrap">
-              {item.priceDisplay || `${item.price.toLocaleString('vi-VN')}đ`}
-            </div>
-          </div>
-
-          <p className="text-xs text-ink-muted leading-relaxed line-clamp-2 mb-4 font-sans">
-            {desc}
-          </p>
+    <Link
+      href={isEn ? '/en/menu' : '/thuc-don'}
+      className="group block py-4 border-b terroir-rule hover:border-accent-botanical/60 transition-colors"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h3 className="font-serif text-lg font-bold text-ink-primary group-hover:text-accent-botanical transition-colors">
+            {name}
+          </h3>
+          {highlight && (
+            <span className="text-[11px] font-mono uppercase tracking-wider text-accent-earth bg-moss-soft px-2 py-0.5 rounded-[4px] border terroir-rule font-semibold inline-flex items-center gap-1">
+              <Sparkles className="w-2.5 h-2.5" />
+              {highlight}
+            </span>
+          )}
         </div>
-
-        <div className="pt-3 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between">
-          <span className="text-xs font-sans text-ink-muted">
-            {categoryLabel}
-          </span>
-          <Link
-            href={isEn ? '/en/menu' : '/thuc-don'}
-            className="text-xs font-sans text-accent-botanical dark:text-emerald-300 hover:underline font-semibold flex items-center gap-1"
-          >
-            <span>{isEn ? 'View Details' : 'Xem chi tiết'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+        <span className="hidden sm:block flex-1 border-b border-dotted border-ink-primary/20 mx-2" />
+        <div className="font-mono text-sm font-bold text-accent-botanical whitespace-nowrap">
+          {item.priceDisplay || `${item.price.toLocaleString('vi-VN')}₫`}
         </div>
       </div>
-    </InteractiveTiltCard>
+
+      {note && (
+        <p className="text-xs font-serif italic text-accent-earth mt-1">
+          {note}
+        </p>
+      )}
+
+      <p className="text-sm text-ink-muted leading-relaxed line-clamp-2 mt-1.5 font-sans">
+        {desc}
+      </p>
+
+      <div className="mt-2 flex items-center justify-between text-xs font-mono text-ink-muted">
+        <span>{categoryLabel}</span>
+        <span className="text-accent-botanical dark:text-emerald-300 font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+          <span>{isEn ? 'Tasting ledger' : 'Xem thực đơn'}</span>
+          <ArrowRight className="w-3 h-3" />
+        </span>
+      </div>
+    </Link>
   );
 }
 
@@ -253,13 +247,17 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* 2-Column Botanical Magazine Cover Grid */}
+          {/* 2-Column Botanical Magazine Cover Grid (Asymmetric) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Column: Monumental Editorial Typography */}
             <div className={`${c?.showHero3DBean !== false && c?.showHeroCoverImage !== false ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-5`}>
-              <div className="text-xs font-sans tracking-widest uppercase text-accent-botanical dark:text-emerald-300 font-semibold flex items-center gap-2">
-                <span className="w-7 h-px bg-accent-botanical" />
-                <span>{heroEyebrow}</span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-moss-soft border terroir-rule font-mono text-xs uppercase tracking-wider text-accent-earth font-semibold">
+                  11.99°N · 107.69°E · 600M
+                </span>
+                <span className="text-xs font-mono tracking-widest uppercase text-accent-botanical dark:text-emerald-300 font-semibold">
+                  {heroEyebrow}
+                </span>
               </div>
 
               <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-bold text-ink-primary tracking-tight leading-[0.94]">
@@ -269,46 +267,42 @@ export default function HomePage() {
                 </span>
               </h1>
 
-              <div className="space-y-2">
+              <div className="space-y-2 border-l-2 border-accent-earth/60 pl-4">
                 <p className="font-serif text-xl sm:text-2xl text-accent-earth italic leading-relaxed">
                   &ldquo;{heroTagline}&rdquo;
                 </p>
-                <div className="flex items-center gap-2 text-xs font-sans text-ink-muted pt-0.5">
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-sans text-ink-muted pt-0.5">
                   <MapPin className="w-3.5 h-3.5 text-accent-botanical dark:text-emerald-300 flex-shrink-0" />
                   <span>{heroAddress}</span>
                 </div>
               </div>
 
-              <p className="text-sm sm:text-base text-ink-primary/80 max-w-xl leading-relaxed">
+              <p className="text-sm sm:text-base text-ink-primary/85 max-w-xl leading-relaxed">
                 {heroDescription}
               </p>
 
               {/* Direct Action Navigation CTAs */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link href={isEn ? '/en/menu' : '/thuc-don'}>
-                  <MagneticButton className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-sm rounded-xl hover:bg-forest-800 transition-all shadow-md flex items-center gap-2 group active:scale-[0.98]">
+                  <MagneticButton className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-sm rounded-[6px] hover:bg-forest-800 transition-all shadow-md flex items-center gap-2 group active:scale-[0.98]">
                     <span>{isEn ? (c?.heroPrimaryCtaTextEn || 'Explore Menu (~67 Items)') : (c?.heroPrimaryCtaText || 'Khám phá Thực đơn (~67 món)')}</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </MagneticButton>
                 </Link>
 
-                <a
-                  href={s.links.googleMaps}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <Link href={isEn ? '/en/contact' : '/lien-he'}>
                   <MagneticButton
                     sheen={false}
-                    className="px-5 py-3.5 bg-white dark:bg-forest-900 border border-forest-300 dark:border-forest-700 text-ink-primary font-medium text-sm rounded-xl hover:bg-forest-50 dark:hover:bg-forest-800 transition-all shadow-subtle flex items-center gap-2 active:scale-[0.98]"
+                    className="px-5 py-3.5 terroir-glass text-ink-primary font-medium text-sm rounded-[6px] hover:border-accent-botanical transition-all shadow-subtle flex items-center gap-2 active:scale-[0.98]"
                   >
                     <Compass className="w-4 h-4 text-accent-earth" />
-                    <span>{isEn ? 'Google Maps Directions' : 'Chỉ đường Google Maps'}</span>
+                    <span>{isEn ? (c?.heroSecondaryCtaTextEn || 'Visit & Contact Beside Stream') : (c?.heroSecondaryCtaText || 'Ghé quán & Chỉ đường')}</span>
                   </MagneticButton>
-                </a>
+                </Link>
               </div>
             </div>
 
-            {/* Right Column: Editorial Photo Card */}
+            {/* Right Column: 4:5 Portrait Frame + 12% Liquid Glass Caption Card */}
             {c?.showHero3DBean !== false && c?.showHeroCoverImage !== false && (
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
@@ -316,17 +310,23 @@ export default function HomePage() {
                 transition={{ duration: 0.6, delay: 0.15, ease: EDITORIAL_EASE }}
                 className="lg:col-span-5 flex flex-col items-center justify-center w-full"
               >
-                <div className="w-full aspect-[4/3] rounded-3xl overflow-hidden border border-forest-200 dark:border-forest-700 shadow-elevated bg-forest-100 dark:bg-forest-900">
+                <div className="relative w-full aspect-[4/5] max-h-[540px] rounded-[6px] overflow-hidden border terroir-rule shadow-elevated bg-moss-soft">
                   <img
                     src={c?.heroCoverImage || '/uploads/gallery/fig-01.jpg'}
                     alt={isEn ? 'Cẩm Cù House streamside sanctuary' : 'Không gian bên suối Cẩm Cù House'}
                     className="w-full h-full object-cover"
                     loading="eager"
                   />
+                  <div className="absolute inset-x-3 bottom-3 p-3.5 rounded-[4px] bg-black/65 backdrop-blur-md border border-white/15 text-white">
+                    <div className="flex items-center justify-between text-xs font-mono text-emerald-300 mb-1">
+                      <span>FIG. 01</span>
+                      <span>GIA NGHĨA · 600M</span>
+                    </div>
+                    <p className="text-xs font-sans text-white/95 leading-snug">
+                      {isEn ? (c?.heroCaptionEn || 'Streamside Sanctuary, Dong Gia Nghia') : (c?.heroCaption || 'Không gian bên suối đá, Đông Gia Nghĩa')}
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-3 text-xs font-sans uppercase tracking-wider text-ink-muted">
-                  {isEn ? (c?.heroCaptionEn || 'Fig. 01 — Streamside Sanctuary, Gia Nghia') : (c?.heroCaption || 'Hình 01 — Không gian bên suối, Gia Nghĩa')}
-                </p>
               </motion.div>
             )}
           </div>
@@ -407,30 +407,32 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* 3 Philosophy Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-10">
+        {/* 3 Philosophy Manifesto Columns with 1px Swiss Vertical Dividers */}
+        <div className="grid grid-cols-1 md:grid-cols-3 border terroir-rule rounded-[6px] bg-white/75 dark:bg-forest-900/80 divide-y md:divide-y-0 md:divide-x terroir-rule mb-10">
           {philosophyCards.map((card, idx) => {
             const cardTitle = isEn && card.titleEn ? card.titleEn : card.title;
             const cardDesc = isEn && card.descEn ? card.descEn : card.desc;
+            const num = String(idx + 1).padStart(2, '0');
 
             return (
-              <ScrollLayoutCard3D key={idx} delay={idx * 0.08} className="h-full">
-                <InteractiveTiltCard maxTilt={3.5} spotlight={true} className="h-full">
-                  <div className="h-full p-6 rounded-2xl bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 shadow-subtle hover:shadow-elevated hover:border-accent-botanical/50 transition-all duration-300 flex flex-col justify-between">
-                    <div className="space-y-4">
-                      <div className="w-12 h-12 rounded-xl bg-forest-100 dark:bg-forest-800 flex items-center justify-center">
-                        {renderPhilosophyIcon(card.iconName)}
-                      </div>
-                      <h3 className="font-serif text-xl font-bold text-ink-primary">
-                        {cardTitle}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-ink-muted leading-relaxed font-sans">
-                        {cardDesc}
-                      </p>
-                    </div>
+              <div key={idx} className="p-6 sm:p-8 flex flex-col justify-between space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold tracking-widest text-accent-earth">
+                    {num} · TERROIR
+                  </span>
+                  <div className="w-10 h-10 rounded-[4px] bg-moss-soft border terroir-rule flex items-center justify-center">
+                    {renderPhilosophyIcon(card.iconName)}
                   </div>
-                </InteractiveTiltCard>
-              </ScrollLayoutCard3D>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-serif text-xl font-bold text-ink-primary">
+                    {cardTitle}
+                  </h3>
+                  <p className="text-sm text-ink-muted leading-relaxed font-sans">
+                    {cardDesc}
+                  </p>
+                </div>
+              </div>
             );
           })}
         </div>
@@ -475,12 +477,10 @@ export default function HomePage() {
           </Link>
         </div>
 
-        {/* Grid of Highlighted Items */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {highlightedItems.map((item, idx) => (
-            <ScrollLayoutCard3D key={item.id} delay={(idx % 3) * 0.06}>
-              <BestSellerCard item={item} isEn={isEn} />
-            </ScrollLayoutCard3D>
+        {/* 2-Column Editorial Tasting Ledger (Text-Only) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-2 border-t terroir-rule pt-4">
+          {highlightedItems.map((item) => (
+            <BestSellerCard key={item.id} item={item} isEn={isEn} />
           ))}
         </div>
       </div>
@@ -514,7 +514,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        {/* 6 Featured Spatial Plates */}
+        {/* Asymmetric 30-Plate Editorial Strip */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {featuredPlates.map((plate, idx) => {
             const figNum = plate.id.replace(/[^0-9]/g, '').padStart(2, '0');
@@ -523,23 +523,23 @@ export default function HomePage() {
             const location = isEn && plate.locationEn ? plate.locationEn : plate.locationVi;
 
             return (
-              <ScrollLayoutCard3D key={plate.id} delay={(idx % 3) * 0.06}>
+              <ScrollLayoutCard3D key={plate.id} delay={(idx % 3) * 0.06} className={idx === 0 ? 'lg:col-span-2' : ''}>
                 <Link href={isEn ? '/en/space' : '/khong-gian'} className="group block h-full">
-                  <div className="h-full bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow duration-200 flex flex-col justify-between">
-                    <div className="relative aspect-[16/10] overflow-hidden bg-forest-100 dark:bg-forest-800">
+                  <div className="h-full bg-white dark:bg-forest-900 rounded-[6px] border terroir-rule overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow duration-200 flex flex-col justify-between">
+                    <div className={`relative ${idx === 0 ? 'aspect-[16/9]' : 'aspect-[3/2]'} overflow-hidden bg-moss-soft`}>
                       <img
                         src={imgSrc}
                         alt={title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                       />
-                      <div className="absolute top-3 left-3 bg-white/90 dark:bg-forest-900/90 backdrop-blur-sm px-2.5 py-1 rounded text-xs font-sans font-bold text-accent-botanical">
+                      <div className="absolute top-3 left-3 bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-[4px] text-xs font-mono font-bold text-white border border-white/15">
                         {plate.id}
                       </div>
                     </div>
                     <div className="p-4 space-y-1">
-                      <div className="text-xs font-sans text-accent-earth flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-accent-botanical" />
+                      <div className="text-xs font-mono text-accent-earth flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-accent-botanical shrink-0" />
                         <span>{location}</span>
                       </div>
                       <h3 className="font-serif text-base font-bold text-ink-primary group-hover:text-accent-botanical transition-colors">

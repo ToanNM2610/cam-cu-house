@@ -138,11 +138,11 @@ export default function GioiThieuPage() {
           <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary leading-tight">
             {isEn ? 'A Green Valley In The Heart Of Gia Nghia' : 'Một Thung Lũng Xanh Giữa Lòng Phố Núi'}
           </h2>
-          <p className="text-sm text-ink-muted leading-relaxed whitespace-pre-line font-sans">
+          <p className="terroir-dropcap text-sm sm:text-base text-ink-muted leading-relaxed whitespace-pre-line font-sans">
             {brandStoryContent}
           </p>
-          <div className="p-5 bg-forest-100 dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 text-xs font-sans text-ink-muted leading-relaxed">
-            <span className="font-bold text-ink-primary block mb-1">
+          <div className="p-5 bg-moss-soft rounded-[6px] border terroir-rule text-xs sm:text-sm font-sans text-ink-muted leading-relaxed">
+            <span className="font-bold text-ink-primary block mb-1 font-serif">
               {isEn ? 'Cẩm Cù Philosophy:' : 'Triết lý Cẩm Cù:'}
             </span>
             {brandStoryPhilosophy}
@@ -152,7 +152,7 @@ export default function GioiThieuPage() {
         {/* Three Botanical Pillars */}
         <div className="lg:col-span-7 space-y-6">
           {c?.brandStoryImageUrl && (
-            <div className="h-64 sm:h-72 w-full rounded-2xl overflow-hidden shadow-subtle border border-forest-200 dark:border-forest-700">
+            <div className="h-64 sm:h-72 w-full rounded-[6px] overflow-hidden shadow-subtle border terroir-rule">
               <img
                 src={c.brandStoryImageUrl}
                 alt={brandStoryTitle}

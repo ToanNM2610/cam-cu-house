@@ -13,45 +13,51 @@ function MenuItemCard({
   isEn,
   usdRate = 25000,
   showPrices = true,
+  currencyMode = 'vnd',
 }: {
   item: MenuItem;
   isEn: boolean;
   usdRate?: number;
   showPrices?: boolean;
+  currencyMode?: 'vnd' | 'usd';
 }) {
   const isAvailable = item.inStock !== false && (item as any).isAvailable !== false;
   const name = isEn && item.nameEn ? item.nameEn : (item.vietnameseTitle || (item as any).nameVi || item.name);
   const highlight = isEn && item.highlightEn ? item.highlightEn : item.highlight;
-  const note = isEn && item.editorialNoteEn ? item.editorialNoteEn : item.editorialNote;
+  const rawNote = isEn && item.editorialNoteEn ? item.editorialNoteEn : item.editorialNote;
+  const note = isEn && rawNote === 'Rang củi thơm nồng đượm vị Đăk Nông'
+    ? 'Wood-roasted Dak Nong aroma'
+    : rawNote;
   const desc = isEn && item.descriptionEn ? item.descriptionEn : (item.description || (item as any).descVi);
   const variants = isEn && item.variantsEn && item.variantsEn.length > 0 ? item.variantsEn : item.variants;
   const usdPrice = (item.price / (usdRate || 25000)).toFixed(2);
+  const saleUsdPrice = item.salePriceVnd ? (item.salePriceVnd / (usdRate || 25000)).toFixed(2) : null;
 
   return (
-    <InteractiveTiltCard maxTilt={2.8} spotlight={true} className="h-full">
+    <InteractiveTiltCard maxTilt={2.0} spotlight={true} className="h-full">
       <div
-        className={`p-5 sm:p-6 rounded-2xl bg-white dark:bg-forest-900 border transition-all duration-200 flex flex-col justify-between h-full ${
+        className={`p-5 sm:p-6 rounded-[6px] bg-white dark:bg-forest-900 border transition-all duration-200 flex flex-col justify-between h-full ${
           isAvailable
-            ? 'border-forest-100 dark:border-forest-700/60 hover:border-accent-botanical/50 shadow-subtle'
-            : 'border-red-100 dark:border-red-900/40 bg-red-50/20 dark:bg-red-950/20 opacity-75'
+            ? 'terroir-rule hover:border-accent-botanical/60 shadow-subtle'
+            : 'border-red-200/70 dark:border-red-900/50 bg-red-50/20 dark:bg-red-950/20 opacity-80'
         }`}
       >
         <div>
-          {/* Title & Price Header */}
-          <div className="flex items-start justify-between gap-4 mb-2">
+          {/* Title & Dotted Leader & Monospace Price Header */}
+          <div className="flex items-baseline justify-between gap-2 mb-2">
             <div className="flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-serif text-lg sm:text-xl font-bold text-ink-primary tracking-tight">
                   {name}
                 </h3>
                 {highlight && (
-                  <span className="text-[10px] font-sans text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/60 px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-accent-earth bg-moss-soft border terroir-rule px-2 py-0.5 rounded-[4px] font-semibold inline-flex items-center gap-1">
                     <Sparkles className="w-2.5 h-2.5" />
                     {highlight}
                   </span>
                 )}
                 {!isAvailable && (
-                  <span className="text-[10px] font-sans text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950/60 px-2 py-0.5 rounded-full font-bold">
+                  <span className="text-[11px] font-mono uppercase text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950/60 px-2 py-0.5 rounded-[4px] font-bold">
                     {isEn ? 'Sold Out' : 'Tạm hết món'}
                   </span>
                 )}
@@ -63,28 +69,30 @@ function MenuItemCard({
               )}
             </div>
 
+            <span className="hidden sm:block w-8 border-b border-dotted border-ink-primary/20 self-center" />
+
             {/* Price */}
             <div className="flex flex-col items-end shrink-0 whitespace-nowrap">
               {showPrices && (
                 <>
                   {item.salePriceVnd && item.salePriceVnd < item.price ? (
                     <div className="flex flex-col items-end">
-                      <span className="font-sans text-base font-bold text-accent-earth">
-                        {item.salePriceVnd.toLocaleString('vi-VN')}đ
+                      <span className="font-mono text-base font-bold text-accent-earth">
+                        {currencyMode === 'usd' ? `$${saleUsdPrice}` : `${item.salePriceVnd.toLocaleString('vi-VN')}₫`}
                       </span>
                       <span className="font-mono text-xs text-ink-muted line-through">
-                        {item.price.toLocaleString('vi-VN')}đ
+                        {currencyMode === 'usd' ? `$${usdPrice}` : `${item.price.toLocaleString('vi-VN')}₫`}
                       </span>
                     </div>
                   ) : (
-                    <span className="font-sans text-base font-bold text-accent-botanical">
-                      {item.priceDisplay || `${item.price.toLocaleString('vi-VN')}đ`}
+                    <span className="font-mono text-base font-bold text-accent-botanical">
+                      {currencyMode === 'usd' ? `$${usdPrice} USD` : (item.priceDisplay || `${item.price.toLocaleString('vi-VN')}₫`)}
                     </span>
                   )}
                 </>
               )}
-              {showPrices && isEn && (
-                <span className="block text-[11px] font-normal text-ink-muted font-sans">
+              {showPrices && isEn && currencyMode === 'vnd' && (
+                <span className="block text-[11px] font-mono text-ink-muted">
                   ~ ${usdPrice} USD
                 </span>
               )}
@@ -100,12 +108,12 @@ function MenuItemCard({
           {(item.originRegion || item.tastingNotes || item.servingSize) && (
             <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-mono text-ink-muted">
               {item.originRegion && (
-                <span className="px-2 py-0.5 rounded bg-moss-soft border border-forest-200/70 dark:border-forest-700 text-accent-earth font-medium">
+                <span className="px-2 py-0.5 rounded-[4px] bg-moss-soft border terroir-rule text-accent-earth font-medium">
                   {item.originRegion}
                 </span>
               )}
               {item.tastingNotes && (
-                <span className="px-2 py-0.5 rounded bg-moss-soft border border-forest-200/70 dark:border-forest-700">
+                <span className="px-2 py-0.5 rounded-[4px] bg-moss-soft border terroir-rule">
                   {item.tastingNotes}
                 </span>
               )}
@@ -119,19 +127,25 @@ function MenuItemCard({
 
           {/* Available Variant Labels */}
           {variants && variants.length > 0 && (
-            <div className="pt-2 border-t border-forest-100/70 dark:border-forest-800 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-sans text-forest-600 dark:text-forest-400 mr-1">
+            <div className="pt-2.5 border-t terroir-rule flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-mono text-ink-muted mr-1">
                 {isEn ? 'Options:' : 'Tùy chọn:'}
               </span>
-              {variants.map((v) => (
-                <span
-                  key={v.id}
-                  className="px-2 py-0.5 rounded-md bg-forest-50 dark:bg-forest-800/80 text-forest-700 dark:text-forest-200 text-xs font-sans border border-forest-200/60 dark:border-forest-700"
-                >
-                  {v.name} {showPrices && `• ${v.price.toLocaleString('vi-VN')}đ`}
-                  {showPrices && isEn && ` (~$${(v.price / (usdRate || 25000)).toFixed(2)})`}
-                </span>
-              ))}
+              {variants.map((v) => {
+                const vName = isEn && v.name === 'Cà phê Đen'
+                  ? 'Black Coffee'
+                  : isEn && v.name === 'Cà phê Sữa'
+                  ? 'Milk Coffee'
+                  : v.name;
+                return (
+                  <span
+                    key={v.id}
+                    className="px-2 py-0.5 rounded-[4px] bg-moss-soft text-ink-primary text-xs font-mono border terroir-rule"
+                  >
+                    {vName} {showPrices && (currencyMode === 'usd' ? `• $${(v.price / (usdRate || 25000)).toFixed(2)}` : `• ${v.price.toLocaleString('vi-VN')}₫`)}
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>
@@ -158,6 +172,7 @@ export default function MenuSection() {
   const [activeCategory, setActiveCategory] = useState<CategoryId | 'all'>('coffee');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMood, setSelectedMood] = useState<'all' | 'alert' | 'warm' | 'refresh' | 'food'>('all');
+  const [currencyMode, setCurrencyMode] = useState<'vnd' | 'usd'>('vnd');
 
   const categories = [
     { id: 'coffee', label: isEn ? 'Coffee' : 'Cà phê', icon: Coffee },
@@ -329,11 +344,30 @@ export default function MenuSection() {
               </button>
             );
           })}
+
+          {showPrices && (
+            <div className="flex items-center rounded-lg bg-moss-soft border terroir-rule p-0.5 ml-1 shrink-0 font-mono text-xs">
+              <button
+                type="button"
+                onClick={() => setCurrencyMode('vnd')}
+                className={`px-2.5 py-1 rounded-[4px] transition-colors ${currencyMode === 'vnd' ? 'bg-accent-botanical text-white font-bold' : 'text-ink-muted hover:text-ink-primary'}`}
+              >
+                VND
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrencyMode('usd')}
+                className={`px-2.5 py-1 rounded-[4px] transition-colors ${currencyMode === 'usd' ? 'bg-accent-botanical text-white font-bold' : 'text-ink-muted hover:text-ink-primary'}`}
+              >
+                USD
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Menu Item Grid */}
-      <motion.div layout className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-6">
+      <motion.div layout className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
         <AnimatePresence mode="popLayout">
           {filteredItems.map((item) => (
             <motion.div
@@ -349,6 +383,7 @@ export default function MenuSection() {
                 isEn={isEn}
                 usdRate={data.settings.usdExchangeRate}
                 showPrices={showPrices}
+                currencyMode={currencyMode}
               />
             </motion.div>
           ))}
