@@ -16,15 +16,35 @@ async function main() {
   }
 
   console.log('🚀 [db-prepare] Syncing additive Prisma schema safely (zero data loss)...');
+  let pushOk = false;
   try {
-    execSync('npx prisma db push', { stdio: 'inherit' });
+    execSync('npx prisma db push --skip-generate', { stdio: 'inherit' });
     console.log('✓ [db-prepare] Prisma db push completed cleanly.');
+    pushOk = true;
   } catch (pushErr) {
-    console.error('⚠️ [db-prepare] Non-destructive db push encountered a notice (continuing cleanly):', pushErr);
+    console.error('⚠️ [db-prepare] Non-destructive db push failed; applying additive auth/analytics DDL fallback...', pushErr?.message || pushErr);
   }
 
   const prisma = new PrismaClient();
   try {
+    if (!pushOk) {
+      const ddlStatements = [
+        `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "totpSecret" TEXT`,
+        `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "totpEnabled" BOOLEAN NOT NULL DEFAULT false`,
+        `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "totpRecoveryCodes" TEXT`,
+        `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "lastLoginAt" TIMESTAMP(3)`,
+        `CREATE TABLE IF NOT EXISTS "AdminSession" ("id" TEXT NOT NULL, "sessionToken" TEXT NOT NULL, "userId" TEXT NOT NULL, "expiresAt" TIMESTAMP(3) NOT NULL, "ipAddress" TEXT, "userAgent" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "AdminSession_pkey" PRIMARY KEY ("id"))`,
+        `CREATE UNIQUE INDEX IF NOT EXISTS "AdminSession_sessionToken_key" ON "AdminSession"("sessionToken")`,
+        `CREATE TABLE IF NOT EXISTS "AnalyticsEvent" ("id" TEXT NOT NULL, "eventName" TEXT NOT NULL, "path" TEXT, "label" TEXT, "metadata" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "AnalyticsEvent_pkey" PRIMARY KEY ("id"))`,
+      ];
+      for (const sql of ddlStatements) {
+        await prisma.$executeRawUnsafe(sql).catch((e) => {
+          console.warn('⚠️ [db-prepare] Additive DDL notice:', e?.message || e);
+        });
+      }
+      console.log('✓ [db-prepare] Additive auth/analytics DDL fallback finished.');
+    }
+
     const [adminCount, storeSettings, menuCount] = await Promise.all([
       prisma.adminUser.count().catch(() => 0),
       prisma.storeSettings.findUnique({ where: { id: 'default' } }).catch(() => null),

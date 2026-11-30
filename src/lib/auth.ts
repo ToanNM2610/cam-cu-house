@@ -98,6 +98,7 @@ export async function createPersistedAdminSession(
     null;
   const userAgent = req?.headers.get('user-agent')?.slice(0, 240) || null;
 
+  let persisted = false;
   try {
     await prisma.adminSession.create({
       data: {
@@ -109,15 +110,40 @@ export async function createPersistedAdminSession(
         userAgent,
       },
     });
+    persisted = true;
     await prisma.adminUser.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     }).catch(() => {});
-  } catch (err) {
-    console.warn('Could not persist AdminSession row:', err);
+  } catch (err: any) {
+    if (err?.code === 'P2021') {
+      try {
+        await prisma.$executeRawUnsafe(
+          `CREATE TABLE IF NOT EXISTS "AdminSession" ("id" TEXT NOT NULL, "sessionToken" TEXT NOT NULL, "userId" TEXT NOT NULL, "expiresAt" TIMESTAMP(3) NOT NULL, "ipAddress" TEXT, "userAgent" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "AdminSession_pkey" PRIMARY KEY ("id"))`
+        );
+        await prisma.$executeRawUnsafe(
+          `CREATE UNIQUE INDEX IF NOT EXISTS "AdminSession_sessionToken_key" ON "AdminSession"("sessionToken")`
+        );
+        await prisma.adminSession.create({
+          data: {
+            id: sessionId,
+            sessionToken: hashSessionToken(token),
+            userId: user.id,
+            expiresAt,
+            ipAddress,
+            userAgent,
+          },
+        });
+        persisted = true;
+      } catch (retryErr) {
+        console.warn('Could not persist AdminSession row after DDL:', retryErr);
+      }
+    } else {
+      console.warn('Could not persist AdminSession row:', err);
+    }
   }
 
-  return { token, sessionId };
+  return { token: persisted ? token : createSessionToken(user), sessionId };
 }
 
 export function verifySessionToken(token: string): SessionPayload | null {

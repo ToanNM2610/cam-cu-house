@@ -13,6 +13,25 @@ import { recordAuditLog } from '@/lib/audit';
 
 export const dynamic = 'force-dynamic';
 
+async function ensureAuthTablesAdditive() {
+  const ddl = [
+    `CREATE TABLE IF NOT EXISTS "AdminUser" ("id" TEXT NOT NULL, "username" TEXT NOT NULL, "passwordHash" TEXT NOT NULL, "fullName" TEXT NOT NULL, "role" TEXT NOT NULL DEFAULT 'EDITOR', "isActive" BOOLEAN NOT NULL DEFAULT true, "totpSecret" TEXT, "totpEnabled" BOOLEAN NOT NULL DEFAULT false, "totpRecoveryCodes" TEXT, "lastLoginAt" TIMESTAMP(3), "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "AdminUser_pkey" PRIMARY KEY ("id"))`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "AdminUser_username_key" ON "AdminUser"("username")`,
+    `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "totpSecret" TEXT`,
+    `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "totpEnabled" BOOLEAN NOT NULL DEFAULT false`,
+    `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "totpRecoveryCodes" TEXT`,
+    `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "lastLoginAt" TIMESTAMP(3)`,
+    `CREATE TABLE IF NOT EXISTS "AdminSession" ("id" TEXT NOT NULL, "sessionToken" TEXT NOT NULL, "userId" TEXT NOT NULL, "expiresAt" TIMESTAMP(3) NOT NULL, "ipAddress" TEXT, "userAgent" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "AdminSession_pkey" PRIMARY KEY ("id"))`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "AdminSession_sessionToken_key" ON "AdminSession"("sessionToken")`,
+    `CREATE TABLE IF NOT EXISTS "AuditLog" ("id" TEXT NOT NULL, "action" TEXT NOT NULL, "module" TEXT NOT NULL, "recordId" TEXT, "details" TEXT, "userId" TEXT, "username" TEXT, "ipAddress" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id"))`,
+  ];
+  for (const sql of ddl) {
+    await prisma.$executeRawUnsafe(sql).catch((err) => {
+      console.warn('Additive auth DDL notice:', err?.message || err);
+    });
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -30,9 +49,33 @@ export async function POST(req: NextRequest) {
       console.warn('ensureDatabaseSeeded warning in login:', seedErr);
     }
 
-    let user = await prisma.adminUser.findUnique({
-      where: { username: cleanUsername },
-    });
+    const adminUserSelect = {
+      id: true,
+      username: true,
+      passwordHash: true,
+      fullName: true,
+      role: true,
+      isActive: true,
+      totpSecret: true,
+      totpEnabled: true,
+    } as const;
+
+    let user = await prisma.adminUser
+      .findUnique({
+        where: { username: cleanUsername },
+        select: adminUserSelect,
+      })
+      .catch(async (findErr: any) => {
+        if (findErr?.code === 'P2021' || findErr?.code === 'P2022') {
+          console.warn('AdminUser schema mismatch on login, applying additive DDL:', findErr.code);
+          await ensureAuthTablesAdditive();
+          return prisma.adminUser.findUnique({
+            where: { username: cleanUsername },
+            select: adminUserSelect,
+          });
+        }
+        throw findErr;
+      });
 
     if (!user && cleanUsername === 'admin') {
       const envInitialPass = (process.env.INITIAL_ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || '').trim();
@@ -47,6 +90,7 @@ export async function POST(req: NextRequest) {
               role: 'SUPER_ADMIN',
               isActive: true,
             },
+            select: adminUserSelect,
           });
         } catch (createErr) {
           console.warn('Auto-create initial admin failed:', createErr);
@@ -95,17 +139,23 @@ export async function POST(req: NextRequest) {
       let isTotpValid = verifyTotpCode(user.totpSecret, cleanCode);
 
       // Check one-time recovery codes if TOTP didn't match
-      if (!isTotpValid && user.totpRecoveryCodes) {
+      if (!isTotpValid) {
         try {
-          const codes: string[] = JSON.parse(user.totpRecoveryCodes);
-          const idx = codes.findIndex((c) => c.toUpperCase() === cleanCode.toUpperCase());
-          if (idx !== -1) {
-            isTotpValid = true;
-            codes.splice(idx, 1);
-            await prisma.adminUser.update({
-              where: { id: user.id },
-              data: { totpRecoveryCodes: JSON.stringify(codes) },
-            });
+          const recRow = await prisma.adminUser.findUnique({
+            where: { id: user.id },
+            select: { totpRecoveryCodes: true },
+          });
+          if (recRow?.totpRecoveryCodes) {
+            const codes: string[] = JSON.parse(recRow.totpRecoveryCodes);
+            const idx = codes.findIndex((c) => c.toUpperCase() === cleanCode.toUpperCase());
+            if (idx !== -1) {
+              isTotpValid = true;
+              codes.splice(idx, 1);
+              await prisma.adminUser.update({
+                where: { id: user.id },
+                data: { totpRecoveryCodes: JSON.stringify(codes) },
+              });
+            }
           }
         } catch {
           // ignore
@@ -158,7 +208,8 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error: any) {
-    console.error('Error in login handler:', error);
+    const code = error?.code || error?.name || 'UNKNOWN';
+    console.error(`Error in login handler [${code}]:`, error?.message || error);
     const dbUrl = process.env.DATABASE_URL || '';
     if (!dbUrl || dbUrl.includes('dummy:dummy@localhost') || error?.code === 'P1001' || error?.code === 'P1000') {
       return apiError(
@@ -166,6 +217,6 @@ export async function POST(req: NextRequest) {
         500
       );
     }
-    return apiError('Lỗi xác thực hệ thống. Vui lòng kiểm tra kết nối CSDL và thử lại sau.', 500);
+    return apiError(`Lỗi xác thực hệ thống (${code}). Vui lòng kiểm tra kết nối CSDL và thử lại sau.`, 500);
   }
 }
