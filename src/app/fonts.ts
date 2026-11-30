@@ -1,16 +1,15 @@
 import { Lora, Newsreader, Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 
 export const lora = Lora({
-  subsets: ["vietnamese", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
+  subsets: ["vietnamese", "latin"],
   style: ["normal", "italic"],
   display: "swap",
+  adjustFontFallback: false,
   variable: "--font-lora",
 });
 
 export const newsreader = Newsreader({
-  subsets: ["vietnamese", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
+  subsets: ["vietnamese", "latin"],
   style: ["normal", "italic"],
   display: "swap",
   adjustFontFallback: false,
@@ -18,15 +17,14 @@ export const newsreader = Newsreader({
 });
 
 export const beVietnamPro = Be_Vietnam_Pro({
-  subsets: ["vietnamese", "latin-ext"],
+  subsets: ["vietnamese", "latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
   variable: "--font-be-vietnam",
 });
 
 export const jetbrainsMono = JetBrains_Mono({
-  subsets: ["vietnamese", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
+  subsets: ["vietnamese", "latin"],
   display: "swap",
   variable: "--font-mono",
 });

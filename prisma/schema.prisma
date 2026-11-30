@@ -71,25 +71,25 @@ model SiteSettings {
 
 model StoreSettings {
   id              String   @id @default("default")
-  name            String
-  tagline         String
+  name            String   @default("")
+  tagline         String   @default("")
   taglineEn       String   @default("Botanical Eco-Coffee & Streamside Sanctuary")
-  address         String
+  address         String   @default("")
   addressEn       String   @default("Alley 437 Hung Vuong, Dong Gia Nghia, Lam Dong")
-  hotlines        String   // JSON array of strings
-  email           String
-  monThuHours     String
+  hotlines        String   @default("[]") // JSON array of strings
+  email           String   @default("")
+  monThuHours     String   @default("")
   monThuHoursEn   String   @default("Mon – Thu: 07:00 – 18:00")
-  friSunHours     String
+  friSunHours     String   @default("")
   friSunHoursEn   String   @default("Fri – Sun: 07:00 – 22:00")
   timezone        String   @default("Asia/Ho_Chi_Minh")
-  socialProof     String
+  socialProof     String   @default("")
   socialProofEn   String   @default("100% Recommended (Based on 8/8 customer reviews)")
-  googleMapsUrl   String
-  facebookUrl     String
-  tiktokUrl       String
-  youtubeUrl      String
-  announcement    String
+  googleMapsUrl   String   @default("")
+  facebookUrl     String   @default("")
+  tiktokUrl       String   @default("")
+  youtubeUrl      String   @default("")
+  announcement    String   @default("")
   announcementEn  String   @default("Acoustic live music by the stream every Saturday evening (19:30 - 21:30)")
   footerDesc      String   @default("Cà phê sinh thái bên bờ suối — Xanh sạch, trong lành, hòa mình với thiên nhiên giữa lòng Đông Gia Nghĩa, Lâm Đồng. Thức uống thảo mộc và cà phê rang mộc.")
   footerDescEn    String   @default("Eco-coffee sanctuary nestled beside a natural stream in Dong Gia Nghia, Lam Dong. Wood-roasted coffee, fresh herbal teas, and tranquil rainforest canopy.")
@@ -141,11 +141,11 @@ model PageConfig {
   id         String   @id @default(cuid())
   pageKey    String   @unique // 'home' | 'about' | 'space' | 'menu' | 'reviews' | 'news' | 'contact'
   enabled    Boolean  @default(true)
-  seoTitleVi String
-  seoTitleEn String
-  seoDescVi  String
-  seoDescEn  String
-  sections   Json
+  seoTitleVi String   @default("")
+  seoTitleEn String   @default("")
+  seoDescVi  String   @default("")
+  seoDescEn  String   @default("")
+  sections   Json     @default("{}")
   updatedAt  DateTime @updatedAt
 }
 
@@ -171,7 +171,7 @@ model SiteContent {
   philosophyLeadEn        String   @default("In the heart of Dong Gia Nghia, Lam Dong, Cẩm Cù House is nestled down a tree-shaded slope at Alley 437 Hung Vuong, sitting peacefully along a gentle natural stream flowing year-round.")
   philosophyStory         String   @default("Chúng tôi giữ lại nguyên vẹn nét hoang sơ của ghềnh đá, tán cây rừng và làn hơi nước mát lạnh để tạo nên một chốn dừng chân thanh sạch, bình yên đúng nghĩa cho bạn và người thương.")
   philosophyStoryEn       String   @default("We preserve the pristine basalt rocks, rainforest canopy, and cool water mists to create a truly pure, serene haven for you and your loved ones.")
-  philosophyCards         String
+  philosophyCards         String   @default("[]")
   philosophyCardsEn       String?
 
   showFeaturedMenu        Boolean  @default(true)
@@ -336,8 +336,8 @@ model SiteContent {
 // ============================================================================
 model MenuCategory {
   id         String     @id
-  nameVi     String
-  nameEn     String
+  nameVi     String     @default("")
+  nameEn     String     @default("")
   slug       String     @unique
   sortOrder  Int        @default(0)
   orderIndex Int        @default(0)
@@ -350,7 +350,7 @@ model MenuItem {
   category        MenuCategory  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   sortOrder       Int           @default(0)
   orderIndex      Int           @default(0)
-  nameVi          String
+  nameVi          String        @default("")
   nameEn          String?
   name            String?
   vietnameseTitle String?
@@ -406,10 +406,10 @@ model ProductVariant {
   id           String   @id @default(cuid())
   menuItemId   String
   menuItem     MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
-  nameVi       String
+  nameVi       String   @default("")
   nameEn       String?
   sku          String?
-  priceVnd     Int
+  priceVnd     Int      @default(0)
   salePriceVnd Int?
   stockOnHand  Int      @default(0)
   sortOrder    Int      @default(0)
@@ -440,12 +440,12 @@ model StockMovement {
 model GalleryPlate {
   id             String   @id // 'FIG. 01' - 'FIG. 30'
   code           String   @unique
-  titleVi        String
-  titleEn        String
-  captionVi      String
-  captionEn      String
+  titleVi        String   @default("")
+  titleEn        String   @default("")
+  captionVi      String   @default("")
+  captionEn      String   @default("")
   zoneTag        String   @default("Bờ suối")
-  imageUrl       String
+  imageUrl       String   @default("")
   sortOrder      Int      @default(0)
   isVisible      Boolean  @default(true)
   chapter        Int      @default(1)
@@ -459,16 +459,16 @@ model GalleryPlate {
 
 model SpatialFigure {
   id             String  @id
-  chapter        Int
-  chapterTitleVi String
+  chapter        Int     @default(1)
+  chapterTitleVi String  @default("")
   chapterTitleEn String  @default("")
-  titleVi        String
+  titleVi        String  @default("")
   titleEn        String  @default("")
-  locationVi     String
+  locationVi     String  @default("")
   locationEn     String  @default("")
-  descriptionVi  String
+  descriptionVi  String  @default("")
   descriptionEn  String  @default("")
-  imageUrl       String
+  imageUrl       String  @default("")
   customGlbUrl   String?
   aspectRatio    String? @default("4/3")
 }

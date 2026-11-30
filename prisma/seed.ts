@@ -1436,29 +1436,27 @@ export async function seedDatabase() {
     });
   }
 
-  // 12. AdminUser (SUPER_ADMIN) — idempotent upsert when env password is provided
+  // 12. AdminUser (SUPER_ADMIN)
   console.log('12. Seeding AdminUser...');
-  const initialPass = (process.env.ADMIN_INITIAL_PASSWORD || process.env.INITIAL_ADMIN_PASSWORD || '').trim();
-  if (initialPass) {
-    await prisma.adminUser.upsert({
-      where: { username: 'admin' },
-      update: {
-        role: 'SUPER_ADMIN',
-        isActive: true,
-      },
-      create: {
-        username: 'admin',
-        passwordHash: hashPassword(initialPass),
-        fullName: 'Quản Trị Viên Cẩm Cù',
-        role: 'SUPER_ADMIN',
-        isActive: true,
-      },
-    });
-    console.log('✓ Upserted super-admin account "admin"');
-  } else {
-    const existingAdmin = await prisma.adminUser.findUnique({ where: { username: 'admin' } });
-    if (!existingAdmin) {
+  const existingAdmin = await prisma.adminUser.findUnique({
+    where: { username: 'admin' },
+  });
+
+  if (!existingAdmin) {
+    const initialPass = (process.env.ADMIN_INITIAL_PASSWORD || process.env.INITIAL_ADMIN_PASSWORD || '').trim();
+    if (!initialPass) {
       console.warn('⚠️ ADMIN_INITIAL_PASSWORD / INITIAL_ADMIN_PASSWORD not set; skipping default admin creation.');
+    } else {
+      await prisma.adminUser.create({
+        data: {
+          username: 'admin',
+          passwordHash: hashPassword(initialPass),
+          fullName: 'Quản Trị Viên Cẩm Cù',
+          role: 'SUPER_ADMIN',
+          isActive: true,
+        },
+      });
+      console.log('✓ Created initial super-admin account "admin"');
     }
   }
 
