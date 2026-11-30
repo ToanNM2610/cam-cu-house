@@ -20,7 +20,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(req, ['SUPER_ADMIN', 'SEO_MANAGER']);
+  const auth = await requireAuth(req, ['SUPER_ADMIN', 'MARKETING_CONTENT', 'SEO_MANAGER', 'EDITOR']);
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanSource = sourcePath.startsWith('/') ? sourcePath : `/${sourcePath}`;
-    const cleanTarget = targetPath.startsWith('/') ? targetPath : `/${targetPath}`;
+    const cleanTarget = targetPath.startsWith('/') || targetPath.startsWith('http') ? targetPath : `/${targetPath}`;
 
     const existing = await prisma.redirectRule.findUnique({
       where: { sourcePath: cleanSource },
@@ -44,7 +44,9 @@ export async function POST(req: NextRequest) {
 
     const created = await prisma.redirectRule.create({
       data: {
+        fromPath: cleanSource,
         sourcePath: cleanSource,
+        toPath: cleanTarget,
         targetPath: cleanTarget,
         statusCode: Number(statusCode) === 302 ? 302 : 301,
         isActive: Boolean(isActive),
@@ -67,7 +69,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const auth = await requireAuth(req, ['SUPER_ADMIN', 'SEO_MANAGER']);
+  const auth = await requireAuth(req, ['SUPER_ADMIN', 'MARKETING_CONTENT', 'SEO_MANAGER', 'EDITOR']);
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {
@@ -76,12 +78,17 @@ export async function PUT(req: NextRequest) {
 
     if (!id) return apiError('Thiếu ID quy tắc điều hướng', 400);
 
+    const normalizedSource = sourcePath ? (sourcePath.startsWith('/') ? sourcePath : `/${sourcePath}`) : undefined;
+    const normalizedTarget = targetPath ? (targetPath.startsWith('/') || targetPath.startsWith('http') ? targetPath : `/${targetPath}`) : undefined;
+
     const updated = await prisma.redirectRule.update({
       where: { id },
       data: {
-        sourcePath: sourcePath ? (sourcePath.startsWith('/') ? sourcePath : `/${sourcePath}`) : undefined,
-        targetPath: targetPath ? (targetPath.startsWith('/') ? targetPath : `/${targetPath}`) : undefined,
-        statusCode: statusCode ? Number(statusCode) : undefined,
+        fromPath: normalizedSource,
+        sourcePath: normalizedSource,
+        toPath: normalizedTarget,
+        targetPath: normalizedTarget,
+        statusCode: statusCode ? (Number(statusCode) === 302 ? 302 : 301) : undefined,
         isActive: typeof isActive === 'boolean' ? isActive : undefined,
       },
     });
@@ -102,7 +109,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAuth(req, ['SUPER_ADMIN', 'SEO_MANAGER']);
+  const auth = await requireAuth(req, ['SUPER_ADMIN', 'MARKETING_CONTENT', 'SEO_MANAGER', 'EDITOR']);
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {

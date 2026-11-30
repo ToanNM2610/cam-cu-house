@@ -34,7 +34,7 @@ export default function AdminDualModeSettings() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/commerce/settings', { credentials: 'include' });
+      const res = await fetch('/api/admin/commerce/settings', { cache: 'no-store', credentials: 'include' });
       const json = await res.json();
       if (res.ok && json.success) {
         setForm((prev: any) => ({ ...prev, ...json.data }));

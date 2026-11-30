@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { getSessionUser } from '@/lib/auth';
+import { requireModuleAuth } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,10 +32,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'menu');
+    if ('errorResponse' in auth) return auth.errorResponse;
 
     const body = await req.json();
     const {
@@ -125,10 +123,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'menu');
+    if ('errorResponse' in auth) return auth.errorResponse;
 
     const { id } = params;
     if (!id) {

@@ -41,6 +41,14 @@ const LEGAL_FALLBACKS: Record<
     contentEn:
       '## Volcanic Basalt Terroir Guarantee\n100% ripe highland Robusta roasted naturally over wood fire with zero artificial additives.\n\n### Pure Local Botanicals\nFresh ginger, papaya blossoms, wax plant herbs, and Gia Nghia butter avocado are sourced daily.',
   },
+  'chinh-sach-thanh-toan': {
+    titleVi: 'Chính Sách Thanh Toán Minh Bạch',
+    titleEn: 'Payment Policy',
+    contentVi:
+      '## Hình thức thanh toán tại Cẩm Cù House\nQuý khách đến thưởng thức tại quán có thể thanh toán trực tiếp bằng tiền mặt (VNĐ) hoặc chuyển khoản ngân hàng qua mã QR tại quầy.\n\n### Hóa đơn & Hỗ trợ trực tiếp\nMọi vấn đề về thanh toán hoặc xác nhận đặt tiệc BBQ bên suối vui lòng liên hệ trực tiếp Hotline 0382 851 688 hoặc 0774 659 000.',
+    contentEn:
+      '## Accepted Payment Methods at Cẩm Cù House\nGuests visiting our sanctuary may pay directly in cash (VND) or via bank transfer QR code at the bar.\n\n### Billing & Direct Assistance\nFor any billing questions or streamside BBQ inquiries, please call Hotline 0382 851 688 or 0774 659 000.',
+  },
   'dieu-khoan-su-dung': {
     titleVi: 'Điều Khoản & Quy Định Không Gian',
     titleEn: 'Terms & Space Guidelines',

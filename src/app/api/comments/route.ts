@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, requireModuleAuth } from '@/lib/auth';
 import { runAntiSpamGuard, commitSubmission } from '@/lib/antiSpam';
 
 export const dynamic = 'force-dynamic';
@@ -99,10 +99,8 @@ export async function POST(request: NextRequest) {
 // PUT /api/comments - admin moderation (update status, toggle isFeatured)
 export async function PUT(request: NextRequest) {
   try {
-    const session = await getSessionUser(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: 'Yêu cầu xác thực tài khoản quản trị' }, { status: 401 });
-    }
+    const auth = await requireModuleAuth(request, 'interactions');
+    if ('errorResponse' in auth) return auth.errorResponse;
 
     const body = await request.json();
     const { id, status, isFeatured } = body;
@@ -129,10 +127,8 @@ export async function PUT(request: NextRequest) {
 // DELETE /api/comments - admin deletion
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await getSessionUser(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: 'Yêu cầu xác thực tài khoản quản trị' }, { status: 401 });
-    }
+    const auth = await requireModuleAuth(request, 'interactions');
+    if ('errorResponse' in auth) return auth.errorResponse;
 
     const { searchParams } = new URL(request.url);
     let id = searchParams.get('id');

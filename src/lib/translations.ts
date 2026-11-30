@@ -661,9 +661,9 @@ export const defaultSettingsEn = {
   defaultLanguage: 'vi' as const,
   defaultTheme: 'light' as const,
   lightBgHex: '#F6F3EC',
-  lightAccentHex: '#2E5A3C',
-  darkBgHex: '#111915',
-  darkAccentHex: '#4C9A67',
+  lightAccentHex: '#233B2D',
+  darkBgHex: '#131613',
+  darkAccentHex: '#3A5E49',
 };
 
 export const defaultContentEn = {

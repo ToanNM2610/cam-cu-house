@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMenuOverrides, updateMenuItemOverride, batchUpdateMenuOverrides } from "@/data/store";
 import { MENU_ITEMS } from "@/data/menu";
+import { requireModuleAuth } from "@/lib/auth";
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await requireModuleAuth(request, "menu");
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const overrides = getMenuOverrides();
 
@@ -31,6 +35,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireModuleAuth(request, "menu");
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const body = await request.json();
 

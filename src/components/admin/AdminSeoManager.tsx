@@ -50,8 +50,8 @@ export default function AdminSeoManager() {
     try {
       setLoading(true);
       const [seoRes, redRes] = await Promise.all([
-        fetch('/api/seo', { credentials: 'include' }),
-        fetch('/api/redirects', { credentials: 'include' }),
+        fetch('/api/seo', { cache: 'no-store', credentials: 'include' }),
+        fetch('/api/redirects', { cache: 'no-store', credentials: 'include' }),
       ]);
       const seoJson = await seoRes.json();
       const redJson = await redRes.json();

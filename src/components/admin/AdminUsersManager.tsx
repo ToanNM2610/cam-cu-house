@@ -46,6 +46,7 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
   const [editingUser, setEditingUser] = useState<AdminUserSafe | null>(null);
   const [editFullName, setEditFullName] = useState('');
   const [editUsername, setEditUsername] = useState('');
+  const [editRole, setEditRole] = useState<AdminRole>('MARKETING_CONTENT');
   const [editPassword, setEditPassword] = useState('');
   const [editConfirmPassword, setEditConfirmPassword] = useState('');
   const [showEditPassword, setShowEditPassword] = useState(false);
@@ -55,7 +56,7 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
   const [newFullName, setNewFullName] = useState('');
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [newRole, setNewRole] = useState<AdminRole>('EDITOR');
+  const [newRole, setNewRole] = useState<AdminRole>('MARKETING_CONTENT');
   const [addSubmitting, setAddSubmitting] = useState(false);
 
   // Password Reset Form state
@@ -74,7 +75,7 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
   const fetchUsers = useCallback(async () => {
     try {
       setRefreshing(true);
-      const res = await fetch('/api/users', { credentials: 'include' });
+      const res = await fetch('/api/users', { cache: 'no-store', credentials: 'include' });
       const json = await res.json();
       if (res.ok && json.success) {
         setUsers(json.data);
@@ -126,7 +127,7 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
         setNewFullName('');
         setNewUsername('');
         setNewPassword('');
-        setNewRole('EDITOR');
+        setNewRole('MARKETING_CONTENT');
         fetchUsers();
       } else {
         showToast('error', json.error || 'Không thể tạo tài khoản');
@@ -142,6 +143,7 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
     setEditingUser(user);
     setEditFullName(user.fullName);
     setEditUsername(user.username);
+    setEditRole(user.role);
     setEditPassword('');
     setEditConfirmPassword('');
     setShowEditPassword(false);
@@ -182,6 +184,9 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
         fullName: trimmedName,
         username: trimmedUsername,
       };
+      if (currentUser.role === 'SUPER_ADMIN' && editRole && editRole !== editingUser.role) {
+        payload.role = editRole;
+      }
       if (editPassword) {
         payload.password = editPassword;
       }
@@ -345,8 +350,11 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
   });
 
   const superAdminCount = users.filter((u) => u.role === 'SUPER_ADMIN').length;
-  const editorCount = users.filter((u) => u.role === 'EDITOR').length;
-  const seoManagerCount = users.filter((u) => u.role === 'SEO_MANAGER').length;
+  const marketingCount = users.filter((u) => u.role === 'MARKETING_CONTENT').length;
+  const salesCskhCount = users.filter((u) => u.role === 'SALES_CSKH').length;
+  const warehouseCount = users.filter((u) => u.role === 'WAREHOUSE_OPS').length;
+  const accountantCount = users.filter((u) => u.role === 'ACCOUNTANT').length;
+  const legacyCount = users.filter((u) => ['EDITOR', 'SEO_MANAGER', 'STAFF'].includes(u.role)).length;
   const activeCount = users.filter((u) => u.isActive).length;
 
   return (
@@ -407,47 +415,67 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1">
-          <div className="text-[11px] font-mono text-slate-400 uppercase font-medium">Tổng Tài Khoản</div>
-          <div className="text-2xl font-serif font-bold text-slate-900">{users.length}</div>
-          <div className="text-[10px] text-slate-500 font-mono">Đã tạo trên hệ thống</div>
+          <div className="text-[11px] font-mono text-slate-500 uppercase font-medium">Tổng / Hoạt động</div>
+          <div className="text-2xl font-serif font-bold text-slate-900">
+            {users.length} <span className="text-sm font-mono text-teal-700">({activeCount})</span>
+          </div>
+          <div className="text-[11px] text-slate-500 font-mono">{users.length - activeCount} tài khoản khóa</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1">
-          <div className="text-[11px] font-mono text-emerald-600 uppercase font-medium flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5" />
+          <div className="text-[11px] font-mono text-emerald-700 uppercase font-medium flex items-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             <span>Super Admin</span>
           </div>
           <div className="text-2xl font-serif font-bold text-emerald-700">{superAdminCount}</div>
-          <div className="text-[10px] text-slate-500 font-mono">Toàn quyền hệ thống</div>
+          <div className="text-[11px] text-slate-500 font-mono">Toàn quyền 7 phân hệ</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1">
-          <div className="text-[11px] font-mono text-sky-600 uppercase font-medium flex items-center gap-1">
-            <Shield className="w-3.5 h-3.5" />
-            <span>Biên Tập Viên</span>
+          <div className="text-[11px] font-mono text-sky-700 uppercase font-medium flex items-center gap-1">
+            <Shield className="w-3.5 h-3.5 shrink-0" />
+            <span>Marketing</span>
           </div>
-          <div className="text-2xl font-serif font-bold text-sky-700">{editorCount}</div>
-          <div className="text-[10px] text-slate-500 font-mono">Quản lý nội dung CMS</div>
+          <div className="text-2xl font-serif font-bold text-sky-700">{marketingCount}</div>
+          <div className="text-[11px] text-slate-500 font-mono">CMS, SEO & Voucher</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1">
-          <div className="text-[11px] font-mono text-amber-600 uppercase font-medium flex items-center gap-1">
-            <Search className="w-3.5 h-3.5" />
-            <span>SEO Manager</span>
+          <div className="text-[11px] font-mono text-violet-700 uppercase font-medium flex items-center gap-1">
+            <UserCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>Sale / CSKH</span>
           </div>
-          <div className="text-2xl font-serif font-bold text-amber-700">{seoManagerCount}</div>
-          <div className="text-[10px] text-slate-500 font-mono">Quản lý SEO & Redirects</div>
+          <div className="text-2xl font-serif font-bold text-violet-700">{salesCskhCount}</div>
+          <div className="text-[11px] text-slate-500 font-mono">Đơn hàng & CRM</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1">
-          <div className="text-[11px] font-mono text-teal-600 uppercase font-medium flex items-center gap-1">
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>Đang Hoạt Động</span>
+          <div className="text-[11px] font-mono text-amber-700 uppercase font-medium flex items-center gap-1">
+            <Shield className="w-3.5 h-3.5 shrink-0" />
+            <span>Kho / Pha chế</span>
           </div>
-          <div className="text-2xl font-serif font-bold text-teal-700">{activeCount}</div>
-          <div className="text-[10px] text-slate-500 font-mono">{users.length - activeCount} tài khoản bị khóa</div>
+          <div className="text-2xl font-serif font-bold text-amber-700">{warehouseCount}</div>
+          <div className="text-[11px] text-slate-500 font-mono">Tồn kho & Hết món</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1">
+          <div className="text-[11px] font-mono text-rose-700 uppercase font-medium flex items-center gap-1">
+            <Shield className="w-3.5 h-3.5 shrink-0" />
+            <span>Kế toán</span>
+          </div>
+          <div className="text-2xl font-serif font-bold text-rose-700">{accountantCount}</div>
+          <div className="text-[11px] text-slate-500 font-mono">VietQR & Báo cáo</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1">
+          <div className="text-[11px] font-mono text-slate-600 uppercase font-medium flex items-center gap-1">
+            <Search className="w-3.5 h-3.5 shrink-0" />
+            <span>Vai trò cũ</span>
+          </div>
+          <div className="text-2xl font-serif font-bold text-slate-700">{legacyCount}</div>
+          <div className="text-[11px] text-slate-500 font-mono">Editor / SEO / Staff</div>
         </div>
       </div>
 
@@ -533,14 +561,29 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
                             <ShieldCheck className="w-3 h-3 text-emerald-600" />
                             <span>{ADMIN_ROLE_LABELS[u.role] || u.role}</span>
                           </span>
-                        ) : u.role === 'SEO_MANAGER' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full font-mono text-[11px] font-medium">
-                            <Search className="w-3 h-3 text-amber-600" />
+                        ) : u.role === 'MARKETING_CONTENT' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-full font-mono text-[11px] font-medium">
+                            <Shield className="w-3 h-3 text-sky-600" />
+                            <span>{ADMIN_ROLE_LABELS[u.role] || u.role}</span>
+                          </span>
+                        ) : u.role === 'SALES_CSKH' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-violet-50 text-violet-700 border border-violet-200 rounded-full font-mono text-[11px] font-medium">
+                            <UserCheck className="w-3 h-3 text-violet-600" />
+                            <span>{ADMIN_ROLE_LABELS[u.role] || u.role}</span>
+                          </span>
+                        ) : u.role === 'WAREHOUSE_OPS' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full font-mono text-[11px] font-medium">
+                            <Shield className="w-3 h-3 text-amber-600" />
+                            <span>{ADMIN_ROLE_LABELS[u.role] || u.role}</span>
+                          </span>
+                        ) : u.role === 'ACCOUNTANT' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-full font-mono text-[11px] font-medium">
+                            <Shield className="w-3 h-3 text-rose-600" />
                             <span>{ADMIN_ROLE_LABELS[u.role] || u.role}</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-full font-mono text-[11px] font-medium">
-                            <Shield className="w-3 h-3 text-sky-600" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-full font-mono text-[11px] font-medium">
+                            <Shield className="w-3 h-3 text-slate-500" />
                             <span>{ADMIN_ROLE_LABELS[u.role] || u.role}</span>
                           </span>
                         )}
@@ -910,6 +953,30 @@ export default function AdminUsersManager({ currentUser, onCurrentUserUpdate }: 
                   3–32 ký tự, chỉ gồm chữ thường, số, dấu chấm (.), gạch dưới (_) hoặc gạch ngang (-).
                 </p>
               </div>
+
+              {/* Role selector (Super Admin only) */}
+              {currentUser.role === 'SUPER_ADMIN' && (
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-slate-500 mb-1.5 font-medium">
+                    Phân quyền vai trò:
+                  </label>
+                  <select
+                    value={editRole}
+                    onChange={(e) => setEditRole(e.target.value as AdminRole)}
+                    disabled={editingUser.role === 'SUPER_ADMIN' && superAdminCount <= 1}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:border-emerald-600 focus:bg-white transition-all disabled:opacity-60"
+                  >
+                    <option value="MARKETING_CONTENT">Marketing / Nội dung — CMS 7 trang, Tin tức/SEO, Đánh giá & Voucher</option>
+                    <option value="SALES_CSKH">Sale / CSKH — Xử lý Đơn hàng, Đặt bàn BBQ & CRM</option>
+                    <option value="WAREHOUSE_OPS">Kho / Pha chế / Vận hành — Kho hàng & Tạm hết món</option>
+                    <option value="ACCOUNTANT">Kế toán tài chính — Đối soát thanh toán, Công nợ B2B & Excel</option>
+                    <option value="SUPER_ADMIN">Chủ quán (SUPER_ADMIN) — Toàn quyền tất cả 7 phân hệ</option>
+                    {['EDITOR', 'SEO_MANAGER', 'STAFF'].includes(editingUser.role) && (
+                      <option value={editingUser.role}>{ADMIN_ROLE_LABELS[editingUser.role]}</option>
+                    )}
+                  </select>
+                </div>
+              )}
 
               {/* New Password field (Optional) */}
               <div>

@@ -28,6 +28,7 @@ export default function AdminCustomersManager() {
       if (segment !== 'ALL') params.set('segment', segment);
       if (search.trim()) params.set('q', search.trim());
       const res = await fetch(`/api/admin/commerce/customers?${params.toString()}`, {
+        cache: 'no-store',
         credentials: 'include',
       });
       const json = await res.json();

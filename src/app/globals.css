@@ -62,14 +62,22 @@ html:not([data-font]) {
   --bg-paper: #131613;
   --bg-moss-soft: #1C211D;
   --ink-primary: #ECE7DF;
-  --ink-muted: #9E988E;
-  --accent-botanical: #3A5E49;
-  --accent-earth: #C96A47;
+  --ink-muted: #B0AAA0;
+  --accent-botanical: #2E5A3C;
+  --accent-earth: #D97C59;
   --panel-bg: rgba(28, 33, 29, 0.90);
   --panel-border: rgba(58, 94, 73, 0.28);
   --scrollbar-track: #131613;
   --scrollbar-thumb: #2D3830;
   --dot-grid: rgba(201, 106, 71, 0.08);
+}
+
+/* High-contrast botanical ink for dark-mode text/icons on dark surfaces */
+[data-theme="dark"] .text-accent-botanical {
+  color: #6ee7b7;
+}
+[data-theme="dark"] .text-accent-botanical.hover\:text-white:hover {
+  color: #ffffff;
 }
 
 html {
@@ -155,5 +163,19 @@ h1, h2, h3, h4, h5, h6 {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(76, 154, 103, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 

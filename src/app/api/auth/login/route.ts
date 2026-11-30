@@ -35,20 +35,22 @@ export async function POST(req: NextRequest) {
     });
 
     if (!user && cleanUsername === 'admin') {
-      try {
-        const initialPass = process.env.INITIAL_ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || 'CamCu@House2026';
-        const passwordHash = hashPassword(initialPass);
-        user = await prisma.adminUser.create({
-          data: {
-            username: 'admin',
-            passwordHash,
-            fullName: 'Chủ quán Cẩm Cù House',
-            role: 'SUPER_ADMIN',
-            isActive: true,
-          },
-        });
-      } catch (createErr) {
-        console.warn('Auto-create default admin failed:', createErr);
+      const envInitialPass = (process.env.INITIAL_ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || '').trim();
+      if (envInitialPass) {
+        try {
+          const passwordHash = hashPassword(envInitialPass);
+          user = await prisma.adminUser.create({
+            data: {
+              username: 'admin',
+              passwordHash,
+              fullName: 'Chủ quán Cẩm Cù House',
+              role: 'SUPER_ADMIN',
+              isActive: true,
+            },
+          });
+        } catch (createErr) {
+          console.warn('Auto-create initial admin failed:', createErr);
+        }
       }
     }
 

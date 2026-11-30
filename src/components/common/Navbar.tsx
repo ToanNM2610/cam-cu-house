@@ -61,8 +61,12 @@ export default function Navbar() {
         router.push('/en/reviews');
       } else if (curr === '/tin-tuc' || curr === '/su-kien') {
         router.push('/en/news');
+      } else if (curr.startsWith('/tin-tuc/')) {
+        router.push(`/en/news${curr.slice('/tin-tuc'.length)}`);
       } else if (curr === '/lien-he') {
         router.push('/en/contact');
+      } else if (curr.startsWith('/phap-ly/')) {
+        router.push(`/en${curr}`);
       } else if (!curr.startsWith('/en')) {
         router.push(`/en${curr}`);
       }
@@ -84,8 +88,12 @@ export default function Navbar() {
         curr === '/events'
       ) {
         router.push('/su-kien');
+      } else if (curr.startsWith('/en/news/')) {
+        router.push(`/tin-tuc${curr.slice('/en/news'.length)}`);
       } else if (curr === '/en/contact' || curr === '/contact') {
         router.push('/lien-he');
+      } else if (curr.startsWith('/en/phap-ly/')) {
+        router.push(curr.replace(/^\/en/, ''));
       } else if (curr.startsWith('/en/')) {
         router.push(curr.replace(/^\/en/, '') || '/');
       }

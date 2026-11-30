@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { getSessionUser } from '@/lib/auth';
+import { requireModuleAuth } from '@/lib/auth';
 import { logAction } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -21,10 +21,9 @@ export async function GET() {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'cms');
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const user = auth.user;
 
     const body = await req.json();
     const { id, titleVi, locationVi, descriptionVi, chapter, imageUrl, customGlbUrl } = body;

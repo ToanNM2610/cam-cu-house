@@ -34,6 +34,17 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | null>(null);
 
+function isTooBrightForWhiteText(hex: string): boolean {
+  const clean = hex.trim().replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const toLin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const lum = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+  return lum > 0.175;
+}
+
 export function AppProvider({
   children,
   initialLanguage = 'vi',
@@ -51,16 +62,27 @@ export function AppProvider({
   // Lightbox modal state
   const [activeLightboxPlate, setActiveLightboxPlate] = useState<SpatialPlate | null>(null);
 
-  // Initialize Language & Theme from localStorage / DB settings
+  // URL / Server x-locale (initialLanguage) takes precedence over stale localStorage on initial load
   useEffect(() => {
     try {
-      const savedLang = localStorage.getItem('camcu_language') as Language | null;
-      if (savedLang === 'vi' || savedLang === 'en') {
-        setLanguageState(savedLang);
-      } else if (data.settings.defaultLanguage) {
-        setLanguageState(data.settings.defaultLanguage);
-      }
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+      const urlIsEn = currentPath === '/en' || currentPath.startsWith('/en/');
+      const resolvedLang: Language = urlIsEn ? 'en' : initialLanguage;
 
+      setLanguageState(resolvedLang);
+      localStorage.setItem('camcu_language', resolvedLang);
+      localStorage.setItem('camcu_locale', resolvedLang);
+      document.cookie = `NEXT_LOCALE=${resolvedLang}; path=/; max-age=31536000; SameSite=Lax`;
+      document.cookie = `camcu_locale=${resolvedLang}; path=/; max-age=31536000; SameSite=Lax`;
+      document.documentElement.lang = resolvedLang;
+    } catch {
+      // LocalStorage not available or SSR
+    }
+  }, [initialLanguage]);
+
+  // Initialize Theme from localStorage / DB settings
+  useEffect(() => {
+    try {
       const savedTheme = localStorage.getItem('camcu_theme') as Theme | null;
       if (savedTheme === 'light' || savedTheme === 'dark') {
         setThemeState(savedTheme);
@@ -75,9 +97,9 @@ export function AppProvider({
     } catch {
       // LocalStorage not available or SSR
     }
-  }, [data.settings.defaultLanguage, data.settings.defaultTheme]);
+  }, [data.settings.defaultTheme]);
 
-  // Apply Theme & Font attributes & dynamic custom properties to DOM
+  // Apply Theme & Font attributes & dynamic custom properties to DOM (enforcing >= 4.5:1 button contrast)
   useEffect(() => {
     try {
       const root = document.documentElement;
@@ -88,12 +110,14 @@ export function AppProvider({
 
       if (theme === 'light') {
         const bg = data.settings.lightBgHex || '#F6F3EC';
-        const accent = data.settings.lightAccentHex || '#233B2D';
+        const rawAccent = data.settings.lightAccentHex || '#233B2D';
+        const accent = isTooBrightForWhiteText(rawAccent) ? '#233B2D' : rawAccent;
         root.style.setProperty('--bg-paper', bg);
         root.style.setProperty('--accent-botanical', accent);
       } else {
         const bg = data.settings.darkBgHex || '#131613';
-        const accent = data.settings.darkAccentHex || '#3A5E49';
+        const rawAccent = data.settings.darkAccentHex || '#2E5A3C';
+        const accent = isTooBrightForWhiteText(rawAccent) ? '#2E5A3C' : rawAccent;
         root.style.setProperty('--bg-paper', bg);
         root.style.setProperty('--accent-botanical', accent);
       }

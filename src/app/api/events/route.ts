@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { getSessionUser } from '@/lib/auth';
+import { requireModuleAuth } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +20,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'cms');
+    if ('errorResponse' in auth) return auth.errorResponse;
 
     const body = await req.json();
     const {
@@ -71,10 +69,8 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'cms');
+    if ('errorResponse' in auth) return auth.errorResponse;
 
     const body = await req.json();
     const {
@@ -126,10 +122,8 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'cms');
+    if ('errorResponse' in auth) return auth.errorResponse;
 
     const { searchParams } = new URL(req.url);
     let id = searchParams.get('id');

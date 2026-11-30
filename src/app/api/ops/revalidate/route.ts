@@ -7,7 +7,7 @@ import { logAction } from '@/lib/logger';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(req, ['SUPER_ADMIN', 'EDITOR', 'SEO_MANAGER']);
+  const auth = await requireAuth(req, ['SUPER_ADMIN', 'MARKETING_CONTENT', 'EDITOR', 'SEO_MANAGER']);
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {

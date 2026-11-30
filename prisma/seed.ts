@@ -805,6 +805,83 @@ export async function seedDatabase() {
 
   // 4. MenuItem (67 items)
   console.log('4. Seeding MenuItem (67 items from raw backup)...');
+  const BACKUP_MENU_EN: Record<string, { nameEn: string; descriptionEn: string; highlightEn?: string; editorialNoteEn?: string }> = {
+    c1: { nameEn: 'Black Coffee / Milk Coffee', descriptionEn: 'Traditionally wood-roasted Dak Nong Robusta beans with rich botanical earthy aroma.', editorialNoteEn: 'Wood-roasted with authentic rich Dak Nong flavor' },
+    c2: { nameEn: 'Saigon Style Iced Coffee', descriptionEn: 'Brewed in the generous Saigon style with creamy condensed milk for instant refreshment.', editorialNoteEn: 'Sweet, creamy, and deeply traditional' },
+    c3: { nameEn: 'Bac Xiu (Triple-Layer Coffee)', descriptionEn: 'Gracefully layered with sweet condensed milk, fresh milk, and a crown of dark Robusta.', editorialNoteEn: 'Gentle, elegant brew for early mornings' },
+    c4: { nameEn: 'Pure Hot/Iced Milk Cacao', descriptionEn: 'Pure artisanal Dak Nong cocoa powder, rich in natural minerals with a warm velvety note.', editorialNoteEn: 'Mineral-rich 100% pure local cocoa' },
+    c5: { nameEn: 'Cẩm Cù Signature Salt Coffee', descriptionEn: 'A silky layer of delicate salted cream gently merges into concentrated Dak Nong Robusta.', highlightEn: 'Best-seller', editorialNoteEn: 'Our iconic signature beside the mountain stream' },
+    c6: { nameEn: 'Iced Coconut Coffee Slush', descriptionEn: 'Frosty Ben Tre coconut cream slush drizzled with piping hot fragrant espresso.', highlightEn: 'Signature', editorialNoteEn: 'Irresistibly luscious tropical aroma' },
+    c7: { nameEn: 'Salt Cream Cacao', descriptionEn: 'A bold balance between dark bittersweet cocoa and a rich salted cream crown.', editorialNoteEn: 'Creative modern twist on artisan cocoa' },
+    c8: { nameEn: 'Egg Coffee', descriptionEn: 'Golden whipped farm egg cream gently torched with caramelized cane sugar on top.', editorialNoteEn: 'Decadently creamy with zero eggy aftertaste' },
+    c9: { nameEn: 'Egg Cream Cacao', descriptionEn: 'Specially crafted for dessert lovers seeking velvety whipped egg cream over warm cocoa.', editorialNoteEn: 'Warm, comforting, and energizing' },
+    t1: { nameEn: 'Ginger Honey Tea', descriptionEn: 'Spicy fresh native ginger paired with wild Dak Nong forest honey to warm your body beside the cool stream.', editorialNoteEn: 'Soothing warmth, beneficial for wellness' },
+    t2: { nameEn: 'Classic Milk Tea', descriptionEn: 'Fragrant black tea harmoniously fused with creamy milk without overpowering sweetness.', editorialNoteEn: 'Nostalgic youth flavor by the brook' },
+    t3: { nameEn: 'Botanical Lipton Blend', descriptionEn: 'Amber Ceylon tea infused with dried orange slices, cinnamon bark, and star anise.', editorialNoteEn: 'Pure serenity and mindful relaxation' },
+    t4: { nameEn: 'Crisp Lychee Iced Tea', descriptionEn: 'Delicate jasmine green tea paired with plump, crunchy white lychees.', editorialNoteEn: 'Instant cooling for sunny afternoons' },
+    t5: { nameEn: 'Crispy Peach Iced Tea', descriptionEn: 'Sweet-scented brewed black tea topped with crisp, fragrant yellow peach slices.', editorialNoteEn: 'Familiar classic executed to perfection' },
+    t6: { nameEn: 'Thai Green Milk Tea', descriptionEn: 'Authentic Thai green tea leaves brewed to a silky, herbal, and creamy delight.', editorialNoteEn: 'Refreshing emerald botanical hue' },
+    t7: { nameEn: 'Honey Chamomile Herbal Tea', descriptionEn: 'Pure freeze-dried white chrysanthemum blossoms infused with wild honey for deep relaxation.', editorialNoteEn: 'Calming botanical infusion' },
+    t8: { nameEn: 'Honeyed Papaya Flower Herbal Infusion', descriptionEn: 'Handpicked male papaya blossoms gently steamed with Dak Nong forest wildflower honey.', highlightEn: 'Organic Herbal Specialty', editorialNoteEn: 'Traditional herbal sanctuary tonic' },
+    t9: { nameEn: 'Peach Orange Lemongrass Tea', descriptionEn: 'Crushed highland lemongrass and juicy citrus orange wedges blended with crisp peach tea.', highlightEn: 'Best-seller', editorialNoteEn: 'The #1 favorite refreshment all weekend' },
+    t10: { nameEn: 'Torched Egg Cream Milk Tea', descriptionEn: 'Bold Ceylon milk tea topped with flame-torched golden egg custard foam.', editorialNoteEn: 'Warm buttery decadence in every sip' },
+    s1: { nameEn: 'Soursop Smoothie', descriptionEn: 'Sweet-tart ripe soursop blended velvety smooth and rich in natural vitamin C.', editorialNoteEn: 'Naturally tart and refreshing' },
+    s2: { nameEn: 'Crisp Sapodilla Smoothie', descriptionEn: 'Honey-sweet brown sapodilla fruit blended into a nostalgic, caramel-toned smoothie.', editorialNoteEn: 'Earthy caramel sweetness from garden fruit' },
+    s3: { nameEn: 'Ripe Tropical Mango Smoothie', descriptionEn: 'Golden ripe mango puree blended into a luscious tropical nectar.', editorialNoteEn: 'Sunny natural mango goodness' },
+    s4: { nameEn: 'Young Coconut Smoothie', descriptionEn: 'Tender young coconut flesh blended with pure fresh coconut water and chilled cream.', editorialNoteEn: 'Cool tropical coconut refreshment' },
+    s5: { nameEn: 'Dak Nong Butter Avocado Smoothie', descriptionEn: 'Renowned volcanic soil 034 butter avocado blended thick, velvety, and naturally rich.', highlightEn: 'Dak Nong Avocado Season', editorialNoteEn: 'Naturally creamy from local Gia Nghia orchards' },
+    s6: { nameEn: 'Creamy Red Bean Smoothie', descriptionEn: 'Slow-simmered organic red beans whipped smooth with creamy milk for natural nourishment.', editorialNoteEn: 'Wholesome, nutty, and nourishing' },
+    s7: { nameEn: 'Wild Berry Smoothie (Blueberry / Strawberry)', descriptionEn: 'Juicy Da Lat strawberries or wild blueberries whipped smooth with probiotic yogurt.', editorialNoteEn: 'Antioxidant-rich refreshing berry blend' },
+    s8: { nameEn: 'Avocado & Durian Supreme Smoothie', descriptionEn: 'Premium butter avocado blended with golden Ri6 durian flesh for ultimate decadence.', highlightEn: 'Creamy Signature', editorialNoteEn: 'A royal treat for true durian aficionados' },
+    s9: { nameEn: 'Fresh Lotus Seed Smoothie', descriptionEn: 'Tender Hue lotus seeds slow-steamed and blended creamy for natural calm and refreshment.', editorialNoteEn: 'Soothing, nutty, and restorative' },
+    j1: { nameEn: 'Crisp Cold-Pressed Apple Juice', descriptionEn: 'Slow cold-pressed crunchy apples retaining natural enzymes and crisp orchard sweetness.', editorialNoteEn: 'Crisp and pure without added sugar' },
+    j2: { nameEn: 'Fresh Pink Guava Juice', descriptionEn: 'Fragrant pink guava cold-pressed and rich in vitamin C and antioxidants.', editorialNoteEn: 'Heady tropical perfume, high vitamin C' },
+    j3: { nameEn: 'Freshly Squeezed Orange Juice', descriptionEn: 'Hand-squeezed juicy local oranges balanced naturally with refreshing citrus brightness.', editorialNoteEn: 'Pure freshly squeezed citrus juice' },
+    j4: { nameEn: 'Highland Golden Pineapple Juice', descriptionEn: 'Sun-ripened mountain pineapples cold-pressed to retain zesty tropical vitality.', editorialNoteEn: 'Bright tropical citrus energy' },
+    j5: { nameEn: 'Dak Nong Passion Fruit Juice', descriptionEn: 'Aromatic purple highland passion fruit bursting with bright sweet-tangy flavor.', editorialNoteEn: 'Zesty aroma, instant streamside refresher' },
+    j6: { nameEn: 'Organic Carrot Juice', descriptionEn: 'Crisp garden carrots slow-pressed for natural beta-carotene and mineral vitality.', editorialNoteEn: 'Earthy sweetness packed with minerals' },
+    j7: { nameEn: 'Sweet Red Watermelon Juice', descriptionEn: 'Freshly pressed seedless red watermelon, deeply refreshing on warm highland days.', editorialNoteEn: 'Pure red streamside refresher' },
+    j8: { nameEn: 'Organic Kale Green Detox Juice', descriptionEn: 'Organic curly kale cold-pressed with crisp green apple and cooling cucumber.', highlightEn: 'Green Detox', editorialNoteEn: 'Pure green cleanse for your body' },
+    j9: { nameEn: 'Custom Mix Cold-Pressed Juice (2–3 Fruits)', descriptionEn: 'Choose your favorite blend of 2 to 3 fresh seasonal fruits crafted to order.', editorialNoteEn: 'Custom freshly cold-pressed pairing' },
+    sy1: { nameEn: 'Homemade Fruit Salad Yogurt', descriptionEn: 'Naturally fermented homemade yogurt tossed with crunchy coconut jelly and fresh diced fruits.', editorialNoteEn: 'Smooth digestive comfort' },
+    sy2: { nameEn: 'Purple Sticky Rice Yogurt', descriptionEn: 'Fragrant fermented purple sticky rice layered with silky chilled homemade yogurt.', editorialNoteEn: 'Chewy fermented black rice classic' },
+    sy3: { nameEn: 'Passion Fruit Yogurt', descriptionEn: 'Golden Dak Nong passion fruit reduction swirled over chilled creamy yogurt.', editorialNoteEn: 'Tangy golden passion fruit swirl' },
+    sy4: { nameEn: 'Berry Fruit Yogurt (Blueberry / Strawberry)', descriptionEn: 'Silky homemade yogurt drizzled with wild blueberry or strawberry fruit coulis.', editorialNoteEn: 'Creamy tart harmony' },
+    sy5: { nameEn: 'Red Hibiscus Sparkling Soda', descriptionEn: 'Ruby-red hibiscus calyces slow-steeped with rock sugar and sparkling soda over ice.', editorialNoteEn: 'Vibrant ruby antioxidant fizz' },
+    sy6: { nameEn: 'Lime Mint Mojito Soda', descriptionEn: 'Crushed fresh mint leaves and zesty lime juice charged with crisp sparkling soda.', editorialNoteEn: 'Cooling minty citrus sparkle' },
+    sy7: { nameEn: 'Italian Berry Soda (Blueberry / Strawberry)', descriptionEn: 'Sparkling Italian soda infused with wild blueberry or ripe strawberry compote.', editorialNoteEn: 'Vibrant fizzy berry refreshment' },
+    sy8: { nameEn: 'Chewy Palm Seed Yogurt', descriptionEn: 'Wild highland palm seeds slow-simmered in rock sugar served over chilled yogurt.', highlightEn: 'Chewy Palm Seed', editorialNoteEn: 'Crunchy tropical seed topping' },
+    o1: { nameEn: 'Stream-Chilled Fresh Siamese Coconut', descriptionEn: 'Fresh whole Siamese coconut naturally chilled in cool mountain stream water.', editorialNoteEn: '100% pure natural stream-chilled coconut' },
+    o2: { nameEn: 'Wild Honey Lime Drink (Warm / Iced)', descriptionEn: 'Freshly squeezed local lime blended with wild Dak Nong coffee-blossom honey.', editorialNoteEn: 'Pure Dak Nong wild forest honey' },
+    o3: { nameEn: 'Preserved Salted Lime Drink', descriptionEn: 'Traditional crock-aged salted lime muddled with cane sugar over crushed ice.', editorialNoteEn: 'Slowly fermented artisanal throat remedy' },
+    o4: { nameEn: 'Iced Tamarind with Roasted Peanuts', descriptionEn: 'Sweet-tangy tamarind pulp topped with crunchy roasted peanuts and toasted sesame.', editorialNoteEn: 'Nostalgic sweet-sour tamarind crunch' },
+    o5: { nameEn: 'Kumquat & Preserved Plum Cooler', descriptionEn: 'Fragrant fresh kumquats infused with savory preserved plum for soothing refreshment.', editorialNoteEn: 'Soothing sweet-salty citrus refresher' },
+    o6: { nameEn: 'Crushed Watermelon & Calamansi Slush', descriptionEn: 'Juicy red watermelon pulp crushed with aromatic calamansi essential oils.', highlightEn: 'Streamside Cooler', editorialNoteEn: 'House creative signature streamside cooler' },
+    o7: { nameEn: 'Artisan Matcha Latte', descriptionEn: 'High-grade Uji green tea whisked smooth into velvety steamed milk.', editorialNoteEn: 'Noble, refined Japanese green tea notes' },
+    o8: { nameEn: 'Matcha & Sweet Red Bean Latte', descriptionEn: 'Slow-simmered tender sweet azuki beans layered under frosty emerald matcha latte.', editorialNoteEn: 'Timeless Japanese cafe classic' },
+    o9: { nameEn: 'Oreo Cookie Ice Blended', descriptionEn: 'Crunchy chocolate Oreo cookies blended with whole milk and crowned with whipping cream.', editorialNoteEn: 'Decadent sweet favorite for the young at heart' },
+    f1: { nameEn: 'Dew-Dried Rice Paper Wrap + Spicy Sate', descriptionEn: 'Chewy artisan dew-dried rice paper rolled with crispy shallots, rich butter, and aromatic sate.', editorialNoteEn: 'Beloved Vietnamese street snack for gathering' },
+    f2: { nameEn: 'Dew-Dried Rice Paper Wrap + Fiery Chili', descriptionEn: 'Soft dew-dried rice paper tossed with Tay Ninh shrimp salt, crispy shallots, and fiery chili.', editorialNoteEn: 'Fiery chewy snack beside the stream' },
+    f3: { nameEn: 'Golden Mozzarella Cheese Sticks', descriptionEn: 'Crispy panko-breaded crust encasing gooey, pull-apart melted mozzarella cheese.', editorialNoteEn: 'Crispy golden pull-apart cheese sticks' },
+    f4: { nameEn: 'Crispy French Fries with Butter Salt', descriptionEn: 'Golden crinkle-cut potatoes, crispy outside and tender inside, tossed in butter salt.', editorialNoteEn: 'Crispy and savory snack with chili dip' },
+    f5: { nameEn: 'Crispy Fried Fish Balls', descriptionEn: 'Springy bouncy basa fish balls deep-fried golden with spicy hoisin chili dip.', editorialNoteEn: 'Authentic popular street snack' },
+    f6: { nameEn: 'Savory Fried Beef Meatballs', descriptionEn: 'Juicy spiced beef meatballs fried crisp on skewers with sweet chili dip.', editorialNoteEn: 'Savory, juicy, and satisfying' },
+    f7: { nameEn: 'Crispy Green Rice Fish Cakes', descriptionEn: 'Fragrant young sticky green rice flakes coated over springy sweet fish cakes.', editorialNoteEn: 'Delicate aroma of young autumn rice' },
+    f8: { nameEn: 'Honey-Glazed Grilled Pork Skewers', descriptionEn: 'Bite-sized seasoned pork gourds infused with Phu Quoc black pepper on bamboo skewers.', editorialNoteEn: 'Juicy, savory spiced skewered bites' },
+    f9: { nameEn: 'Oak-Smoked German Sausage', descriptionEn: 'Premium oak-smoked German sausage grilled crisp with juicy seasoned meat.', editorialNoteEn: 'Authentic oak-smoked snap and savor' },
+    f10: { nameEn: 'Sunny-Side Eggs & Sausage with Baguette', descriptionEn: 'Two golden farm eggs sunny-side up, grilled sausage, and warm crusty French baguette.', editorialNoteEn: 'Warm morning breakfast' },
+    f11: { nameEn: 'Classic Spaghetti Bolognese', descriptionEn: 'Al dente Italian pasta smothered in slow-cooked minced beef tomato ragù and shaved cheese.', editorialNoteEn: 'Hearty warm lunch full of vitality' },
+    f12: { nameEn: 'Tender Beef Stew with Crusty Baguette', descriptionEn: 'Slow-braised beef brisket and tendon infused with cinnamon, star anise, and fresh coconut water.', highlightEn: 'Hearty Breakfast', editorialNoteEn: 'Traditional comforting recipe beside the stream' },
+    f13: { nameEn: 'Aromatic Chicken Curry with Baguette', descriptionEn: 'Tender free-range chicken simmered with sweet yams and rich coconut milk broth.', editorialNoteEn: 'Fragrant and comforting hearty meal' },
+  };
+
+  const legacyMappedNames = new Set(Object.values(menuItemTranslations).map((t) => t.nameEn));
+  const legacyMappedDescs = new Set(Object.values(menuItemTranslations).map((t) => t.descriptionEn));
+  const existingMenuRows = await prisma.menuItem.findMany({
+    select: { id: true, nameEn: true, descEn: true, descriptionEn: true },
+  });
+  const existingMenuMap = new Map(existingMenuRows.map((row) => [row.id, row]));
+
   const backupMenuItems = backupData.menu_items || [];
   let itemIndex = 0;
   for (const item of backupMenuItems) {
@@ -814,84 +891,62 @@ export async function seedDatabase() {
       catId = 'other';
     }
 
-    // Lookup translation
-    // Mapping keys: c1 -> cf-01, t1 -> tra-01, etc.
-    let translationKey = item.id;
-    if (item.id.startsWith('c')) {
-      const num = parseInt(item.id.replace('c', ''), 10);
-      translationKey = `cf-0${num}`;
-    } else if (item.id.startsWith('t')) {
-      const num = parseInt(item.id.replace('t', ''), 10);
-      translationKey = `tra-${num < 10 ? '0' : ''}${num}`;
-    } else if (item.id.startsWith('s')) {
-      const num = parseInt(item.id.replace('s', ''), 10);
-      translationKey = `st-0${num}`;
-    } else if (item.id.startsWith('j')) {
-      const num = parseInt(item.id.replace('j', ''), 10);
-      translationKey = `ne-0${num}`;
-    } else if (item.id.startsWith('sy')) {
-      const num = parseInt(item.id.replace('sy', ''), 10);
-      translationKey = `sd-0${num}`;
-    } else if (item.id.startsWith('o')) {
-      const num = parseInt(item.id.replace('o', ''), 10);
-      translationKey = `ot-0${num}`;
-    } else if (item.id.startsWith('f')) {
-      const num = parseInt(item.id.replace('f', ''), 10);
-      translationKey = `fd-${num < 10 ? '0' : ''}${num}`;
+    const tr = BACKUP_MENU_EN[item.id];
+    const targetNameEn = tr?.nameEn || item.name;
+    const targetDescEn = tr?.descriptionEn || item.description || '';
+    const existing = existingMenuMap.get(item.id);
+
+    if (!existing) {
+      await prisma.menuItem.create({
+        data: {
+          id: item.id,
+          categoryId: catId,
+          sortOrder: itemIndex,
+          nameVi: item.name,
+          name: item.name,
+          vietnameseTitle: item.name,
+          nameEn: targetNameEn,
+          descVi: item.description || '',
+          description: item.description || '',
+          descEn: targetDescEn,
+          descriptionEn: targetDescEn,
+          priceVnd: item.price || 25000,
+          price: item.price || 25000,
+          priceDisplay: `${(item.price || 25000).toLocaleString('vi-VN')}đ`,
+          imageUrl: item.image || undefined,
+          isFeatured: itemIndex <= 8,
+          isAvailable: true,
+          isVisible: true,
+          badgeVi: tr?.highlightEn ? 'Signature' : undefined,
+          badgeEn: tr?.highlightEn || undefined,
+          editorialNoteVi: tr?.editorialNoteEn ? 'Rang mộc thủ công' : undefined,
+          editorialNoteEn: tr?.editorialNoteEn || undefined,
+        },
+      });
+    } else {
+      // Only fill or repair missing/untranslated/mismapped EN fields without touching VI copy, prices, or custom admin edits
+      const needsNameEn =
+        !existing.nameEn ||
+        existing.nameEn.trim() === '' ||
+        existing.nameEn.trim() === item.name ||
+        (legacyMappedNames.has(existing.nameEn) && existing.nameEn !== targetNameEn);
+      const currentDescEn = existing.descriptionEn || existing.descEn || '';
+      const needsDescEn =
+        !currentDescEn ||
+        currentDescEn.trim() === '' ||
+        currentDescEn.trim() === (item.description || '').trim() ||
+        (legacyMappedDescs.has(currentDescEn) && currentDescEn !== targetDescEn);
+
+      if (needsNameEn || needsDescEn) {
+        await prisma.menuItem.update({
+          where: { id: item.id },
+          data: {
+            ...(needsNameEn ? { nameEn: targetNameEn } : {}),
+            ...(needsDescEn ? { descEn: targetDescEn, descriptionEn: targetDescEn } : {}),
+          },
+        });
+      }
     }
-
-    const tr = menuItemTranslations[translationKey] || {};
-
-    await prisma.menuItem.upsert({
-      where: { id: item.id },
-      update: {
-        categoryId: catId,
-        sortOrder: itemIndex,
-        nameVi: item.name,
-        name: item.name,
-        vietnameseTitle: item.name,
-        nameEn: tr.nameEn || item.name,
-        descVi: item.description || '',
-        description: item.description || '',
-        descEn: tr.descriptionEn || item.description || '',
-        descriptionEn: tr.descriptionEn || item.description || '',
-        priceVnd: item.price || 25000,
-        price: item.price || 25000,
-        priceDisplay: `${(item.price || 25000).toLocaleString('vi-VN')}đ`,
-        imageUrl: item.image || undefined,
-        isFeatured: itemIndex <= 8,
-        isAvailable: true,
-        isVisible: true,
-        badgeVi: tr.highlightEn ? 'Signature' : undefined,
-        badgeEn: tr.highlightEn || undefined,
-        editorialNoteVi: tr.editorialNoteEn ? 'Rang mộc thủ công' : undefined,
-        editorialNoteEn: tr.editorialNoteEn || undefined,
-      },
-      create: {
-        id: item.id,
-        categoryId: catId,
-        sortOrder: itemIndex,
-        nameVi: item.name,
-        name: item.name,
-        vietnameseTitle: item.name,
-        nameEn: tr.nameEn || item.name,
-        descVi: item.description || '',
-        description: item.description || '',
-        descEn: tr.descriptionEn || item.description || '',
-        descriptionEn: tr.descriptionEn || item.description || '',
-        priceVnd: item.price || 25000,
-        price: item.price || 25000,
-        priceDisplay: `${(item.price || 25000).toLocaleString('vi-VN')}đ`,
-        imageUrl: item.image || undefined,
-        isFeatured: itemIndex <= 8,
-        isAvailable: true,
-        isVisible: true,
-        badgeVi: tr.highlightEn ? 'Signature' : undefined,
-        badgeEn: tr.highlightEn || undefined,
-        editorialNoteVi: tr.editorialNoteEn ? 'Rang mộc thủ công' : undefined,
-        editorialNoteEn: tr.editorialNoteEn || undefined,
-      },
-    });
   }
 
   // 5. GalleryPlate (30 spatial photos) + SpatialFigure legacy sync
@@ -1388,18 +1443,21 @@ export async function seedDatabase() {
   });
 
   if (!existingAdmin) {
-    // Generate secure initial password hash
-    const initialPass = process.env.ADMIN_INITIAL_PASSWORD || 'CamCu@House2026';
-    await prisma.adminUser.create({
-      data: {
-        username: 'admin',
-        passwordHash: hashPassword(initialPass),
-        fullName: 'Quản Trị Viên Cẩm Cù',
-        role: 'SUPER_ADMIN',
-        isActive: true,
-      },
-    });
-    console.log('✓ Created initial super-admin account "admin"');
+    const initialPass = (process.env.ADMIN_INITIAL_PASSWORD || process.env.INITIAL_ADMIN_PASSWORD || '').trim();
+    if (!initialPass) {
+      console.warn('⚠️ ADMIN_INITIAL_PASSWORD / INITIAL_ADMIN_PASSWORD not set; skipping default admin creation.');
+    } else {
+      await prisma.adminUser.create({
+        data: {
+          username: 'admin',
+          passwordHash: hashPassword(initialPass),
+          fullName: 'Quản Trị Viên Cẩm Cù',
+          role: 'SUPER_ADMIN',
+          isActive: true,
+        },
+      });
+      console.log('✓ Created initial super-admin account "admin"');
+    }
   }
 
   console.log('✅ Clean, idempotent seed completed successfully with ZERO data loss!');

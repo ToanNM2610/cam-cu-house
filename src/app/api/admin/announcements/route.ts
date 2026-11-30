@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAnnouncements, addAnnouncement, deleteAnnouncement } from "@/data/store";
+import { requireModuleAuth } from "@/lib/auth";
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await requireModuleAuth(request, "cms");
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const announcements = getAnnouncements();
     return NextResponse.json({
@@ -19,6 +23,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireModuleAuth(request, "cms");
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const body = await request.json();
     const { title, content, type = "event", isHighlighted = false } = body;
@@ -52,6 +59,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const auth = await requireModuleAuth(request, "cms");
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     let id = searchParams.get("id");

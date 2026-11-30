@@ -99,6 +99,20 @@ async function getTransporter() {
   return { config, transporter };
 }
 
+function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizePhoneHref(phone: unknown): string {
+  return String(phone || '').replace(/[^0-9+]/g, '');
+}
+
 /**
  * Generates editorial botanical HTML template for contact notification
  */
@@ -109,6 +123,15 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
     dateStyle: 'full',
     timeStyle: 'medium',
   });
+
+  const safeFullName = escapeHtml(payload.fullName);
+  const safePhone = escapeHtml(payload.phone);
+  const safePhoneHref = sanitizePhoneHref(payload.phone);
+  const safeEmail = payload.email ? escapeHtml(payload.email) : '';
+  const safeSubject = escapeHtml(payload.subject || 'Tư vấn chung');
+  const safeMessage = escapeHtml(payload.message);
+  const safeDate = escapeHtml(dateFormatted);
+  void senderName;
 
   return `
 <!DOCTYPE html>
@@ -134,7 +157,7 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
                 CẨM CÙ HOUSE
               </h1>
               <div style="font-size: 13px; color: #A3B899; margin-top: 4px;">
-                Hẻm 437 Hùng Vương, Phường Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông
+                Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ)
               </div>
             </td>
           </tr>
@@ -148,7 +171,7 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
                     🌿 LỜI NHẮN MỚI TỪ WEBSITE
                   </span>
                   <div style="font-size: 13px; color: #718096; margin-top: 8px;">
-                    Thời gian tiếp nhận: <strong>${dateFormatted}</strong>
+                    Thời gian tiếp nhận: <strong>${safeDate}</strong>
                   </div>
                 </div>
               </div>
@@ -164,7 +187,7 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
                     Họ và tên:
                   </td>
                   <td style="padding: 10px 0; font-size: 15px; font-weight: 600; color: #1A202C; border-bottom: 1px dashed #E2E8F0;">
-                    ${payload.fullName}
+                    ${safeFullName}
                   </td>
                 </tr>
                 <tr>
@@ -172,8 +195,8 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
                     Số điện thoại:
                   </td>
                   <td style="padding: 10px 0; font-size: 15px; font-weight: 600; color: #2E5A3C; border-bottom: 1px dashed #E2E8F0;">
-                    <a href="tel:${payload.phone}" style="color: #2E5A3C; text-decoration: none; font-weight: 700;">
-                      ${payload.phone}
+                    <a href="tel:${safePhoneHref}" style="color: #2E5A3C; text-decoration: none; font-weight: 700;">
+                      ${safePhone}
                     </a>
                   </td>
                 </tr>
@@ -183,8 +206,8 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
                   </td>
                   <td style="padding: 10px 0; font-size: 14px; color: #1A202C; border-bottom: 1px dashed #E2E8F0;">
                     ${
-                      payload.email
-                        ? `<a href="mailto:${payload.email}" style="color: #3182CE; text-decoration: none;">${payload.email}</a>`
+                      safeEmail
+                        ? `<a href="mailto:${safeEmail}" style="color: #3182CE; text-decoration: none;">${safeEmail}</a>`
                         : '<span style="color: #A0AEC0; font-style: italic;">Không cung cấp</span>'
                     }
                   </td>
@@ -194,7 +217,7 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
                     Chủ đề quan tâm:
                   </td>
                   <td style="padding: 10px 0; font-size: 14px; font-weight: 600; color: #D69E2E; border-bottom: 1px dashed #E2E8F0;">
-                    ${payload.subject || 'Tư vấn chung'}
+                    ${safeSubject}
                   </td>
                 </tr>
               </table>
@@ -204,12 +227,12 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
                 <div style="font-size: 12px; font-weight: 700; color: #2E5A3C; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
                   Nội Dung Lời Nhắn:
                 </div>
-                <div style="font-size: 14px; line-height: 1.6; color: #2D3748; white-space: pre-wrap;">${payload.message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                <div style="font-size: 14px; line-height: 1.6; color: #2D3748; white-space: pre-wrap;">${safeMessage}</div>
               </div>
 
               <!-- Action Callout -->
               <div style="text-align: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid #EDF2F7;">
-                <a href="${payload.phone ? `tel:${payload.phone}` : 'https://camcuhouse.vn/admin'}" style="display: inline-block; background-color: #2E5A3C; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 12px 28px; border-radius: 6px; letter-spacing: 0.5px;">
+                <a href="${safePhoneHref ? `tel:${safePhoneHref}` : 'https://admin.camcuhouse.online'}" style="display: inline-block; background-color: #2E5A3C; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 12px 28px; border-radius: 6px; letter-spacing: 0.5px;">
                   📞 Gọi Lại Cho Khách Hàng Ngay
                 </a>
               </div>
@@ -221,7 +244,7 @@ function generateNotificationHtml(payload: ContactPayload, senderName: string): 
             <td style="background-color: #F1ECE1; padding: 20px 28px; text-align: center; border-top: 1px solid #E2D9C8;">
               <div style="font-size: 12px; color: #718096; line-height: 1.5;">
                 Email này được tự động điều phối bởi hệ thống Cẩm Cù House Website.<br>
-                Hệ Thống Quản Trị: <a href="https://camcuhouse.vn/admin" style="color: #2E5A3C; font-weight: 600; text-decoration: none;">camcuhouse.vn/admin</a>
+                Hệ Thống Quản Trị: <a href="https://admin.camcuhouse.online" style="color: #2E5A3C; font-weight: 600; text-decoration: none;">admin.camcuhouse.online</a>
               </div>
             </td>
           </tr>
@@ -326,11 +349,11 @@ ${payload.message}
           html: `
             <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 8px; background-color: #FAF8F5;">
               <h2 style="color: #1E3A2B; margin-top: 0;">Cẩm Cù House — Bờ Suối Mát</h2>
-              <p style="font-size: 15px; line-height: 1.6; color: #2D3748;">Xin chào <strong>${payload.fullName}</strong>,</p>
-              <div style="font-size: 14px; line-height: 1.6; color: #4A5568; white-space: pre-wrap; margin: 16px 0;">${autoReplyBody}</div>
+              <p style="font-size: 15px; line-height: 1.6; color: #2D3748;">Xin chào <strong>${escapeHtml(payload.fullName)}</strong>,</p>
+              <div style="font-size: 14px; line-height: 1.6; color: #4A5568; white-space: pre-wrap; margin: 16px 0;">${escapeHtml(autoReplyBody)}</div>
               <hr style="border: 0; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
               <p style="font-size: 12px; color: #718096; line-height: 1.5;">
-                Địa chỉ: Hẻm 437 Hùng Vương, Phường Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông<br>
+                Địa chỉ: Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ)<br>
                 Hotline: 038 285 1688 | Website: camcuhouse.online
               </p>
             </div>
@@ -385,10 +408,10 @@ export async function sendTestEmail(targetEmail?: string): Promise<{ success: bo
           <h2 style="color: #1E3A2B; margin-top: 0;">CẨM CÙ HOUSE — THỬ NGHIỆM GMAIL SMTP</h2>
           <p style="color: #2E5A3C; font-weight: bold;">✔ Kết nối Google App Password thành công!</p>
           <p style="font-size: 14px; color: #4A5568; line-height: 1.6;">
-            Email này xác nhận tài khoản <strong>${config.senderEmail}</strong> đã kết nối an toàn với máy chủ Google Mail và đã sẵn sàng tự động chuyển tiếp lời nhắn của khách hàng.
+            Email này xác nhận tài khoản <strong>${escapeHtml(config.senderEmail)}</strong> đã kết nối an toàn với máy chủ Google Mail và đã sẵn sàng tự động chuyển tiếp lời nhắn của khách hàng.
           </p>
           <div style="font-size: 12px; color: #718096; margin-top: 20px; border-top: 1px solid #E2D9C8; padding-top: 12px;">
-            Gửi tới: ${recipient} | Thời gian: ${new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+            Gửi tới: ${escapeHtml(recipient)} | Thời gian: ${escapeHtml(new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }))}
           </div>
         </div>
       `,
@@ -437,23 +460,23 @@ export async function sendAdminReplyEmail(params: {
       html: `
         <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 8px; background-color: #FAF8F5;">
           <h2 style="color: #1E3A2B; margin-top: 0;">Cẩm Cù House</h2>
-          <p style="font-size: 15px; color: #2D3748;">Kính gửi <strong>${params.customerName}</strong>,</p>
+          <p style="font-size: 15px; color: #2D3748;">Kính gửi <strong>${escapeHtml(params.customerName)}</strong>,</p>
           <div style="font-size: 14px; line-height: 1.7; color: #2D3748; white-space: pre-wrap; margin: 20px 0; background: #FFFFFF; padding: 16px; border-radius: 6px; border: 1px solid #EDF2F7;">
-${params.replyBody.replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+${escapeHtml(params.replyBody)}
           </div>
           ${
             params.originalMessage
               ? `
           <div style="font-size: 12px; color: #718096; border-left: 3px solid #CBD5E0; padding-left: 12px; margin-top: 20px;">
             <strong>Lời nhắn trước đó của bạn:</strong><br>
-            ${params.originalMessage.replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+            ${escapeHtml(params.originalMessage)}
           </div>`
               : ''
           }
           <hr style="border: 0; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
           <p style="font-size: 12px; color: #718096; line-height: 1.5;">
             <strong>Cẩm Cù House — Cà phê sinh thái bên bờ suối</strong><br>
-            Hẻm 437 Hùng Vương, Phường Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông<br>
+            Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ)<br>
             Hotline: 038 285 1688 | Website: camcuhouse.online
           </p>
         </div>
@@ -512,18 +535,18 @@ function generateOrderNotificationHtml(order: any, isCustomerCopy = false): stri
       (item: any) => `
     <tr>
       <td style="padding: 10px 0; border-bottom: 1px solid #EAE3D2;">
-        <div style="font-size: 14px; font-weight: 700; color: #1E3A2B;">${item.itemNameVi}</div>
+        <div style="font-size: 14px; font-weight: 700; color: #1E3A2B;">${escapeHtml(item.itemNameVi)}</div>
         ${
           item.selectedOptions && Array.isArray(item.selectedOptions) && item.selectedOptions.length > 0
             ? `<div style="font-size: 12px; color: #718096; margin-top: 2px;">
-                ${item.selectedOptions.map((o: any) => `${o.labelVi || o.name || ''} (+${formatVnd(o.priceDelta || 0)})`).join(', ')}
+                ${item.selectedOptions.map((o: any) => `${escapeHtml(o.labelVi || o.name || '')} (+${formatVnd(o.priceDelta || 0)})`).join(', ')}
                </div>`
             : ''
         }
-        ${item.itemNote ? `<div style="font-size: 12px; color: #C49B63; font-style: italic;">Ghi chú: ${item.itemNote}</div>` : ''}
+        ${item.itemNote ? `<div style="font-size: 12px; color: #C49B63; font-style: italic;">Ghi chú: ${escapeHtml(item.itemNote)}</div>` : ''}
       </td>
       <td style="padding: 10px 0; font-size: 14px; color: #4A5568; text-align: center; border-bottom: 1px solid #EAE3D2;">
-        x${item.quantity}
+        x${Number(item.quantity) || 1}
       </td>
       <td style="padding: 10px 0; font-size: 14px; font-weight: 600; color: #2D3748; text-align: right; border-bottom: 1px solid #EAE3D2;">
         ${formatVnd(item.lineTotal || (item.unitPrice * item.quantity))}
@@ -533,12 +556,25 @@ function generateOrderNotificationHtml(order: any, isCustomerCopy = false): stri
     )
     .join('');
 
+  const safeOrderCode = escapeHtml(order.orderCode);
+  const safeCustomerName = escapeHtml(order.customerName);
+  const safeCustomerPhone = escapeHtml(order.customerPhone);
+  const safeCustomerPhoneHref = sanitizePhoneHref(order.customerPhone);
+  const safeCustomerEmail = order.customerEmail ? escapeHtml(order.customerEmail) : '';
+  const safeFulfillment = escapeHtml(fulfillmentMap[order.fulfillmentType] || order.fulfillmentType);
+  const safeShippingAddress = order.shippingAddress ? escapeHtml(order.shippingAddress) : '';
+  const safeScheduledTime = order.scheduledTime ? escapeHtml(order.scheduledTime) : '';
+  const safeCustomerNote = order.customerNote ? escapeHtml(order.customerNote) : '';
+  const safeVoucherCode = escapeHtml(order.voucherCode || 'Ưu đãi');
+  const safePaymentMethod = escapeHtml(paymentMethodMap[order.paymentMethod] || order.paymentMethod);
+  const safePaymentStatus = escapeHtml(paymentStatusMap[order.paymentStatus] || order.paymentStatus);
+
   return `
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <title>Đơn Hàng ${order.orderCode} — Cẩm Cù House</title>
+  <title>Đơn Hàng ${safeOrderCode} — Cẩm Cù House</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #F6F3EC; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #2D3748;">
   <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #F6F3EC; padding: 32px 16px;">
@@ -556,7 +592,7 @@ function generateOrderNotificationHtml(order: any, isCustomerCopy = false): stri
                 CẨM CÙ HOUSE
               </h1>
               <div style="font-size: 13px; color: #A3B899; margin-top: 4px;">
-                Hẻm 437 Hùng Vương, Phường Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông
+                Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ)
               </div>
             </td>
           </tr>
@@ -568,10 +604,10 @@ function generateOrderNotificationHtml(order: any, isCustomerCopy = false): stri
                 ${isCustomerCopy ? '🌿 XÁC NHẬN ĐƠN HÀNG THÀNH CÔNG' : '🛒 THÔNG BÁO ĐƠN HÀNG MỚI'}
               </span>
               <div style="font-size: 18px; font-weight: 800; color: #1E3A2B; margin-top: 8px;">
-                Mã đơn: <span style="color: #8D361D;">${order.orderCode}</span>
+                Mã đơn: <span style="color: #8D361D;">${safeOrderCode}</span>
               </div>
               <div style="font-size: 13px; color: #718096; margin-top: 4px;">
-                Thời gian: <strong>${dateFormatted}</strong>
+                Thời gian: <strong>${escapeHtml(dateFormatted)}</strong>
               </div>
             </td>
           </tr>
@@ -585,47 +621,47 @@ function generateOrderNotificationHtml(order: any, isCustomerCopy = false): stri
               <table width="100%" border="0" cellspacing="0" cellpadding="0" style="font-size: 14px;">
                 <tr>
                   <td width="130" style="padding: 6px 0; color: #718096;">Khách hàng:</td>
-                  <td style="padding: 6px 0; font-weight: 600; color: #1A202C;">${order.customerName}</td>
+                  <td style="padding: 6px 0; font-weight: 600; color: #1A202C;">${safeCustomerName}</td>
                 </tr>
                 <tr>
                   <td width="130" style="padding: 6px 0; color: #718096;">Số điện thoại:</td>
                   <td style="padding: 6px 0; font-weight: 600; color: #2E5A3C;">
-                    <a href="tel:${order.customerPhone}" style="color: #2E5A3C; text-decoration: none;">${order.customerPhone}</a>
+                    <a href="tel:${safeCustomerPhoneHref}" style="color: #2E5A3C; text-decoration: none;">${safeCustomerPhone}</a>
                   </td>
                 </tr>
                 ${
-                  order.customerEmail
+                  safeCustomerEmail
                     ? `<tr>
                   <td width="130" style="padding: 6px 0; color: #718096;">Email:</td>
-                  <td style="padding: 6px 0; color: #2D3748;">${order.customerEmail}</td>
+                  <td style="padding: 6px 0; color: #2D3748;">${safeCustomerEmail}</td>
                 </tr>`
                     : ''
                 }
                 <tr>
                   <td width="130" style="padding: 6px 0; color: #718096;">Hình thức:</td>
-                  <td style="padding: 6px 0; font-weight: 600; color: #8D361D;">${fulfillmentMap[order.fulfillmentType] || order.fulfillmentType}</td>
+                  <td style="padding: 6px 0; font-weight: 600; color: #8D361D;">${safeFulfillment}</td>
                 </tr>
                 ${
-                  order.shippingAddress
+                  safeShippingAddress
                     ? `<tr>
                   <td width="130" style="padding: 6px 0; color: #718096;">Địa chỉ giao:</td>
-                  <td style="padding: 6px 0; color: #2D3748;">${order.shippingAddress}</td>
+                  <td style="padding: 6px 0; color: #2D3748;">${safeShippingAddress}</td>
                 </tr>`
                     : ''
                 }
                 ${
-                  order.scheduledTime
+                  safeScheduledTime
                     ? `<tr>
                   <td width="130" style="padding: 6px 0; color: #718096;">Thời gian hẹn:</td>
-                  <td style="padding: 6px 0; color: #2D3748; font-weight: 600;">${order.scheduledTime}</td>
+                  <td style="padding: 6px 0; color: #2D3748; font-weight: 600;">${safeScheduledTime}</td>
                 </tr>`
                     : ''
                 }
                 ${
-                  order.customerNote
+                  safeCustomerNote
                     ? `<tr>
                   <td width="130" style="padding: 6px 0; color: #718096;">Ghi chú:</td>
-                  <td style="padding: 6px 0; color: #718096; font-style: italic;">${order.customerNote}</td>
+                  <td style="padding: 6px 0; color: #718096; font-style: italic;">${safeCustomerNote}</td>
                 </tr>`
                     : ''
                 }
@@ -671,7 +707,7 @@ function generateOrderNotificationHtml(order: any, isCustomerCopy = false): stri
                 ${
                   order.discountAmount > 0
                     ? `<tr>
-                  <td style="padding: 6px 0; color: #8D361D;">Giảm giá (${order.voucherCode || 'Ưu đãi'}):</td>
+                  <td style="padding: 6px 0; color: #8D361D;">Giảm giá (${safeVoucherCode}):</td>
                   <td align="right" style="padding: 6px 0; color: #8D361D; font-weight: 700;">-${formatVnd(order.discountAmount)}</td>
                 </tr>`
                     : ''
@@ -685,13 +721,13 @@ function generateOrderNotificationHtml(order: any, isCustomerCopy = false): stri
                 <tr>
                   <td style="padding: 4px 0; color: #718096; font-size: 13px;">Phương thức:</td>
                   <td align="right" style="padding: 4px 0; color: #2D3748; font-size: 13px; font-weight: 600;">
-                    ${paymentMethodMap[order.paymentMethod] || order.paymentMethod}
+                    ${safePaymentMethod}
                   </td>
                 </tr>
                 <tr>
                   <td style="padding: 4px 0; color: #718096; font-size: 13px;">Trạng thái thanh toán:</td>
                   <td align="right" style="padding: 4px 0; font-size: 13px; font-weight: 700; color: ${order.paymentStatus === 'PAID' ? '#2E5A3C' : '#D97706'};">
-                    ${paymentStatusMap[order.paymentStatus] || order.paymentStatus}
+                    ${safePaymentStatus}
                   </td>
                 </tr>
               </table>
@@ -703,7 +739,7 @@ function generateOrderNotificationHtml(order: any, isCustomerCopy = false): stri
             <td style="background-color: #F1ECE1; padding: 20px 28px; text-align: center; border-top: 1px solid #E2D9C8;">
               <div style="font-size: 12px; color: #718096; line-height: 1.5;">
                 Hotline hỗ trợ: <strong style="color: #2E5A3C;">038 285 1688</strong> (Zalo) | <strong style="color: #2E5A3C;">077 465 9000</strong><br>
-                Cẩm Cù House — Hẻm 437 Hùng Vương, Phường Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông
+                Cẩm Cù House — Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ)
               </div>
             </td>
           </tr>

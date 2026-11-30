@@ -1,7 +1,119 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export function middleware(request: NextRequest) {
+const SESSION_COOKIE_NAME = "camcu_admin_session";
+const SESSION_SECRET =
+  process.env.ADMIN_SESSION_SECRET ||
+  "camcu_house_gmt7_admin_secret_key_2026_botanical";
+
+interface CachedRedirectRule {
+  id: string;
+  sourcePath: string;
+  targetPath: string;
+  statusCode: number;
+}
+
+const REDIRECT_CACHE_TTL_MS = 60_000;
+let cachedRedirects: CachedRedirectRule[] = [];
+let redirectCacheFetchedAt = 0;
+
+function hexToBytes(hex: string): Uint8Array | null {
+  if (!/^[0-9a-f]{64}$/i.test(hex)) return null;
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16);
+  }
+  return bytes;
+}
+
+function decodeBase64Url(input: string): string {
+  let b64 = input.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * Edge-Runtime-safe HMAC-SHA256 verification of camcu_admin_session cookie.
+ * Matches createSessionToken() in src/lib/auth.ts.
+ */
+async function verifyAdminSessionEdge(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 2) return false;
+    const [encodedPayload, signature] = parts;
+    if (!encodedPayload || !signature) return false;
+
+    const sigBytes = hexToBytes(signature);
+    if (!sigBytes) return false;
+
+    const enc = new TextEncoder();
+    const key = await globalThis.crypto.subtle.importKey(
+      "raw",
+      enc.encode(SESSION_SECRET),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+
+    const validSig = await globalThis.crypto.subtle.verify(
+      "HMAC",
+      key,
+      sigBytes.buffer as ArrayBuffer,
+      enc.encode(encodedPayload)
+    );
+    if (!validSig) return false;
+
+    const payload = JSON.parse(decodeBase64Url(encodedPayload));
+    if (!payload || !payload.userId || typeof payload.exp !== "number") {
+      return false;
+    }
+    if (payload.exp < Date.now()) return false;
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Edge-safe DB RedirectRule lookup via cached internal Node API fetch (60s TTL).
+ * Never imports Prisma on Edge Runtime so middleware never crashes.
+ */
+async function getActiveRedirectRules(request: NextRequest): Promise<CachedRedirectRule[]> {
+  const now = Date.now();
+  if (now - redirectCacheFetchedAt < REDIRECT_CACHE_TTL_MS) {
+    return cachedRedirects;
+  }
+
+  try {
+    const apiUrl = new URL("/api/redirects/active", request.url);
+    const res = await fetch(apiUrl, {
+      headers: { "x-internal-redirect-check": "1" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(1500),
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (Array.isArray(json?.rules)) {
+        cachedRedirects = json.rules;
+        redirectCacheFetchedAt = now;
+      }
+    }
+  } catch {
+    // Keep last known cache on transient error without blocking requests
+    redirectCacheFetchedAt = now - REDIRECT_CACHE_TTL_MS + 10_000;
+  }
+
+  return cachedRedirects;
+}
+
+export async function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
   const rawHost =
     request.headers.get("x-forwarded-host")?.split(",")[0].trim() ||
@@ -26,17 +138,33 @@ export function middleware(request: NextRequest) {
     requestHeaders.set("x-is-admin-host", "1");
   }
 
+  // Security check 1: Protected admin API routes ALWAYS require a cryptographically verified session cookie
+  // (No unauthenticated exemption on /api/admin/auth; login uses /api/auth/login)
+  if (url.pathname.startsWith("/api/admin")) {
+    const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const isValidSession = await verifyAdminSessionEdge(sessionCookie);
+
+    if (!isValidSession) {
+      const unauthResponse = NextResponse.json(
+        { success: false, error: "Yêu cầu đăng nhập quản trị viên." },
+        { status: 401 }
+      );
+      unauthResponse.headers.set(
+        "X-Robots-Tag",
+        "noindex, nofollow, noarchive, nosnippet"
+      );
+      return unauthResponse;
+    }
+  }
+
   let response: NextResponse;
 
   if (isAdminSubdomain) {
-    // When on admin subdomain:
     // Root path '/' on admin.camcuhouse.online maps to '/admin'
     if (url.pathname === "/") {
       url.pathname = "/admin";
       response = NextResponse.rewrite(url, {
-        request: {
-          headers: requestHeaders,
-        },
+        request: { headers: requestHeaders },
       });
     } else if (
       !url.pathname.startsWith("/admin") &&
@@ -45,20 +173,20 @@ export function middleware(request: NextRequest) {
     ) {
       url.pathname = `/admin${url.pathname}`;
       response = NextResponse.rewrite(url, {
-        request: {
-          headers: requestHeaders,
-        },
+        request: { headers: requestHeaders },
       });
     } else {
       response = NextResponse.next({
-        request: {
-          headers: requestHeaders,
-        },
+        request: { headers: requestHeaders },
       });
     }
   } else {
-    // When on main domain (camcuhouse.online or www.camcuhouse.online):
-    // In production, redirect /admin directly to https://admin.camcuhouse.online
+    // Public /studio is permanently redirected to admin.camcuhouse.online (never expose mock UI)
+    if (url.pathname === "/studio" || url.pathname.startsWith("/studio/")) {
+      return NextResponse.redirect(new URL("https://admin.camcuhouse.online"), 301);
+    }
+
+    // In production on main domain, redirect /admin directly to https://admin.camcuhouse.online
     const isMainProductionDomain =
       host.includes("camcuhouse.online") && !isAdminSubdomain;
 
@@ -74,14 +202,37 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(redirectUrl, 307);
     }
 
-    // Skip internationalization routing for API routes and admin paths
+    // Skip i18n and redirect rule lookup for API routes and admin paths
     if (url.pathname.startsWith("/api") || url.pathname.startsWith("/admin")) {
       response = NextResponse.next({
-        request: {
-          headers: requestHeaders,
-        },
+        request: { headers: requestHeaders },
       });
     } else {
+      // Check DB RedirectRule table (cached 60s in memory via Edge-safe API fetch)
+      if (!request.headers.get("x-internal-redirect-check")) {
+        const rules = await getActiveRedirectRules(request);
+        const normalizedPath =
+          url.pathname.length > 1 && url.pathname.endsWith("/")
+            ? url.pathname.slice(0, -1)
+            : url.pathname;
+        const matchedRule = rules.find((r) => r.sourcePath === normalizedPath);
+        if (matchedRule && matchedRule.targetPath !== normalizedPath) {
+          const destUrl = matchedRule.targetPath.startsWith("http")
+            ? new URL(matchedRule.targetPath)
+            : new URL(matchedRule.targetPath, request.url);
+          // Non-blocking hit counter
+          fetch(new URL("/api/redirects/active", request.url), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: matchedRule.id }),
+          }).catch(() => {});
+          return NextResponse.redirect(
+            destUrl,
+            matchedRule.statusCode === 302 ? 302 : 301
+          );
+        }
+      }
+
       // 1. Handle /en Subpath Routing
       const isEnSubpath = url.pathname === "/en" || url.pathname.startsWith("/en/");
       if (isEnSubpath) {
@@ -111,12 +262,18 @@ export function middleware(request: NextRequest) {
         requestHeaders.set("x-pathname", originalPathname);
 
         response = NextResponse.rewrite(url, {
-          request: {
-            headers: requestHeaders,
-          },
+          request: { headers: requestHeaders },
         });
-        response.cookies.set("NEXT_LOCALE", "en", { path: "/", maxAge: 31536000, sameSite: "lax" });
-        response.cookies.set("camcu_locale", "en", { path: "/", maxAge: 31536000, sameSite: "lax" });
+        response.cookies.set("NEXT_LOCALE", "en", {
+          path: "/",
+          maxAge: 31536000,
+          sameSite: "lax",
+        });
+        response.cookies.set("camcu_locale", "en", {
+          path: "/",
+          maxAge: 31536000,
+          sameSite: "lax",
+        });
       } else {
         // 2. First-time foreign visitor auto-detection via Accept-Language (when no cookie is set on root '/')
         const localeCookie =
@@ -133,8 +290,16 @@ export function middleware(request: NextRequest) {
           if (prefersEnglish) {
             const redirectUrl = new URL("/en", request.url);
             const foreignRedirect = NextResponse.redirect(redirectUrl, 307);
-            foreignRedirect.cookies.set("NEXT_LOCALE", "en", { path: "/", maxAge: 31536000, sameSite: "lax" });
-            foreignRedirect.cookies.set("camcu_locale", "en", { path: "/", maxAge: 31536000, sameSite: "lax" });
+            foreignRedirect.cookies.set("NEXT_LOCALE", "en", {
+              path: "/",
+              maxAge: 31536000,
+              sameSite: "lax",
+            });
+            foreignRedirect.cookies.set("camcu_locale", "en", {
+              path: "/",
+              maxAge: 31536000,
+              sameSite: "lax",
+            });
             return foreignRedirect;
           }
         }
@@ -142,32 +307,13 @@ export function middleware(request: NextRequest) {
         // Default Vietnamese Storefront
         requestHeaders.set("x-locale", "vi");
         response = NextResponse.next({
-          request: {
-            headers: requestHeaders,
-          },
+          request: { headers: requestHeaders },
         });
       }
     }
   }
 
-  // Security check 1: Protected admin API routes require authenticated session
-  if (url.pathname.startsWith("/api/admin") && !url.pathname.startsWith("/api/admin/auth")) {
-    const authCookie =
-      request.cookies.get("camcu_admin_session")?.value ||
-      request.cookies.get("camcu_admin_auth")?.value ||
-      request.cookies.get("camcu_auth_session")?.value;
-
-    if (!authCookie) {
-      const unauthResponse = NextResponse.json(
-        { success: false, error: "Yêu cầu đăng nhập quản trị viên." },
-        { status: 401 }
-      );
-      unauthResponse.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
-      return unauthResponse;
-    }
-  }
-
-  // Security check 2: Protected admin sub-paths require authenticated session
+  // Security check 2: Protected admin sub-paths require verified session cookie
   const protectedAdminPaths = [
     "/admin/integrations",
     "/admin/analytics",
@@ -179,12 +325,10 @@ export function middleware(request: NextRequest) {
   );
 
   if (isProtectedPath) {
-    const authCookie =
-      request.cookies.get("camcu_admin_session")?.value ||
-      request.cookies.get("camcu_admin_auth")?.value ||
-      request.cookies.get("camcu_auth_session")?.value;
+    const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const isValidSession = await verifyAdminSessionEdge(sessionCookie);
 
-    if (!authCookie) {
+    if (!isValidSession) {
       const loginUrl = new URL("/admin", request.url);
       loginUrl.searchParams.set("from", url.pathname);
       return NextResponse.redirect(loginUrl);
@@ -192,8 +336,15 @@ export function middleware(request: NextRequest) {
   }
 
   // Admin and API security headers: strictly prevent indexing of admin area
-  if (isAdminSubdomain || url.pathname.startsWith("/admin") || url.pathname.startsWith("/api/admin")) {
-    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+  if (
+    isAdminSubdomain ||
+    url.pathname.startsWith("/admin") ||
+    url.pathname.startsWith("/api/admin")
+  ) {
+    response.headers.set(
+      "X-Robots-Tag",
+      "noindex, nofollow, noarchive, nosnippet"
+    );
   }
 
   return response;

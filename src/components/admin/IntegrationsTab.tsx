@@ -57,7 +57,7 @@ export default function IntegrationsTab({ onShowToast }: Props) {
   const fetchIntegrations = async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/integrations", { credentials: "include" });
+      const res = await fetch("/api/admin/integrations", { cache: "no-store", credentials: "include" });
       const data = await res.json();
       if (data.success) {
         setIntegrations(data.integrations || []);

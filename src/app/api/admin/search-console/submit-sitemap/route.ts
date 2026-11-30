@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { submitSitemapToGoogle } from "@/lib/google-apis";
+import { requireAuth } from "@/lib/auth";
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAuth(request, ["SUPER_ADMIN", "MARKETING_CONTENT", "SEO_MANAGER"]);
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const body = await request.json().catch(() => ({}));
     const sitemapUrl = body.sitemapUrl || "https://camcuhouse.online/sitemap.xml";

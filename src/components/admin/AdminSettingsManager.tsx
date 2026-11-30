@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Settings,
   Save,
@@ -86,6 +86,54 @@ export default function AdminSettingsManager() {
 
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  // Sync settings form state when data.settings updates from /api/bootstrap
+  useEffect(() => {
+    if (!s || saving) return;
+    setName(s.name);
+    setTagline(s.tagline);
+    setAddress(s.address);
+    setSocialProof(s.socialProof || '100% Đề xuất (8/8 Đánh giá)');
+    setHotline1(s.hotlines?.[0] || '0382 851 688');
+    setHotline2(s.hotlines?.[1] || '0774 659 000');
+    setEmail(s.email);
+    setHoursMonThu(s.hours.monThu);
+    setHoursFriSun(s.hours.friSun);
+    setGoogleMapsUrl(s.links.googleMaps);
+    setFacebookUrl(s.links.facebook);
+    setTiktokUrl(s.links.tiktok);
+    setYoutubeUrl(s.links.youtube);
+    setWhatsappUrl(s.whatsappUrl || 'https://wa.me/84382851688');
+    setInstagramUrl(s.instagramUrl || 'https://instagram.com/camcuhousedaknong');
+    setUsdExchangeRate(s.usdExchangeRate || 25000);
+    setAnnouncement(s.announcement || '');
+    setFooterDesc(s.footerDesc || '');
+    setTaglineEn(s.taglineEn || '');
+    setAddressEn(s.addressEn || '');
+    setHoursMonThuEn(s.hours.monThuEn || '');
+    setHoursFriSunEn(s.hours.friSunEn || '');
+    setSocialProofEn(s.socialProofEn || '');
+    setAnnouncementEn(s.announcementEn || '');
+    setFooterDescEn(s.footerDescEn || '');
+    setDefaultLanguage(s.defaultLanguage || 'vi');
+    setDefaultTheme(s.defaultTheme || 'light');
+    setFontPreset(s.fontPreset || 'sans-be-vietnam');
+    setLightBgHex(s.lightBgHex || '#F6F3EC');
+    setLightAccentHex(s.lightAccentHex || '#2E5A3C');
+    setDarkBgHex(s.darkBgHex || '#111915');
+    setDarkAccentHex(s.darkAccentHex || '#4C9A67');
+    setEnableAnimations(s.enableAnimations ?? true);
+    setMotionIntensity(
+      (s.motionIntensity as 'OFF' | 'SUBTLE' | 'VIVID') || (s.enableAnimations === false ? 'OFF' : 'VIVID')
+    );
+    setEnableIntro(s.enableIntro ?? true);
+    setIntroFrequency(s.introFrequency || 'SESSION');
+    if (s.introEyebrowVi) setIntroEyebrowVi(s.introEyebrowVi);
+    if (s.introEyebrowEn) setIntroEyebrowEn(s.introEyebrowEn);
+    if (s.introSubtitleVi) setIntroSubtitleVi(s.introSubtitleVi);
+    if (s.introSubtitleEn) setIntroSubtitleEn(s.introSubtitleEn);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s, data.lastUpdated]);
 
   const handleResetColors = () => {
     setFontPreset('sans-be-vietnam');
@@ -186,15 +234,16 @@ export default function AdminSettingsManager() {
         body: formData,
       });
       const uploadData = await uploadRes.json();
+      const uploadedUrl = uploadData.data?.url || uploadData.url;
 
-      if (uploadRes.ok && uploadData.url) {
-        setUploadSuccessUrl(uploadData.url);
+      if (uploadRes.ok && uploadedUrl) {
+        setUploadSuccessUrl(uploadedUrl);
 
         // If a target menu item was chosen, bind it immediately
         if (bindTargetItemId) {
           const payload: any = { id: bindTargetItemId };
-          if (uploadCategory === 'models') payload.customGlbUrl = uploadData.url;
-          else payload.photoUrl = uploadData.url;
+          if (uploadCategory === 'models') payload.customGlbUrl = uploadedUrl;
+          else payload.photoUrl = uploadedUrl;
 
           await fetch(`/api/menu/${bindTargetItemId}`, {
             method: 'PATCH',

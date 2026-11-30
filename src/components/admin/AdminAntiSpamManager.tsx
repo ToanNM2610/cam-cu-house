@@ -90,8 +90,8 @@ export default function AdminAntiSpamManager({ onNotify }: AdminAntiSpamManagerP
     try {
       setLoading(true);
       const [configRes, ipsRes] = await Promise.all([
-        fetch('/api/security/antispam', { credentials: 'include' }),
-        fetch('/api/security/blocked-ips', { credentials: 'include' }),
+        fetch('/api/security/antispam', { cache: 'no-store', credentials: 'include' }),
+        fetch('/api/security/blocked-ips', { cache: 'no-store', credentials: 'include' }),
       ]);
 
       if (configRes.ok) {

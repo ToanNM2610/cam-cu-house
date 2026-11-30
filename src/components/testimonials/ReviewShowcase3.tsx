@@ -206,8 +206,22 @@ export default function ReviewShowcase3({ comments, settings }: ReviewShowcase3P
 
                     {/* Review Quote Body */}
                     <p className="font-serif italic text-sm sm:text-base text-ink-primary leading-relaxed my-2 line-clamp-4">
-                      &ldquo;{rev.content}&rdquo;
+                      &ldquo;{isEn && (rev as any).contentEn ? (rev as any).contentEn : (rev.content || (rev as any).contentVi)}&rdquo;
                     </p>
+
+                    {/* Admin Reply (if present) */}
+                    {((rev as any).replyVi || (rev as any).replyEn) && (
+                      <div className="mt-2 p-3 rounded-xl bg-forest-50 dark:bg-forest-800/80 border border-forest-200/80 dark:border-forest-700 text-xs font-sans space-y-1">
+                        <span className="font-bold text-accent-botanical dark:text-emerald-300 block">
+                          {isEn ? 'Reply from Cẩm Cù House:' : 'Phản hồi từ Cẩm Cù House:'}
+                        </span>
+                        <p className="text-ink-muted leading-relaxed">
+                          {isEn && (rev as any).replyEn
+                            ? (rev as any).replyEn
+                            : ((rev as any).replyVi || (rev as any).replyEn)}
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Bottom Author Card */}

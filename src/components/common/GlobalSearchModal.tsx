@@ -142,8 +142,13 @@ export default function GlobalSearchModal({
           >
             {/* Header Search Input */}
             <div className="flex items-center gap-3 px-5 py-4 border-b border-forest-200 dark:border-forest-700 bg-white dark:bg-forest-950">
-              <Search className="w-5 h-5 text-accent-botanical flex-shrink-0" />
+              <Search className="w-5 h-5 text-accent-botanical dark:text-emerald-300 flex-shrink-0" />
+              <label htmlFor="global-search-input" className="sr-only">
+                {isEn ? 'Global search' : 'Tìm kiếm toàn trang'}
+              </label>
               <input
+                id="global-search-input"
+                name="globalSearch"
                 ref={inputRef}
                 type="text"
                 value={query}
@@ -238,7 +243,7 @@ export default function GlobalSearchModal({
                         {results.menu.map((m) => (
                           <div
                             key={m.id}
-                            onClick={() => handleSelect('/thuc-don')}
+                            onClick={() => handleSelect(isEn ? '/en/menu' : '/thuc-don')}
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all flex items-center justify-between"
                           >
                             <div className="pr-2">
@@ -269,7 +274,7 @@ export default function GlobalSearchModal({
                         {results.events.map((e) => (
                           <div
                             key={e.id}
-                            onClick={() => handleSelect('/su-kien')}
+                            onClick={() => handleSelect(isEn ? '/en/news' : '/su-kien')}
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all flex items-center justify-between"
                           >
                             <div>
@@ -296,7 +301,7 @@ export default function GlobalSearchModal({
                         {results.faqs.map((f) => (
                           <div
                             key={f.id}
-                            onClick={() => handleSelect('/su-kien')}
+                            onClick={() => handleSelect(isEn ? '/en/news' : '/su-kien')}
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all space-y-1"
                           >
                             <p className="font-serif font-bold text-sm text-ink-primary">
@@ -320,7 +325,7 @@ export default function GlobalSearchModal({
                         {results.plates.map((p) => (
                           <div
                             key={p.id}
-                            onClick={() => handleSelect('/gioi-thieu')}
+                            onClick={() => handleSelect(isEn ? '/en/space' : '/khong-gian')}
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all flex items-center justify-between"
                           >
                             <div>
@@ -349,7 +354,7 @@ export default function GlobalSearchModal({
                         {results.pages.map((pg) => (
                           <div
                             key={pg.id}
-                            onClick={() => handleSelect(`/p/${pg.slug}`)}
+                            onClick={() => handleSelect(isEn ? `/en/phap-ly/${pg.slug}` : `/phap-ly/${pg.slug}`)}
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all flex items-center justify-between"
                           >
                             <p className="font-serif font-bold text-sm text-ink-primary">

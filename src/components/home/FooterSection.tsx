@@ -64,9 +64,12 @@ export default function FooterSection() {
 
   const tagline = isEn && s.taglineEn ? s.taglineEn : s.tagline;
   const address = isEn && s.addressEn ? s.addressEn : s.address;
+  const monThuHours = isEn && s.hours.monThuEn ? s.hours.monThuEn : s.hours.monThu;
+  const friSunHours = isEn && s.hours.friSunEn ? s.hours.friSunEn : s.hours.friSun;
+  const legalPrefix = isEn ? '/en/phap-ly' : '/phap-ly';
 
   return (
-    <footer id="contact-section" className="bg-[#1A241E] text-[#EBF0EC] pt-16 sm:pt-20 pb-12 relative z-10 border-t border-forest-800">
+    <footer id="contact-section" className="bg-[#1A241E] text-[#EBF0EC] pt-16 sm:pt-20 pb-24 lg:pb-12 relative z-10 border-t border-forest-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Main Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-white/10">
@@ -74,10 +77,10 @@ export default function FooterSection() {
           <div className="lg:col-span-4 space-y-4">
             <Link href={isEn ? '/en' : '/'} className="inline-block">
               <span className="font-serif text-3xl font-bold tracking-tight text-white">
-                CẨM CÙ <span className="font-normal italic text-accent-botanical">HOUSE</span>
+                CẨM CÙ <span className="font-normal italic text-emerald-300">HOUSE</span>
               </span>
             </Link>
-            <p className="text-xs text-forest-200/80 leading-relaxed font-serif italic max-w-sm">
+            <p className="text-xs text-forest-200/90 leading-relaxed font-serif italic max-w-sm">
               &ldquo;{tagline}&rdquo;
             </p>
             {/* Real verified social proof badge: cleanly hidden if approved review count === 0 */}
@@ -287,18 +290,18 @@ export default function FooterSection() {
             </h4>
             <div className="space-y-2.5 text-xs font-sans">
               <div className="p-2.5 bg-white/5 rounded-xl border border-white/10 space-y-1">
-                <span className="text-forest-300 block">
+                <span className="text-forest-200 block">
                   {isEn ? 'Monday – Thursday:' : 'Thứ Hai – Thứ Năm:'}
                 </span>
-                <span className="text-white font-bold">{s.hours.monThu}</span>
+                <span className="text-white font-bold">{monThuHours}</span>
               </div>
               <div className="p-2.5 bg-white/5 rounded-xl border border-white/10 space-y-1">
-                <span className="text-forest-300 block">
+                <span className="text-forest-200 block">
                   {isEn ? 'Friday – Sunday:' : 'Thứ Sáu – Chủ Nhật:'}
                 </span>
-                <span className="text-emerald-300 font-bold">{s.hours.friSun}</span>
-                <span className="text-[10px] text-forest-300 block">
-                  {isEn ? '(Late stream view & Acoustic)' : '(Mở muộn ngắm suối đêm & Acoustic)'}
+                <span className="text-emerald-300 font-bold">{friSunHours}</span>
+                <span className="text-xs text-forest-200 block">
+                  {isEn ? '(Late stream view & serene nights)' : '(Mở muộn ngắm suối đêm yên bình)'}
                 </span>
               </div>
             </div>
@@ -306,37 +309,44 @@ export default function FooterSection() {
         </div>
 
         {/* Legal Bottom Bar */}
-        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-mono text-forest-300/70">
+        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-mono text-forest-200">
           <div>
             © {new Date().getFullYear()} Cẩm Cù House. {isEn ? 'All rights reserved.' : 'Tất cả quyền được bảo lưu.'}
           </div>
 
           {/* Legal Policy Links */}
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-3 sm:gap-4 text-xs font-mono">
             <Link
-              href="/phap-ly/chinh-sach-bao-mat"
-              className="hover:text-emerald-400 underline transition-colors"
+              href={`${legalPrefix}/chinh-sach-bao-mat`}
+              className="hover:text-emerald-300 underline transition-colors"
             >
               {isEn ? 'Privacy Policy' : 'Chính sách bảo mật'}
             </Link>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <Link
-              href="/phap-ly/chinh-sach-doi-tra"
-              className="hover:text-emerald-400 underline transition-colors"
+              href={`${legalPrefix}/chinh-sach-doi-tra`}
+              className="hover:text-emerald-300 underline transition-colors"
             >
               {isEn ? 'Return Policy' : 'Chính sách đổi trả'}
             </Link>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <Link
-              href="/phap-ly/chinh-sach-bao-hanh"
-              className="hover:text-emerald-400 underline transition-colors"
+              href={`${legalPrefix}/chinh-sach-bao-hanh`}
+              className="hover:text-emerald-300 underline transition-colors"
             >
               {isEn ? 'Quality Warranty' : 'Chính sách bảo hành'}
             </Link>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <Link
-              href="/phap-ly/dieu-khoan-su-dung"
-              className="hover:text-emerald-400 underline transition-colors"
+              href={`${legalPrefix}/chinh-sach-thanh-toan`}
+              className="hover:text-emerald-300 underline transition-colors"
+            >
+              {isEn ? 'Payment Policy' : 'Chính sách thanh toán'}
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link
+              href={`${legalPrefix}/dieu-khoan-su-dung`}
+              className="hover:text-emerald-300 underline transition-colors"
             >
               {isEn ? 'Terms & Rules' : 'Điều khoản sử dụng'}
             </Link>

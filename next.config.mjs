@@ -10,6 +10,8 @@ const nextConfig = {
       { source: '/menu', destination: '/thuc-don', permanent: true },
       { source: '/contact', destination: '/lien-he', permanent: true },
       { source: '/chi-duong-lien-he', destination: '/lien-he', permanent: true },
+      { source: '/studio', destination: 'https://admin.camcuhouse.online', permanent: true },
+      { source: '/studio/:path*', destination: 'https://admin.camcuhouse.online', permanent: true },
     ];
   },
   async headers() {

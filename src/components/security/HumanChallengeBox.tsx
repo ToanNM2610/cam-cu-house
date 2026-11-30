@@ -6,6 +6,7 @@ import React, {
   useCallback,
   useImperativeHandle,
   forwardRef,
+  useId,
 } from 'react';
 import { ShieldCheck, RotateCw, AlertCircle, Check } from 'lucide-react';
 
@@ -35,6 +36,8 @@ export interface HumanChallengeBoxProps {
 
 const HumanChallengeBox = forwardRef<HumanChallengeBoxRef, HumanChallengeBoxProps>(
   ({ onChange, onStateChange, disabled = false, isEn = false, className = '' }, ref) => {
+    const reactId = useId();
+    const challengeInputId = `human-challenge-answer-${reactId}`;
     const [question, setQuestion] = useState<string>('');
     const [challengeToken, setChallengeToken] = useState<string>('');
     const [challengeAnswer, setChallengeAnswer] = useState<string>('');
@@ -165,9 +168,12 @@ const HumanChallengeBox = forwardRef<HumanChallengeBoxRef, HumanChallengeBoxProp
             </div>
 
             <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <span className="text-xs font-mono text-ink-muted uppercase tracking-wider whitespace-nowrap">
+              <label
+                htmlFor={challengeInputId}
+                className="text-xs font-mono text-ink-muted uppercase tracking-wider whitespace-nowrap cursor-pointer"
+              >
                 {isEn ? 'Security:' : 'Xác minh bảo mật:'}
-              </span>
+              </label>
 
               {loading ? (
                 <span className="inline-block px-2.5 py-1 rounded-md bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-xs font-mono text-ink-muted animate-pulse">
@@ -179,7 +185,7 @@ const HumanChallengeBox = forwardRef<HumanChallengeBoxRef, HumanChallengeBoxProp
                   <span>{error}</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 font-mono font-bold text-accent-botanical text-xs shadow-sm">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 font-mono font-bold text-accent-botanical dark:text-emerald-300 text-xs shadow-sm">
                   {displayFormula}
                 </span>
               )}
@@ -190,6 +196,8 @@ const HumanChallengeBox = forwardRef<HumanChallengeBoxRef, HumanChallengeBoxProp
           <div className="flex items-center gap-2 self-end sm:self-center">
             <div className="relative">
               <input
+                id={challengeInputId}
+                name="challengeAnswer"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"

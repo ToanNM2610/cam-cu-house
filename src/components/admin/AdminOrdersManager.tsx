@@ -58,6 +58,7 @@ export default function AdminOrdersManager() {
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
       if (search.trim()) params.set('q', search.trim());
       const res = await fetch(`/api/admin/commerce/orders?${params.toString()}`, {
+        cache: 'no-store',
         credentials: 'include',
       });
       const json = await res.json();
@@ -134,28 +135,45 @@ export default function AdminOrdersManager() {
   const handlePrintInvoice = (order: any) => {
     const win = window.open('', '_blank', 'width=720,height=800');
     if (!win) return;
+    const escapeHtml = (val: unknown): string =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const safeOrderCode = escapeHtml(order.orderCode);
+    const safeSource = escapeHtml(order.source);
+    const safeName = escapeHtml(order.customerName);
+    const safePhone = escapeHtml(order.customerPhone);
+    const safeAddress = escapeHtml(order.shippingAddress || 'Nhận tại quán');
+    const noteText = order.note || order.customerNote || order.adminNote || '';
+    const safeNote = noteText ? escapeHtml(noteText) : '';
+
     const rows = (order.items || [])
       .map(
         (i: any) =>
-          `<tr><td style="padding:6px;border-bottom:1px solid #ddd">${i.itemNameVi}</td><td style="padding:6px;border-bottom:1px solid #ddd;text-align:center">${i.quantity}</td><td style="padding:6px;border-bottom:1px solid #ddd;text-align:right">${Number(
-            i.lineTotal
-          ).toLocaleString('vi-VN')}đ</td></tr>`
+          `<tr><td style="padding:6px;border-bottom:1px solid #ddd">${escapeHtml(i.itemNameVi)}</td><td style="padding:6px;border-bottom:1px solid #ddd;text-align:center">${escapeHtml(i.quantity)}</td><td style="padding:6px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(
+            Number(i.lineTotal || 0).toLocaleString('vi-VN')
+          )}đ</td></tr>`
       )
       .join('');
     win.document.write(`
-      <html><head><title>Hóa đơn ${order.orderCode}</title></head>
+      <html><head><title>Hóa đơn ${safeOrderCode}</title></head>
       <body style="font-family:sans-serif;padding:24px;color:#1C1917">
         <h2 style="margin:0">CẨM CÙ HOUSE — PHIẾU ĐƠN HÀNG</h2>
         <p style="font-size:12px;color:#555">Hẻm 437 Hùng Vương, Đông Gia Nghĩa · Hotline: 0382 851 688</p>
         <hr/>
-        <p><b>Mã đơn:</b> ${order.orderCode} (${order.source})</p>
-        <p><b>Khách hàng:</b> ${order.customerName} — ${order.customerPhone}</p>
-        <p><b>Địa chỉ:</b> ${order.shippingAddress || 'Nhận tại quán'}</p>
+        <p><b>Mã đơn:</b> ${safeOrderCode} (${safeSource})</p>
+        <p><b>Khách hàng:</b> ${safeName} — ${safePhone}</p>
+        <p><b>Địa chỉ:</b> ${safeAddress}</p>
+        ${safeNote ? `<p><b>Ghi chú:</b> ${safeNote}</p>` : ''}
         <table style="width:100%;border-collapse:collapse;margin-top:12px">
           <thead><tr><th align="left">Món</th><th>SL</th><th align="right">Thành tiền</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
-        <h3 style="text-align:right;margin-top:16px">Tổng thanh toán: ${Number(order.totalAmount).toLocaleString('vi-VN')}đ</h3>
+        <h3 style="text-align:right;margin-top:16px">Tổng thanh toán: ${escapeHtml(Number(order.totalAmount || 0).toLocaleString('vi-VN'))}đ</h3>
         <script>window.print();</script>
       </body></html>
     `);

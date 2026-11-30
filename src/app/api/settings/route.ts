@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { getSessionUser } from '@/lib/auth';
+import { requireAuth } from '@/lib/auth';
 import { extractGoogleSiteVerificationToken, revalidateIntegrationsCache } from '@/lib/integrations';
 import { saveIntegration } from '@/data/store';
 
@@ -54,9 +54,12 @@ export async function GET() {
       defaultTheme: settings.defaultTheme || 'light',
       fontPreset: settings.fontPreset || 'sans-be-vietnam',
       lightBgHex: settings.lightBgHex || '#F6F3EC',
-      lightAccentHex: settings.lightAccentHex || '#2E5A3C',
-      darkBgHex: settings.darkBgHex || '#111915',
-      darkAccentHex: settings.darkAccentHex || '#4C9A67',
+      lightAccentHex: settings.lightAccentHex || '#233B2D',
+      darkBgHex: settings.darkBgHex || '#131613',
+      darkAccentHex:
+        !settings.darkAccentHex || settings.darkAccentHex.toUpperCase() === '#4C9A67'
+          ? '#3A5E49'
+          : settings.darkAccentHex,
       enableAnimations: settings.enableAnimations ?? true,
       motionIntensity: (settings as any).motionIntensity || 'VIVID',
 
@@ -111,10 +114,9 @@ export async function GET() {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireAuth(req, ['SUPER_ADMIN', 'MARKETING_CONTENT', 'EDITOR', 'SEO_MANAGER']);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const user = auth.user;
 
     const body = await req.json();
     const dataToUpdate: Record<string, unknown> = {};

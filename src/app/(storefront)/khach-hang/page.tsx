@@ -35,7 +35,7 @@ export default function KhachHangPage() {
 
   const reviewsEyebrow = isEn && c?.reviewsEyebrowEn ? c.reviewsEyebrowEn : (c?.reviewsEyebrow || (isEn ? 'COMMUNITY & GUEST EXPERIENCES' : 'DẤU ẤN NHỊP SỐNG & CẢM NHẬN THỰC KHÁCH'));
   const reviewsTitle = isEn && c?.reviewsTitleEn ? c.reviewsTitleEn : (c?.reviewsTitle || (isEn ? 'Milestones & Memories' : 'Dấu Ấn Bên Suối'));
-  const reviewsSubtitle = isEn && c?.reviewsSubtitleEn ? c.reviewsSubtitleEn : (c?.reviewsSubtitle || (isEn ? 'Heartfelt Customer Voices' : '& Cảm Nhận Thực Khách'));
+  const rawReviewsSubtitle = isEn && c?.reviewsSubtitleEn ? c.reviewsSubtitleEn : (c?.reviewsSubtitle || (isEn ? 'Heartfelt Customer Voices' : '& Cảm Nhận Thực Khách'));
   const reviewsIntro = isEn && c?.reviewsIntroEn ? c.reviewsIntroEn : (c?.reviewsIntro || (isEn ? 'Cherished moments beside the cool stream in Gia Nghia, seasonal local harvests, and verified experiences shared by our visitors.' : 'Những khoảnh khắc đáng nhớ bên bờ suối mát, câu chuyện mùa vụ nông sản Đăk Nông và những cảm nhận chân thực nhất từ thực khách đã ghé thăm Cẩm Cù House.'));
   const reviewsPrompt = isEn && c?.reviewsPromptEn ? c.reviewsPromptEn : (c?.reviewsPrompt || (isEn ? 'Share Your Streamside Experience' : 'Gửi Cảm Nhận Của Bạn Về Quán'));
 
@@ -71,6 +71,10 @@ export default function KhachHangPage() {
   const avgRating = approvedCount > 0
     ? (approvedComments.reduce((acc, cm) => acc + (cm.rating ?? 5), 0) / approvedCount).toFixed(1)
     : '5.0';
+  const reviewsSubtitle =
+    approvedCount === 0 && (rawReviewsSubtitle.includes('100%') || rawReviewsSubtitle.includes('Đề xuất') || rawReviewsSubtitle.includes('Recommended'))
+      ? (isEn ? 'Heartfelt Customer Voices' : '& Cảm Nhận Thực Khách')
+      : rawReviewsSubtitle;
 
   // Cooldown restoration from localStorage on mount
   useEffect(() => {
@@ -398,7 +402,7 @@ export default function KhachHangPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
+                  <label htmlFor="review-author-name" className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
                     {isEn ? 'Your Full Name *' : 'Họ và tên của bạn *'}
                   </label>
                   <span className={`text-[10px] font-sans ${authorName.length > 80 ? 'text-red-500 font-bold' : 'text-ink-muted'}`}>
@@ -406,6 +410,8 @@ export default function KhachHangPage() {
                   </span>
                 </div>
                 <input
+                  id="review-author-name"
+                  name="authorName"
                   type="text"
                   required
                   maxLength={80}
@@ -417,10 +423,12 @@ export default function KhachHangPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1 font-semibold">
+                <label htmlFor="review-visit-date" className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1 font-semibold">
                   {isEn ? 'Visit Date / Timing' : 'Thời gian ghé quán'}
                 </label>
                 <input
+                  id="review-visit-date"
+                  name="visitDate"
                   type="text"
                   maxLength={60}
                   value={visitDate}
@@ -432,15 +440,19 @@ export default function KhachHangPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1.5 font-semibold">
+              <label id="review-rating-label" htmlFor="review-rating-5" className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1.5 font-semibold">
                 {isEn ? 'Your Rating (1 to 5 Stars)' : 'Mức độ hài lòng của bạn'}
               </label>
-              <div className="flex items-center gap-2">
+              <div role="group" aria-labelledby="review-rating-label" className="flex items-center gap-2">
                 {[1, 2, 3, 4, 5].map((num) => (
                   <button
                     key={num}
+                    id={`review-rating-${num}`}
+                    name="rating"
                     type="button"
                     onClick={() => setRating(num)}
+                    aria-label={isEn ? `Rate ${num} out of 5 stars` : `Đánh giá ${num} trên 5 sao`}
+                    aria-pressed={rating === num}
                     className={`p-2 rounded-xl border transition-all ${
                       rating >= num
                         ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 text-amber-500'
@@ -458,7 +470,7 @@ export default function KhachHangPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
+                <label htmlFor="review-content" className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
                   {isEn ? 'Your Detailed Experience *' : 'Cảm nhận chi tiết về không gian & đồ uống *'}
                 </label>
                 <span
@@ -474,6 +486,8 @@ export default function KhachHangPage() {
                 </span>
               </div>
               <textarea
+                id="review-content"
+                name="content"
                 rows={4}
                 required
                 maxLength={1200}

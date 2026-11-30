@@ -438,6 +438,16 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
   const [heroTaglineEn, setHeroTaglineEn] = useState(c?.heroTaglineEn || 'Eco-coffee sanctuary beside a natural stream — Fresh, serene, and harmonized with rainforest nature in the heart of Dong Gia Nghia, Lam Dong.');
   const [heroDescription, setHeroDescription] = useState(c?.heroDescription || 'Tận hưởng không gian suối mát rượi quanh năm, view suối tự nhiên, hương vị cà phê muối đậm đà rang mộc bazan Đăk Nông cùng các thức uống thảo mộc lành sạch cho tâm hồn.');
   const [heroDescriptionEn, setHeroDescriptionEn] = useState(c?.heroDescriptionEn || 'Experience year-round cool streamside breezes, natural waterfall views, authentic wood-roasted Dak Nong basalt coffee, and wholesome botanical herbal drinks for peace of mind.');
+  const [heroPrimaryCtaText, setHeroPrimaryCtaText] = useState(c?.heroPrimaryCtaText || 'Xem Thực Đơn Thảo Mộc');
+  const [heroPrimaryCtaTextEn, setHeroPrimaryCtaTextEn] = useState(c?.heroPrimaryCtaTextEn || 'View Botanical Menu');
+  const [heroPrimaryCtaLink, setHeroPrimaryCtaLink] = useState(c?.heroPrimaryCtaLink || '/thuc-don');
+  const [heroSecondaryCtaText, setHeroSecondaryCtaText] = useState(c?.heroSecondaryCtaText || 'Chỉ Đường & Giờ Mở Cửa');
+  const [heroSecondaryCtaTextEn, setHeroSecondaryCtaTextEn] = useState(c?.heroSecondaryCtaTextEn || 'Directions & Hours');
+  const [heroSecondaryCtaLink, setHeroSecondaryCtaLink] = useState(c?.heroSecondaryCtaLink || '/lien-he');
+  const [heroCoverImage, setHeroCoverImage] = useState(c?.heroCoverImage || '/uploads/gallery/fig-01.jpg');
+  const [showHeroCoverImage, setShowHeroCoverImage] = useState<boolean>(c?.showHeroCoverImage ?? true);
+  const [heroCaption, setHeroCaption] = useState(c?.heroCaption || 'Một góc suối sớm mai tại Cẩm Cù House');
+  const [heroCaptionEn, setHeroCaptionEn] = useState(c?.heroCaptionEn || 'Early morning by the stream at Cẩm Cù House');
   const [showHero3DBean, setShowHero3DBean] = useState<boolean>(c?.showHero3DBean ?? true);
 
   // Home Featured Section Toggles
@@ -492,6 +502,7 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
   const [spaceIntro, setSpaceIntro] = useState(c?.spaceIntro || 'Khám phá trọn vẹn các bản khắc thị giác của Cẩm Cù House qua 4 chương không gian: Lối nhỏ vào vườn, Bên bờ suối mát, Hương vị xanh sạch và Hoàng hôn buông.');
   const [spaceIntroEn, setSpaceIntroEn] = useState(c?.spaceIntroEn || 'Explore all curated visual plates of Cẩm Cù House organized across 4 chapters: The Wax Flower Path, Beside the Cool Stream, Wholesome Pure Flavors, and Twilight.');
   const [spaceHeroBanner, setSpaceHeroBanner] = useState(c?.spaceHeroBanner || '/uploads/gallery/fig-01.jpg');
+  const [showSpaceFilterBar, setShowSpaceFilterBar] = useState<boolean>(c?.showSpaceFilterBar ?? true);
 
   // ---------------- Page 4: Thuc don (/thuc-don) ----------------
   const [menuEyebrow, setMenuEyebrow] = useState(c?.menuEyebrow || 'THỰC ĐƠN THẢO MỘC & CÀ PHÊ RANG MỘC');
@@ -546,8 +557,143 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
 
   // Upload state & refs
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const heroFileInputRef = useRef<HTMLInputElement>(null);
   const brandFileInputRef = useRef<HTMLInputElement>(null);
   const spaceFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync form state cleanly when data.content updates externally (e.g., after /api/bootstrap or external sync)
+  useEffect(() => {
+    if (!c || saving) return;
+    setShowPageAbout(c.showPageAbout ?? true);
+    setShowPageSpace(c.showPageSpace ?? true);
+    setShowPageMenu(c.showPageMenu ?? true);
+    setShowPageReviews(c.showPageReviews ?? true);
+    setShowPageNews(c.showPageNews ?? true);
+    setShowPageContact(c.showPageContact ?? true);
+
+    if (c.homeSectionOrder?.length) setHomeOrder(c.homeSectionOrder);
+    if (c.aboutSectionOrder?.length) setAboutOrder(c.aboutSectionOrder);
+    if (c.spaceSectionOrder?.length) setSpaceOrder(c.spaceSectionOrder);
+    if (c.menuSectionOrder?.length) setMenuOrder(c.menuSectionOrder);
+    if (c.reviewsSectionOrder?.length) setReviewsOrder(c.reviewsSectionOrder);
+    if (c.newsSectionOrder?.length) setNewsOrder(c.newsSectionOrder);
+    if (c.contactSectionOrder?.length) setContactOrder(c.contactSectionOrder);
+
+    if (c.sectionLayouts) setSectionLayouts(c.sectionLayouts as Record<string, string>);
+    if (c.sectionVisibility) setSectionVisibility(c.sectionVisibility as Record<string, boolean>);
+
+    if (c.heroEyebrow !== undefined) setHeroEyebrow(c.heroEyebrow);
+    if (c.heroEyebrowEn !== undefined) setHeroEyebrowEn(c.heroEyebrowEn || '');
+    if (c.heroTitle !== undefined) setHeroTitle(c.heroTitle);
+    if (c.heroTitleEn !== undefined) setHeroTitleEn(c.heroTitleEn || '');
+    if (c.heroSubtitle !== undefined) setHeroSubtitle(c.heroSubtitle);
+    if (c.heroSubtitleEn !== undefined) setHeroSubtitleEn(c.heroSubtitleEn || '');
+    if (c.heroTagline !== undefined) setHeroTagline(c.heroTagline);
+    if (c.heroTaglineEn !== undefined) setHeroTaglineEn(c.heroTaglineEn || '');
+    if (c.heroDescription !== undefined) setHeroDescription(c.heroDescription);
+    if (c.heroDescriptionEn !== undefined) setHeroDescriptionEn(c.heroDescriptionEn || '');
+    if (c.heroPrimaryCtaText !== undefined) setHeroPrimaryCtaText(c.heroPrimaryCtaText || 'Xem Thực Đơn Thảo Mộc');
+    if (c.heroPrimaryCtaTextEn !== undefined) setHeroPrimaryCtaTextEn(c.heroPrimaryCtaTextEn || 'View Botanical Menu');
+    if (c.heroPrimaryCtaLink !== undefined) setHeroPrimaryCtaLink(c.heroPrimaryCtaLink || '/thuc-don');
+    if (c.heroSecondaryCtaText !== undefined) setHeroSecondaryCtaText(c.heroSecondaryCtaText || 'Chỉ Đường & Giờ Mở Cửa');
+    if (c.heroSecondaryCtaTextEn !== undefined) setHeroSecondaryCtaTextEn(c.heroSecondaryCtaTextEn || 'Directions & Hours');
+    if (c.heroSecondaryCtaLink !== undefined) setHeroSecondaryCtaLink(c.heroSecondaryCtaLink || '/lien-he');
+    if (c.heroCoverImage !== undefined) setHeroCoverImage(c.heroCoverImage || '/uploads/gallery/fig-01.jpg');
+    setShowHeroCoverImage(c.showHeroCoverImage ?? true);
+    if (c.heroCaption !== undefined) setHeroCaption(c.heroCaption || '');
+    if (c.heroCaptionEn !== undefined) setHeroCaptionEn(c.heroCaptionEn || '');
+    setShowHero3DBean(c.showHero3DBean ?? true);
+
+    setShowFeaturedMenu(c.showFeaturedMenu ?? true);
+    setShowFeaturedSpace(c.showFeaturedSpace ?? true);
+    setShowFeaturedReviews(c.showFeaturedReviews ?? true);
+    setShowFeaturedEvents(c.showFeaturedEvents ?? true);
+
+    if (c.philosophyEyebrow !== undefined) setPhilosophyEyebrow(c.philosophyEyebrow);
+    if (c.philosophyEyebrowEn !== undefined) setPhilosophyEyebrowEn(c.philosophyEyebrowEn || '');
+    if (c.philosophyTitle !== undefined) setPhilosophyTitle(c.philosophyTitle);
+    if (c.philosophyTitleEn !== undefined) setPhilosophyTitleEn(c.philosophyTitleEn || '');
+    if (c.philosophyLead !== undefined) setPhilosophyLead(c.philosophyLead);
+    if (c.philosophyLeadEn !== undefined) setPhilosophyLeadEn(c.philosophyLeadEn || '');
+    if (c.philosophyStory !== undefined) setPhilosophyStory(c.philosophyStory);
+    if (c.philosophyStoryEn !== undefined) setPhilosophyStoryEn(c.philosophyStoryEn || '');
+    if (c.philosophyCards?.length) setCards(c.philosophyCards);
+
+    if (c.brandStoryTitle !== undefined) setBrandStoryTitle(c.brandStoryTitle);
+    if (c.brandStoryTitleEn !== undefined) setBrandStoryTitleEn(c.brandStoryTitleEn || '');
+    if (c.brandStorySubtitle !== undefined) setBrandStorySubtitle(c.brandStorySubtitle);
+    if (c.brandStorySubtitleEn !== undefined) setBrandStorySubtitleEn(c.brandStorySubtitleEn || '');
+    if (c.brandStoryContent !== undefined) setBrandStoryContent(c.brandStoryContent);
+    if (c.brandStoryContentEn !== undefined) setBrandStoryContentEn(c.brandStoryContentEn || '');
+    if (c.brandStoryPhilosophy !== undefined) setBrandStoryPhilosophy(c.brandStoryPhilosophy);
+    if (c.brandStoryPhilosophyEn !== undefined) setBrandStoryPhilosophyEn(c.brandStoryPhilosophyEn || '');
+    if (c.brandStoryImageUrl !== undefined) setBrandStoryImageUrl(c.brandStoryImageUrl || '/uploads/gallery/fig-01.jpg');
+    setShowStoryMilestones(c.showStoryMilestones ?? true);
+    setShowTeamMembers(c.showTeamMembers ?? true);
+    if (c.visionTitle !== undefined) setVisionTitle(c.visionTitle || '');
+    if (c.visionTitleEn !== undefined) setVisionTitleEn(c.visionTitleEn || '');
+    if (c.visionDesc !== undefined) setVisionDesc(c.visionDesc || '');
+    if (c.visionDescEn !== undefined) setVisionDescEn(c.visionDescEn || '');
+
+    if (c.spaceEyebrow !== undefined) setSpaceEyebrow(c.spaceEyebrow || '');
+    if (c.spaceEyebrowEn !== undefined) setSpaceEyebrowEn(c.spaceEyebrowEn || '');
+    if (c.spaceTitle !== undefined) setSpaceTitle(c.spaceTitle || '');
+    if (c.spaceTitleEn !== undefined) setSpaceTitleEn(c.spaceTitleEn || '');
+    if (c.spaceSubtitle !== undefined) setSpaceSubtitle(c.spaceSubtitle || '');
+    if (c.spaceSubtitleEn !== undefined) setSpaceSubtitleEn(c.spaceSubtitleEn || '');
+    if (c.spaceIntro !== undefined) setSpaceIntro(c.spaceIntro || '');
+    if (c.spaceIntroEn !== undefined) setSpaceIntroEn(c.spaceIntroEn || '');
+    if (c.spaceHeroBanner !== undefined) setSpaceHeroBanner(c.spaceHeroBanner || '/uploads/gallery/fig-01.jpg');
+    setShowSpaceFilterBar(c.showSpaceFilterBar ?? true);
+
+    if (c.menuEyebrow !== undefined) setMenuEyebrow(c.menuEyebrow || '');
+    if (c.menuEyebrowEn !== undefined) setMenuEyebrowEn(c.menuEyebrowEn || '');
+    if (c.menuTitle !== undefined) setMenuTitle(c.menuTitle || '');
+    if (c.menuTitleEn !== undefined) setMenuTitleEn(c.menuTitleEn || '');
+    if (c.menuSubtitle !== undefined) setMenuSubtitle(c.menuSubtitle || '');
+    if (c.menuSubtitleEn !== undefined) setMenuSubtitleEn(c.menuSubtitleEn || '');
+    if (c.menuIntro !== undefined) setMenuIntro(c.menuIntro || '');
+    if (c.menuIntroEn !== undefined) setMenuIntroEn(c.menuIntroEn || '');
+    if (c.menuNotice !== undefined) setMenuNotice(c.menuNotice || '');
+    if (c.menuNoticeEn !== undefined) setMenuNoticeEn(c.menuNoticeEn || '');
+    setMenuShowPrices(c.menuShowPrices ?? true);
+
+    if (c.reviewsEyebrow !== undefined) setReviewsEyebrow(c.reviewsEyebrow || '');
+    if (c.reviewsEyebrowEn !== undefined) setReviewsEyebrowEn(c.reviewsEyebrowEn || '');
+    if (c.reviewsTitle !== undefined) setReviewsTitle(c.reviewsTitle || '');
+    if (c.reviewsTitleEn !== undefined) setReviewsTitleEn(c.reviewsTitleEn || '');
+    if (c.reviewsSubtitle !== undefined) setReviewsSubtitle(c.reviewsSubtitle || '');
+    if (c.reviewsSubtitleEn !== undefined) setReviewsSubtitleEn(c.reviewsSubtitleEn || '');
+    if (c.reviewsIntro !== undefined) setReviewsIntro(c.reviewsIntro || '');
+    if (c.reviewsIntroEn !== undefined) setReviewsIntroEn(c.reviewsIntroEn || '');
+    if (c.reviewsPrompt !== undefined) setReviewsPrompt(c.reviewsPrompt || '');
+    if (c.reviewsPromptEn !== undefined) setReviewsPromptEn(c.reviewsPromptEn || '');
+
+    if (c.newsEyebrow !== undefined) setNewsEyebrow(c.newsEyebrow || '');
+    if (c.newsEyebrowEn !== undefined) setNewsEyebrowEn(c.newsEyebrowEn || '');
+    if (c.newsTitle !== undefined) setNewsTitle(c.newsTitle || '');
+    if (c.newsTitleEn !== undefined) setNewsTitleEn(c.newsTitleEn || '');
+    if (c.newsSubtitle !== undefined) setNewsSubtitle(c.newsSubtitle || '');
+    if (c.newsSubtitleEn !== undefined) setNewsSubtitleEn(c.newsSubtitleEn || '');
+    if (c.newsIntro !== undefined) setNewsIntro(c.newsIntro || '');
+    if (c.newsIntroEn !== undefined) setNewsIntroEn(c.newsIntroEn || '');
+    setShowNewsEvents(c.showNewsEvents ?? true);
+    setShowNewsFaq(c.showNewsFaq ?? true);
+
+    if (c.contactEyebrow !== undefined) setContactEyebrow(c.contactEyebrow || '');
+    if (c.contactEyebrowEn !== undefined) setContactEyebrowEn(c.contactEyebrowEn || '');
+    if (c.contactTitle !== undefined) setContactTitle(c.contactTitle || '');
+    if (c.contactTitleEn !== undefined) setContactTitleEn(c.contactTitleEn || '');
+    if (c.contactSubtitle !== undefined) setContactSubtitle(c.contactSubtitle || '');
+    if (c.contactSubtitleEn !== undefined) setContactSubtitleEn(c.contactSubtitleEn || '');
+    if (c.contactIntro !== undefined) setContactIntro(c.contactIntro || '');
+    if (c.contactIntroEn !== undefined) setContactIntroEn(c.contactIntroEn || '');
+    if (c.contactBbqCallout !== undefined) setContactBbqCallout(c.contactBbqCallout || '');
+    if (c.contactBbqCalloutEn !== undefined) setContactBbqCalloutEn(c.contactBbqCalloutEn || '');
+    if (c.contactDirectionsNote !== undefined) setContactDirectionsNote(c.contactDirectionsNote || '');
+    if (c.contactDirectionsNoteEn !== undefined) setContactDirectionsNoteEn(c.contactDirectionsNoteEn || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c, data.lastUpdated]);
 
   const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -646,6 +792,16 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           heroTaglineEn,
           heroDescription,
           heroDescriptionEn,
+          heroPrimaryCtaText,
+          heroPrimaryCtaTextEn,
+          heroPrimaryCtaLink,
+          heroSecondaryCtaText,
+          heroSecondaryCtaTextEn,
+          heroSecondaryCtaLink,
+          heroCoverImage,
+          showHeroCoverImage,
+          heroCaption,
+          heroCaptionEn,
           showHero3DBean,
           showFeaturedMenu,
           showFeaturedSpace,
@@ -688,6 +844,7 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           spaceIntro,
           spaceIntroEn,
           spaceHeroBanner,
+          showSpaceFilterBar,
 
           // Page 4
           menuEyebrow,
@@ -744,6 +901,39 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
 
       const json = await res.json();
       if (res.ok && json.success) {
+        // Sync PageConfig for the active sub-page as well (order, visibility, layoutVariant, enabled)
+        const pageConfigMap: Record<
+          SubPageId,
+          { pageKey: string; enabled: boolean; order: string[]; prefix: string }
+        > = {
+          'page-home': { pageKey: 'home', enabled: true, order: homeOrder, prefix: 'home-' },
+          'page-about': { pageKey: 'about', enabled: showPageAbout, order: aboutOrder, prefix: 'about-' },
+          'page-space': { pageKey: 'space', enabled: showPageSpace, order: spaceOrder, prefix: 'space-' },
+          'page-menu': { pageKey: 'menu', enabled: showPageMenu, order: menuOrder, prefix: 'menu-' },
+          'page-reviews': { pageKey: 'reviews', enabled: showPageReviews, order: reviewsOrder, prefix: 'reviews-' },
+          'page-news': { pageKey: 'news', enabled: showPageNews, order: newsOrder, prefix: 'news-' },
+          'page-contact': { pageKey: 'contact', enabled: showPageContact, order: contactOrder, prefix: 'contact-' },
+        };
+        const cfg = pageConfigMap[currentSubPage];
+        if (cfg) {
+          const sections = cfg.order.map((secKey, idx) => ({
+            id: secKey,
+            key: secKey,
+            enabled: sectionVisibility[`${cfg.prefix}${secKey}`] !== false,
+            order: idx,
+            layoutVariant: sectionLayouts[`${cfg.prefix}${secKey}`] || 'default',
+          }));
+          await fetch('/api/pages/config', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              pageKey: cfg.pageKey,
+              enabled: cfg.enabled,
+              sections,
+            }),
+          }).catch(() => {});
+        }
         setSavedSuccess(true);
         await refreshData();
         broadcastCmsSync('content');
@@ -1005,6 +1195,80 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 leading-relaxed"
                         />
                       </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                        <div>
+                          <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                            Nút CTA Chính (VI):
+                          </label>
+                          <input
+                            type="text"
+                            value={heroPrimaryCtaText}
+                            onChange={(e) => setHeroPrimaryCtaText(e.target.value)}
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                            Đường Dẫn CTA Chính:
+                          </label>
+                          <input
+                            type="text"
+                            value={heroPrimaryCtaLink}
+                            onChange={(e) => setHeroPrimaryCtaLink(e.target.value)}
+                            placeholder="/thuc-don"
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-800"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                            Nút CTA Phụ (VI):
+                          </label>
+                          <input
+                            type="text"
+                            value={heroSecondaryCtaText}
+                            onChange={(e) => setHeroSecondaryCtaText(e.target.value)}
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                            Đường Dẫn CTA Phụ:
+                          </label>
+                          <input
+                            type="text"
+                            value={heroSecondaryCtaLink}
+                            onChange={(e) => setHeroSecondaryCtaLink(e.target.value)}
+                            placeholder="/lien-he"
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-800"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                        <div>
+                          <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                            Chú Thích Ảnh Hero (Caption VI):
+                          </label>
+                          <input
+                            type="text"
+                            value={heroCaption}
+                            onChange={(e) => setHeroCaption(e.target.value)}
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                          />
+                        </div>
+                        <div className="flex flex-col justify-end">
+                          <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-medium text-slate-800">
+                            <input
+                              type="checkbox"
+                              checked={showHeroCoverImage}
+                              onChange={(e) => setShowHeroCoverImage(e.target.checked)}
+                              className="rounded text-emerald-600 focus:ring-emerald-500"
+                            />
+                            <span>Hiển thị ảnh bìa Hero (showHeroCoverImage)</span>
+                          </label>
+                        </div>
+                      </div>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -1069,8 +1333,97 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 leading-relaxed"
                         />
                       </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                        <div>
+                          <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                            Primary CTA Label (EN):
+                          </label>
+                          <input
+                            type="text"
+                            value={heroPrimaryCtaTextEn}
+                            onChange={(e) => setHeroPrimaryCtaTextEn(e.target.value)}
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                            Secondary CTA Label (EN):
+                          </label>
+                          <input
+                            type="text"
+                            value={heroSecondaryCtaTextEn}
+                            onChange={(e) => setHeroSecondaryCtaTextEn(e.target.value)}
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                        <div>
+                          <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                            Hero Cover Caption (EN):
+                          </label>
+                          <input
+                            type="text"
+                            value={heroCaptionEn}
+                            onChange={(e) => setHeroCaptionEn(e.target.value)}
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                          />
+                        </div>
+                        <div className="flex flex-col justify-end">
+                          <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-medium text-slate-800">
+                            <input
+                              type="checkbox"
+                              checked={showHeroCoverImage}
+                              onChange={(e) => setShowHeroCoverImage(e.target.checked)}
+                              className="rounded text-emerald-600 focus:ring-emerald-500"
+                            />
+                            <span>Show Hero Cover Image (showHeroCoverImage)</span>
+                          </label>
+                        </div>
+                      </div>
                     </div>
                   )}
+
+                  {/* Shared Hero Cover Image Uploader & 3D Toggle */}
+                  <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      {heroCoverImage && (
+                        <div className="w-16 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                          <img src={heroCoverImage} alt="Hero Cover" className="w-full h-full object-cover" />
+                        </div>
+                      )}
+                      <div>
+                        <input
+                          ref={heroFileInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          className="hidden"
+                          onChange={(e) => handleImageUpload(e, 'gallery', (url) => setHeroCoverImage(url))}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => heroFileInputRef.current?.click()}
+                          disabled={uploadingField === 'gallery'}
+                          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono flex items-center gap-1.5 border border-slate-200"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{uploadingField === 'gallery' ? 'Đang tải...' : 'Đổi ảnh bìa Hero'}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={showHero3DBean}
+                        onChange={(e) => setShowHero3DBean(e.target.checked)}
+                        className="rounded text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span>Hiển thị khung ảnh/3D bên phải Hero</span>
+                    </label>
+                  </div>
                 </SectionCard>
               );
             }
@@ -1761,9 +2114,20 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   ]}
                   onChangeLayout={(val) => changeLayoutVariant('space-gallery', val)}
                 >
-                  <p className="text-xs text-slate-600">
-                    Dữ liệu 30 bản khắc được quản lý đồng bộ tại tab <strong>Thư Viện 30 Bản Khắc</strong> của Module 1.
-                  </p>
+                  <div className="space-y-3">
+                    <p className="text-xs text-slate-600">
+                      Dữ liệu 30 bản khắc được quản lý đồng bộ tại tab <strong>Thư Viện 30 Bản Khắc</strong> của Module 1.
+                    </p>
+                    <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-semibold text-slate-800 w-fit">
+                      <input
+                        type="checkbox"
+                        checked={showSpaceFilterBar}
+                        onChange={(e) => setShowSpaceFilterBar(e.target.checked)}
+                        className="rounded text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span>Hiển thị thanh lọc theo Chương 1–4 trên trang Không gian (showSpaceFilterBar)</span>
+                    </label>
+                  </div>
                 </SectionCard>
               );
             }

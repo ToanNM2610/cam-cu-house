@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionUser } from '@/lib/auth';
+import { requireModuleAuth } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { logAction } from '@/lib/logger';
 
@@ -15,10 +15,9 @@ interface RouteParams {
 // PATCH /api/comments/[id] - toggle isFeatured or update status
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   try {
-    const session = await getSessionUser(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: 'Yêu cầu xác thực tài khoản quản trị' }, { status: 401 });
-    }
+    const auth = await requireModuleAuth(request, 'interactions');
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const session = auth.user;
 
     const { id } = params;
     if (!id) {
@@ -66,10 +65,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 // DELETE /api/comments/[id] - delete single comment
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
-    const session = await getSessionUser(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: 'Yêu cầu xác thực tài khoản quản trị' }, { status: 401 });
-    }
+    const auth = await requireModuleAuth(request, 'interactions');
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const session = auth.user;
 
     const { id } = params;
     if (!id) {

@@ -31,7 +31,7 @@ export default function SearchConsoleTab({ onSwitchToIntegrations, onShowToast }
     try {
       setLoading(true);
       const url = `/api/admin/search-console?days=${selectedDays}${refresh ? "&refresh=1" : ""}`;
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(url, { cache: "no-store", credentials: "include" });
       const json = await res.json();
       if (json.success && json.data) {
         setData(json.data);

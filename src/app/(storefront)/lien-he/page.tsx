@@ -34,12 +34,26 @@ export default function LienHePage() {
   const s = data.settings;
   const isEn = language === 'en';
 
-  const address = isEn && s.addressEn ? s.addressEn : s.address;
+  const dualAddress = isEn
+    ? 'Alley 437 Hung Vuong, Dong Gia Nghia, Lam Dong (Former Nghia Trung Ward, Gia Nghia City, Dak Nong)'
+    : 'Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ)';
+  const address = isEn
+    ? (s.addressEn && s.addressEn.includes('Dak Nong') ? s.addressEn : dualAddress)
+    : (s.address && s.address.includes('Đắk Nông') ? s.address : dualAddress);
+  const monThuHours = isEn && s.hours.monThuEn ? s.hours.monThuEn : s.hours.monThu;
+  const friSunHours = isEn && s.hours.friSunEn ? s.hours.friSunEn : s.hours.friSun;
+  const mapEmbedUrl =
+    c?.contactMapEmbedUrl ||
+    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3890.316875888277!2d107.69!3d11.99!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTHCsDU5JzI0LjAiTiAxMDfCsDQxJzI0LjAiRQ!5e0!3m2!1svi!2svn!4v1700000000000!5m2!1svi!2svn';
 
   const contactEyebrow = isEn && c?.contactEyebrowEn ? c.contactEyebrowEn : (c?.contactEyebrow || (isEn ? 'MAP & BOTANICAL SANCTUARY CONTACT' : 'BẢN ĐỒ & LIÊN HỆ QUÁN'));
   const contactTitle = isEn && c?.contactTitleEn ? c.contactTitleEn : (c?.contactTitle || (isEn ? 'Contact & Directions' : 'Liên Hệ & Chỉ Đường'));
-  const contactSubtitle = isEn && c?.contactSubtitleEn ? c.contactSubtitleEn : (c?.contactSubtitle || (isEn ? 'Connect with Cẩm Cù House' : 'Kết Nối Cùng Cẩm Cù House'));
-  const contactIntro = isEn && c?.contactIntroEn ? c.contactIntroEn : (c?.contactIntro || (isEn ? 'Connect with Cẩm Cù House in Dong Gia Nghia, Lam Dong — Alley 437 Hung Vuong, Dong Gia Nghia, Lam Dong.' : 'Kết nối cùng Cẩm Cù House tại Đông Gia Nghĩa, Lâm Đồng — Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng.'));
+  const contactSubtitle = isEn
+    ? 'Dong Gia Nghia, Lam Dong · Former Gia Nghia, Dak Nong'
+    : 'Đông Gia Nghĩa, Lâm Đồng · Gia Nghĩa, Đắk Nông cũ';
+  const contactIntro = isEn && c?.contactIntroEn
+    ? (c.contactIntroEn.includes('Dak Nong') ? c.contactIntroEn : `${c.contactIntroEn} (${dualAddress})`)
+    : (c?.contactIntro ? (c.contactIntro.includes('Đắk Nông') ? c.contactIntro : `${c.contactIntro} (${dualAddress})`) : `Kết nối cùng Cẩm Cù House tại ${dualAddress}.`);
   const contactBbqCallout = isEn && c?.contactBbqCalloutEn ? c.contactBbqCalloutEn : (c?.contactBbqCallout || (isEn ? 'BBQ sets & streamside dining available upon direct hotline reservation.' : 'Quán phục vụ tiệc nướng BBQ & bàn ăn cạnh suối khi liên hệ trước qua hotline.'));
   const contactDirectionsNote = isEn && c?.contactDirectionsNoteEn ? c.contactDirectionsNoteEn : (c?.contactDirectionsNote || (isEn ? 'Follow Alley 437 Hung Vuong down the tree-shaded slope; motorbikes and cars can enter straight to the gate with spacious parking.' : 'Men theo hẻm 437 Hùng Vương (con dốc cây xanh mát), xe máy và ô tô vào tận cổng quán có bãi đậu xe rộng rãi.'));
 
@@ -280,8 +294,8 @@ export default function LienHePage() {
         </h2>
         <p className="text-xs text-ink-muted leading-relaxed font-sans">
           {isEn
-            ? 'Nestled in a peaceful green valley beside a fresh mountain stream in Dong Gia Nghia, Lam Dong.'
-            : 'Quán tọa lạc tại vị trí yên tĩnh bên bờ suối mát tại Đông Gia Nghĩa, Lâm Đồng.'}
+            ? 'Nestled in a peaceful green valley beside a fresh mountain stream in Dong Gia Nghia, Lam Dong (former Gia Nghia, Dak Nong).'
+            : 'Quán tọa lạc tại vị trí yên tĩnh bên bờ suối mát tại Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ).'}
         </p>
       </div>
 
@@ -349,13 +363,13 @@ export default function LienHePage() {
                   <span className="text-ink-muted">
                     {isEn ? 'Monday – Thursday:' : 'Thứ Hai – Thứ Năm:'}
                   </span>
-                  <span className="text-ink-primary font-bold">{s.hours.monThu}</span>
+                  <span className="text-ink-primary font-bold">{monThuHours}</span>
                 </div>
                 <div className="flex items-center justify-between p-2.5 bg-forest-50 dark:bg-forest-800/80 rounded-xl">
                   <span className="text-ink-muted">
                     {isEn ? 'Friday – Sunday:' : 'Thứ Sáu – Chủ Nhật:'}
                   </span>
-                  <span className="text-accent-botanical font-bold">{s.hours.friSun}</span>
+                  <span className="text-accent-botanical dark:text-emerald-300 font-bold">{friSunHours}</span>
                 </div>
                 <p className="text-xs font-serif italic text-accent-earth pt-1">
                   {isEn ? '* Open late for evening night stream views & relaxing weekends by the stream.' : '* Mở muộn ngắm cảnh suối đêm & thư giãn cuối tuần bên bờ suối.'}
@@ -429,7 +443,7 @@ export default function LienHePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
+                  <label htmlFor="contact-full-name" className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
                     {isEn ? 'Full Name *' : 'Họ và tên *'}
                   </label>
                   <span className={`text-[10px] font-sans ${fullName.length > 80 ? 'text-red-500 font-bold' : 'text-ink-muted'}`}>
@@ -437,6 +451,8 @@ export default function LienHePage() {
                   </span>
                 </div>
                 <input
+                  id="contact-full-name"
+                  name="fullName"
                   type="text"
                   required
                   maxLength={80}
@@ -448,10 +464,12 @@ export default function LienHePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1 font-semibold">
+                <label htmlFor="contact-phone" className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1 font-semibold">
                   {isEn ? 'Phone Number *' : 'Số điện thoại liên hệ *'}
                 </label>
                 <input
+                  id="contact-phone"
+                  name="phone"
                   type="tel"
                   required
                   maxLength={20}
@@ -465,10 +483,12 @@ export default function LienHePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1 font-semibold">
+                <label htmlFor="contact-email" className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1 font-semibold">
                   {isEn ? 'Email (Optional)' : 'Email (Không bắt buộc)'}
                 </label>
                 <input
+                  id="contact-email"
+                  name="email"
                   type="email"
                   maxLength={120}
                   value={email}
@@ -479,10 +499,12 @@ export default function LienHePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1 font-semibold">
+                <label htmlFor="contact-subject" className="block text-xs font-sans text-ink-muted uppercase tracking-wider mb-1 font-semibold">
                   {isEn ? 'Inquiry Topic' : 'Chủ đề liên hệ'}
                 </label>
                 <select
+                  id="contact-subject"
+                  name="subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-medium cursor-pointer font-sans"
@@ -503,7 +525,7 @@ export default function LienHePage() {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
+                <label htmlFor="contact-message" className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
                   {isEn ? 'Your Message *' : 'Nội dung tin nhắn *'}
                 </label>
                 <span
@@ -519,6 +541,8 @@ export default function LienHePage() {
                 </span>
               </div>
               <textarea
+                id="contact-message"
+                name="message"
                 rows={3}
                 required
                 maxLength={1200}
@@ -645,36 +669,56 @@ export default function LienHePage() {
           </div>
         </div>
 
-        {/* Map Box */}
-        <div className="relative rounded-2xl overflow-hidden border border-forest-200 dark:border-forest-700 bg-forest-100/50 dark:bg-forest-950 p-8 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-white dark:bg-forest-900 shadow-subtle flex items-center justify-center mx-auto text-accent-botanical">
-            <MapPin className="w-7 h-7" />
+        {/* Map Box with Live Google Maps Embed */}
+        <div className="relative rounded-2xl overflow-hidden border border-forest-200 dark:border-forest-700 bg-forest-100/50 dark:bg-forest-950 p-4 sm:p-6 space-y-5">
+          <div className="w-full rounded-xl overflow-hidden border border-forest-200 dark:border-forest-700 bg-white dark:bg-forest-900">
+            <iframe
+              src={mapEmbedUrl}
+              title={isEn ? 'Google Maps location for Cẩm Cù House' : 'Bản đồ Google Maps Cẩm Cù House'}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+              className="w-full h-72 sm:h-96 border-0 block"
+            />
           </div>
-          <div className="space-y-1 max-w-md mx-auto">
-            <h4 className="font-serif text-xl font-bold text-ink-primary">
-              Cẩm Cù House — Đông Gia Nghĩa, Lâm Đồng
-            </h4>
-            <p className="text-xs text-ink-muted font-sans">
-              {address}
-            </p>
-          </div>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href={s.links.googleMaps}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-3 bg-accent-botanical hover:bg-forest-800 text-white rounded-xl text-xs font-sans font-medium transition-all shadow-sm active:scale-95"
-            >
-              <Compass className="w-4 h-4" />
-              <span>{isEn ? 'Get Directions on Google Maps' : 'Mở chỉ đường trên Google Maps'}</span>
-            </a>
-            <a
-              href="tel:0382851688"
-              className="inline-flex items-center gap-2 px-5 py-3 bg-white dark:bg-forest-900 hover:bg-forest-50 text-ink-primary rounded-xl text-xs font-sans font-medium border border-forest-200 dark:border-forest-700 transition-all shadow-subtle active:scale-95"
-            >
-              <Phone className="w-4 h-4 text-accent-botanical" />
-              <span>{isEn ? 'Call Hotline for Guidance' : 'Gọi Hotline chỉ đường'}</span>
-            </a>
+
+          <div className="text-center space-y-3">
+            <div className="space-y-1 max-w-xl mx-auto">
+              <h4 className="font-serif text-xl font-bold text-ink-primary flex items-center justify-center gap-2">
+                <MapPin className="w-5 h-5 text-accent-botanical dark:text-emerald-300 shrink-0" />
+                <span>
+                  {isEn
+                    ? 'Cẩm Cù House — Dong Gia Nghia, Lam Dong (Former Gia Nghia, Dak Nong)'
+                    : 'Cẩm Cù House — Đông Gia Nghĩa, Lâm Đồng (Gia Nghĩa, Đắk Nông cũ)'}
+                </span>
+              </h4>
+              <p className="text-xs text-ink-muted font-sans">
+                {address}
+              </p>
+              {(c?.contactMapCaption || c?.contactMapCaptionEn) && (
+                <p className="text-xs font-mono text-ink-muted pt-1">
+                  {isEn ? (c?.contactMapCaptionEn || c?.contactMapCaption) : c?.contactMapCaption}
+                </p>
+              )}
+            </div>
+            <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href={s.links.googleMaps}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 bg-accent-botanical hover:bg-forest-800 text-white rounded-xl text-xs font-sans font-medium transition-all shadow-sm active:scale-95"
+              >
+                <Compass className="w-4 h-4" />
+                <span>{isEn ? 'Get Directions on Google Maps' : 'Mở chỉ đường trên Google Maps'}</span>
+              </a>
+              <a
+                href="tel:0382851688"
+                className="inline-flex items-center gap-2 px-5 py-3 bg-white dark:bg-forest-900 hover:bg-forest-50 dark:hover:bg-forest-800 text-ink-primary rounded-xl text-xs font-sans font-medium border border-forest-200 dark:border-forest-700 transition-all shadow-subtle active:scale-95"
+              >
+                <Phone className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
+                <span>{isEn ? 'Call Hotline for Guidance' : 'Gọi Hotline chỉ đường'}</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -703,11 +747,11 @@ export default function LienHePage() {
       <section className="py-14 sm:py-18 px-4 sm:px-8 max-w-7xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Link
-            href="/thuc-don"
+            href={isEn ? '/en/menu' : '/thuc-don'}
             className="p-8 rounded-3xl bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 shadow-subtle hover:shadow-elevated hover:border-accent-botanical/60 transition-all duration-300 flex items-center justify-between group"
           >
             <div className="space-y-2">
-              <span className="text-xs font-sans uppercase text-accent-botanical font-bold flex items-center gap-1.5">
+              <span className="text-xs font-sans uppercase text-accent-botanical dark:text-emerald-300 font-bold flex items-center gap-1.5">
                 <Utensils className="w-3.5 h-3.5" />
                 <span>{isEn ? 'BOTANICAL MENU' : 'THỰC ĐƠN QUÁN'}</span>
               </span>
@@ -715,18 +759,18 @@ export default function LienHePage() {
                 {isEn ? 'Explore 67-Item Menu' : 'Khám phá Thực đơn 67 món'}
               </h3>
               <p className="text-xs text-ink-muted font-sans">
-                {isEn ? 'Cà phê muối bazan, trà thảo mộc & sinh tố bơ sáp' : 'Cà phê muối bazan, trà thảo mộc & sinh tố bơ sáp'}
+                {isEn ? 'Basalt salted coffee, herbal teas & avocado smoothie' : 'Cà phê muối bazan, trà thảo mộc & sinh tố bơ sáp'}
               </p>
             </div>
-            <ArrowRight className="w-5 h-5 text-accent-botanical transform group-hover:translate-x-1.5 transition-transform" />
+            <ArrowRight className="w-5 h-5 text-accent-botanical dark:text-emerald-300 transform group-hover:translate-x-1.5 transition-transform" />
           </Link>
 
           <Link
-            href="/su-kien"
+            href={isEn ? '/en/news' : '/su-kien'}
             className="p-8 rounded-3xl bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 shadow-subtle hover:shadow-elevated hover:border-accent-botanical/60 transition-all duration-300 flex items-center justify-between group"
           >
             <div className="space-y-2">
-              <span className="text-xs font-sans uppercase text-accent-botanical font-bold flex items-center gap-1.5">
+              <span className="text-xs font-sans uppercase text-accent-botanical dark:text-emerald-300 font-bold flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{isEn ? 'STREAMSIDE HAPPENINGS' : 'SỰ KIỆN BÊN SUỐI'}</span>
               </span>
@@ -737,7 +781,7 @@ export default function LienHePage() {
                 {isEn ? 'Stay updated with seasonal harvests & happenings' : 'Cập nhật hoạt động nông sản và nhịp sống bên suối'}
               </p>
             </div>
-            <ArrowRight className="w-5 h-5 text-accent-botanical transform group-hover:translate-x-1.5 transition-transform" />
+            <ArrowRight className="w-5 h-5 text-accent-botanical dark:text-emerald-300 transform group-hover:translate-x-1.5 transition-transform" />
           </Link>
         </div>
       </section>

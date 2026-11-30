@@ -20,10 +20,10 @@ export default function AdminSecurityAuditManager({ isSuperAdmin }: { isSuperAdm
 
   const fetchAll = useCallback(async () => {
     const [tRes, sRes, aRes] = await Promise.all([
-      fetch('/api/admin/2fa', { credentials: 'include' }),
-      fetch('/api/admin/sessions', { credentials: 'include' }),
+      fetch('/api/admin/2fa', { cache: 'no-store', credentials: 'include' }),
+      fetch('/api/admin/sessions', { cache: 'no-store', credentials: 'include' }),
       isSuperAdmin
-        ? fetch(`/api/admin/audit-logs?module=${moduleFilter}`, { credentials: 'include' })
+        ? fetch(`/api/admin/audit-logs?module=${moduleFilter}`, { cache: 'no-store', credentials: 'include' })
         : Promise.resolve(null),
     ]);
     const tJson = await tRes.json().catch(() => ({}));

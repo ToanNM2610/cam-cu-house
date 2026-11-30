@@ -97,9 +97,9 @@ model StoreSettings {
   defaultTheme    String   @default("light")
   fontPreset      String   @default("sans-be-vietnam")
   lightBgHex      String   @default("#F6F3EC")
-  lightAccentHex  String   @default("#2E5A3C")
-  darkBgHex       String   @default("#111915")
-  darkAccentHex   String   @default("#4C9A67")
+  lightAccentHex  String   @default("#233B2D")
+  darkBgHex       String   @default("#131613")
+  darkAccentHex   String   @default("#3A5E49")
   enableAnimations Boolean @default(true)
   motionIntensity  String  @default("VIVID")
 
@@ -1125,4 +1125,15 @@ model NewsletterSubscriber {
   locale    String   @default("vi")
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  event     String
+  path      String?
+  locale    String?
+  createdAt DateTime @default(now())
+
+  @@index([event, createdAt])
+  @@index([createdAt])
 }

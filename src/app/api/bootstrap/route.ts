@@ -31,6 +31,7 @@ export async function GET() {
       posts,
       teamMembers,
       stories,
+      milestones,
       faqs,
       staticPages,
       legalPages,
@@ -46,6 +47,7 @@ export async function GET() {
       prisma.post.findMany({ where: { published: true }, orderBy: { sortOrder: 'asc' } }).catch(() => []),
       prisma.teamMember.findMany({ where: { active: true }, orderBy: { orderIndex: 'asc' } }).catch(() => []),
       prisma.highlightStory.findMany({ where: { published: true }, orderBy: { orderIndex: 'asc' } }).catch(() => []),
+      prisma.milestone.findMany({ where: { published: true }, orderBy: { sortOrder: 'asc' } }).catch(() => []),
       prisma.faqItem
         .findMany({
           where: {
@@ -423,7 +425,10 @@ export async function GET() {
             lightBgHex: settings.lightBgHex || '#F6F3EC',
             lightAccentHex: settings.lightAccentHex || '#233B2D',
             darkBgHex: settings.darkBgHex || '#131613',
-            darkAccentHex: settings.darkAccentHex || '#3A5E49',
+            darkAccentHex:
+              !settings.darkAccentHex || settings.darkAccentHex.toUpperCase() === '#4C9A67'
+                ? '#3A5E49'
+                : settings.darkAccentHex,
             enableAnimations: settings.enableAnimations ?? true,
             motionIntensity: (settings as any).motionIntensity || 'VIVID',
             gaMeasurementId: settings.gaMeasurementId || siteSettings?.ga4MeasurementId || '',
@@ -520,6 +525,24 @@ export async function GET() {
         badgeEn: s.badgeEn,
         orderIndex: s.orderIndex,
         published: s.published,
+      })),
+      milestones: milestones.map((m: any) => ({
+        id: m.id,
+        titleVi: m.titleVi,
+        titleEn: m.titleEn,
+        dateLabelVi: m.dateLabelVi,
+        dateLabelEn: m.dateLabelEn,
+        summaryVi: m.summaryVi,
+        summaryEn: m.summaryEn,
+        contentVi: m.contentVi,
+        contentEn: m.contentEn,
+        badgeVi: m.badgeVi,
+        badgeEn: m.badgeEn,
+        imageUrl: m.imageUrl,
+        published: m.published,
+        sortOrder: m.sortOrder,
+        createdAt: m.createdAt,
+        updatedAt: m.updatedAt,
       })),
       faqs: faqs.map((f: any) => ({
         id: f.id,

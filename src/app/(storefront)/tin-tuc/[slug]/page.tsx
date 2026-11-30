@@ -13,10 +13,45 @@ interface PostDetailProps {
 
 export const dynamic = 'force-dynamic';
 
-async function getPostBySlug(slug: string) {
+async function getPostOrEventBySlug(slug: string) {
   try {
-    const post = await prisma.post.findUnique({ where: { slug } });
-    if (post && post.published) return post;
+    const post = await prisma.post.findFirst({
+      where: {
+        OR: [{ slug }, { id: slug }],
+        published: true,
+      },
+    });
+    if (post) return { kind: 'post' as const, record: post };
+
+    const event = await prisma.eventPost.findFirst({
+      where: { id: slug, active: true },
+    });
+    if (event) {
+      return {
+        kind: 'event' as const,
+        record: {
+          id: event.id,
+          slug: event.id,
+          titleVi: event.title,
+          titleEn: event.titleEn || event.title,
+          subtitleVi: event.subtitle,
+          subtitleEn: event.subtitleEn || event.subtitle,
+          dateLabelVi: event.dateOrSchedule,
+          dateLabelEn: event.dateOrScheduleEn || event.dateOrSchedule,
+          badgeVi: event.badge || 'Sự kiện',
+          badgeEn: event.badgeEn || event.badge || 'Event',
+          contentVi: event.description,
+          contentEn: event.descriptionEn || event.description,
+          seoTitleVi: null,
+          seoTitleEn: null,
+          seoDescVi: null,
+          seoDescEn: null,
+          imageUrl: event.imageUrl,
+          createdAt: event.createdAt,
+          updatedAt: event.updatedAt,
+        },
+      };
+    }
   } catch {
     // ignore
   }
@@ -24,8 +59,13 @@ async function getPostBySlug(slug: string) {
 }
 
 export async function generateMetadata({ params }: PostDetailProps): Promise<Metadata> {
-  const post = await getPostBySlug(params.slug);
-  if (!post) return { title: 'Bài viết không tồn tại — Cẩm Cù House' };
+  const siteContent = await prisma.siteContent.findUnique({ where: { id: 'default' } }).catch(() => null);
+  if (siteContent?.showPageNews === false) {
+    return { title: 'Trang không khả dụng — Cẩm Cù House' };
+  }
+  const resolved = await getPostOrEventBySlug(params.slug);
+  if (!resolved) return { title: 'Bài viết không tồn tại — Cẩm Cù House' };
+  const post = resolved.record;
   const isEn = headers().get('x-locale') === 'en';
   return {
     title: isEn
@@ -39,10 +79,27 @@ export async function generateMetadata({ params }: PostDetailProps): Promise<Met
 }
 
 export default async function NewsArticleDetailPage({ params }: PostDetailProps) {
-  const post = await getPostBySlug(params.slug);
-  if (!post) {
+  const siteContent = await prisma.siteContent.findUnique({ where: { id: 'default' } }).catch(() => null);
+  if (siteContent?.showPageNews === false) {
     notFound();
   }
+
+  const resolved = await getPostOrEventBySlug(params.slug);
+  if (!resolved) {
+    notFound();
+  }
+  const post = resolved.record;
+
+  const relatedPosts = await prisma.post
+    .findMany({
+      where: {
+        published: true,
+        NOT: { id: post.id },
+      },
+      orderBy: { sortOrder: 'asc' },
+      take: 3,
+    })
+    .catch(() => []);
 
   const isEn = headers().get('x-locale') === 'en';
   const title = isEn ? post.titleEn : post.titleVi;
@@ -50,6 +107,9 @@ export default async function NewsArticleDetailPage({ params }: PostDetailProps)
   const dateLabel = isEn ? post.dateLabelEn : post.dateLabelVi;
   const badge = isEn ? post.badgeEn || 'Dispatch' : post.badgeVi || 'Bản tin';
   const body = isEn ? post.contentEn : post.contentVi;
+  const dualAddress = isEn
+    ? 'Alley 437 Hung Vuong, Dong Gia Nghia, Lam Dong (Former Nghia Trung Ward, Gia Nghia City, Dak Nong)'
+    : 'Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ)';
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -112,7 +172,7 @@ export default async function NewsArticleDetailPage({ params }: PostDetailProps)
               className="w-full aspect-[3/2] object-cover"
             />
             <figcaption className="px-4 py-2.5 text-xs font-mono text-ink-muted border-t border-forest-200/60 dark:border-forest-700/60">
-              Cẩm Cù House · Hẻm 437 Hùng Vương, Đông Gia Nghĩa · 11.99° N, 107.69° E
+              Cẩm Cù House · {dualAddress} · 11.99° N, 107.69° E
             </figcaption>
           </figure>
         )}
@@ -128,7 +188,7 @@ export default async function NewsArticleDetailPage({ params }: PostDetailProps)
             </p>
             <p className="text-sm text-ink-muted flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-accent-earth shrink-0" />
-              <span>Hẻm 437 Hùng Vương, Phường Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông</span>
+              <span>{dualAddress}</span>
             </p>
           </div>
           <a
@@ -139,6 +199,41 @@ export default async function NewsArticleDetailPage({ params }: PostDetailProps)
             <span>Hotline: 0382 851 688</span>
           </a>
         </div>
+
+        {/* Related Posts */}
+        {relatedPosts.length > 0 && (
+          <section className="mt-14 pt-10 border-t border-forest-200/80 dark:border-forest-700/80 space-y-6">
+            <h2 className="font-serif text-2xl font-bold text-ink-primary">
+              {isEn ? 'Related Articles' : 'Bài Viết Liên Quan'}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {relatedPosts.map((rel) => {
+                const relTitle = isEn ? rel.titleEn || rel.titleVi : rel.titleVi;
+                const relBadge = isEn ? rel.badgeEn || 'Dispatch' : rel.badgeVi || 'Bản tin';
+                const relDate = isEn ? rel.dateLabelEn || rel.dateLabelVi : rel.dateLabelVi;
+                return (
+                  <Link
+                    key={rel.id}
+                    href={isEn ? `/en/news/${rel.slug}` : `/tin-tuc/${rel.slug}`}
+                    className="p-5 rounded-2xl bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 hover:border-accent-botanical transition-colors flex flex-col justify-between gap-3 shadow-subtle"
+                  >
+                    <div className="space-y-2">
+                      <span className="inline-block text-[10px] font-mono uppercase font-bold px-2.5 py-0.5 rounded-full bg-forest-100 dark:bg-forest-800 text-accent-botanical dark:text-emerald-300">
+                        {relBadge}
+                      </span>
+                      <h3 className="font-serif text-base font-bold text-ink-primary line-clamp-2">
+                        {relTitle}
+                      </h3>
+                    </div>
+                    {relDate && (
+                      <span className="text-xs font-mono text-ink-muted">{relDate}</span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </article>
 
       <FooterSection />

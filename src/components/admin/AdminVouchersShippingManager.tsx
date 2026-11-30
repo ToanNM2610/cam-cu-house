@@ -18,8 +18,8 @@ export default function AdminVouchersShippingManager() {
 
   const fetchAll = useCallback(async () => {
     const [vRes, zRes] = await Promise.all([
-      fetch('/api/admin/commerce/vouchers', { credentials: 'include' }),
-      fetch('/api/admin/commerce/shipping-zones', { credentials: 'include' }),
+      fetch('/api/admin/commerce/vouchers', { cache: 'no-store', credentials: 'include' }),
+      fetch('/api/admin/commerce/shipping-zones', { cache: 'no-store', credentials: 'include' }),
     ]);
     const vJson = await vRes.json().catch(() => ({}));
     const zJson = await zRes.json().catch(() => ({}));

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ReviewStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { runAntiSpamGuard, commitSubmission } from "@/lib/antiSpam";
 import rawBackupData from "@/data/backup/camcu_raw_backup.json";
@@ -7,20 +8,33 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    let reviews: any[] = await prisma.customerReview.findMany({
-      where: { status: 'APPROVED' },
-      orderBy: { createdAt: 'desc' },
-    });
+    let reviews: any[] = await prisma.customerReview
+      .findMany({
+        where: { status: ReviewStatus.APPROVED },
+        orderBy: { createdAt: 'desc' },
+      })
+      .catch((err) => {
+        console.warn('GET /api/reviews customerReview query warning:', err?.message || err);
+        return [];
+      });
+
+    let sourceType = reviews.length > 0 ? 'database' : 'fallback';
 
     if (!reviews || reviews.length === 0) {
       // Fallback to guest comments
-      const guestComments = await prisma.guestComment.findMany({
-        where: { status: 'APPROVED' },
-        orderBy: { createdAt: 'desc' },
-      });
+      const guestComments = await prisma.guestComment
+        .findMany({
+          where: { status: 'APPROVED' },
+          orderBy: { createdAt: 'desc' },
+        })
+        .catch((err) => {
+          console.warn('GET /api/reviews guestComment query warning:', err?.message || err);
+          return [];
+        });
 
       if (guestComments.length > 0) {
-        reviews = guestComments.map(c => ({
+        sourceType = 'database';
+        reviews = guestComments.map((c) => ({
           id: c.id,
           authorName: c.authorName,
           rating: c.rating,
@@ -30,6 +44,7 @@ export async function GET() {
           replyEn: null,
           status: c.status,
           isFeatured: c.isFeatured,
+          visitDate: c.visitDate || null,
           createdAt: c.createdAt,
           updatedAt: c.updatedAt,
         }));
@@ -37,15 +52,16 @@ export async function GET() {
     }
 
     const fallbackReviews = (rawBackupData.reviews || []).map((r: any, idx: number) => ({
-      id: `fallback-${idx}`,
-      authorName: r.authorName,
-      rating: r.rating || 5,
-      contentVi: r.content,
-      contentEn: null,
+      id: r.id || `fallback-${idx}`,
+      authorName: r.author || r.authorName || 'Khách ghé quán',
+      rating: Number(r.rating) || 5,
+      contentVi: r.textVi || r.content || '',
+      contentEn: r.textEn || null,
       replyVi: null,
       replyEn: null,
       status: 'APPROVED',
       isFeatured: true,
+      visitDate: r.publishedTimeVi || null,
       createdAt: new Date(),
       updatedAt: new Date(),
     }));
@@ -56,22 +72,25 @@ export async function GET() {
       totalCount > 0
         ? Number(
             (
-              displayReviews.reduce((acc, r) => acc + (r.rating || 5), 0) / totalCount
+              displayReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / totalCount
             ).toFixed(1)
           )
-        : 5.0;
+        : 0;
 
-    return NextResponse.json({
-      success: true,
-      reviews: displayReviews,
-      stats: {
-        averageRating: avgRating,
-        totalReviews: totalCount,
-        source: 'database',
-        sourceLabelVi: "Cảm nhận khách ghé quán",
-        sourceLabelEn: "Verified Guest Reviews",
+    return NextResponse.json(
+      {
+        success: true,
+        reviews: displayReviews,
+        stats: {
+          averageRating: avgRating,
+          totalReviews: totalCount,
+          source: sourceType,
+          sourceLabelVi: "Cảm nhận khách ghé quán",
+          sourceLabelEn: "Verified Guest Reviews",
+        },
       },
-    });
+      { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+    );
   } catch (error) {
     console.error('GET /api/reviews error:', error);
     return NextResponse.json(
@@ -101,8 +120,9 @@ export async function POST(request: NextRequest) {
       return antiSpamResult.response;
     }
 
-    const { authorName, rating, contentVi, contentEn } = body;
-    if (!authorName || (!contentVi && !body.content)) {
+    const { authorName, rating, contentVi, contentEn, visitDate } = body;
+    const finalContent = String(contentVi || body.content || '').trim();
+    if (!authorName || !finalContent) {
       return NextResponse.json(
         { success: false, error: 'Vui lòng cung cấp họ tên và nội dung đánh giá.' },
         { status: 400 }
@@ -111,11 +131,13 @@ export async function POST(request: NextRequest) {
 
     const review = await prisma.customerReview.create({
       data: {
-        authorName: authorName.trim(),
+        authorName: String(authorName).trim(),
         rating: Math.min(5, Math.max(1, Number(rating) || 5)),
-        contentVi: (contentVi || body.content || '').trim(),
-        contentEn: contentEn ? contentEn.trim() : null,
-        status: 'PENDING',
+        contentVi: finalContent,
+        contentEn: contentEn ? String(contentEn).trim() : null,
+        visitDate: visitDate ? String(visitDate).trim() : null,
+        ipAddress: antiSpamResult.ip,
+        status: ReviewStatus.PENDING,
         isFeatured: false,
       },
     });

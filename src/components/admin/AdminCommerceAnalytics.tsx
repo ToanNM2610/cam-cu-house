@@ -19,6 +19,7 @@ export default function AdminCommerceAnalytics() {
         if (toDate) params.set('to', toDate);
       }
       const res = await fetch(`/api/admin/commerce/analytics?${params.toString()}`, {
+        cache: 'no-store',
         credentials: 'include',
       });
       const json = await res.json();

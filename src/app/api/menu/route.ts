@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, requireModuleAuth } from '@/lib/auth';
 import { canViewCostPrice } from '@/lib/rbac';
 import { logAction } from '@/lib/logger';
 import { recordAuditLog } from '@/lib/audit';
@@ -54,10 +54,9 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'menu');
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const user = auth.user;
 
     const body = await req.json();
 
@@ -255,10 +254,9 @@ export async function PATCH(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'menu');
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const user = auth.user;
 
     const body = await req.json();
     const {
@@ -347,10 +345,9 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return apiError('Yêu cầu xác thực tài khoản quản trị', 401);
-    }
+    const auth = await requireModuleAuth(req, 'menu');
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const user = auth.user;
 
     const { searchParams } = new URL(req.url);
     let id = searchParams.get('id');

@@ -40,7 +40,7 @@ export default function AdminInventoryManager() {
   const fetchInventory = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/admin/commerce/inventory', { credentials: 'include' });
+      const res = await fetch('/api/admin/commerce/inventory', { cache: 'no-store', credentials: 'include' });
       const json = await res.json();
       if (res.ok && json.success) {
         setItems(json.data.items || []);

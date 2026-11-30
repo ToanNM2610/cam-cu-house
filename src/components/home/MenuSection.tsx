@@ -179,6 +179,9 @@ export default function MenuSection() {
 
   const filteredItems = useMemo(() => {
     return data.menu.filter((item) => {
+      if (item.isVisible === false) {
+        return false;
+      }
       if (activeCategory !== 'all' && item.categoryId !== activeCategory) {
         return false;
       }
@@ -218,14 +221,14 @@ export default function MenuSection() {
   // 1. Header
   const renderHeader = () => (
     <div key="header" className="text-center max-w-2xl mx-auto mb-10 space-y-3">
-      <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical font-semibold flex items-center justify-center gap-2">
+      <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical dark:text-emerald-300 font-semibold flex items-center justify-center gap-2">
         <span className="w-6 h-px bg-accent-botanical" />
         <span>{menuEyebrow}</span>
         <span className="w-6 h-px bg-accent-botanical" />
       </div>
-      <h2 className="font-serif text-4xl sm:text-5xl font-bold text-ink-primary">
+      <h1 className="font-serif text-4xl sm:text-5xl font-bold text-ink-primary">
         {menuTitle}
-      </h2>
+      </h1>
       {menuSubtitle && (
         <p className="font-serif text-base italic text-accent-earth">
           {menuSubtitle}
@@ -245,7 +248,7 @@ export default function MenuSection() {
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
           {categories.map((cat) => {
             const Icon = cat.icon;
-            const count = data.menu.filter((m) => m.categoryId === cat.id).length;
+            const count = data.menu.filter((m) => m.isVisible !== false && m.categoryId === cat.id).length;
             const isActive = activeCategory === cat.id;
             return (
               <button

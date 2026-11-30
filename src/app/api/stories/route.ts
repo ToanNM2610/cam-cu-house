@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { requireAuth } from '@/lib/auth';
+import { requireModuleAuth } from '@/lib/auth';
 import { logAction } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(req, ['SUPER_ADMIN', 'EDITOR']);
+  const auth = await requireModuleAuth(req, 'cms');
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const auth = await requireAuth(req, ['SUPER_ADMIN', 'EDITOR']);
+  const auth = await requireModuleAuth(req, 'cms');
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {
@@ -146,7 +146,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAuth(req, ['SUPER_ADMIN', 'EDITOR']);
+  const auth = await requireModuleAuth(req, 'cms');
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {

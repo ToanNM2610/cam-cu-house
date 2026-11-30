@@ -152,7 +152,7 @@ export function getSessionCookieOptions(isProduction = process.env.NODE_ENV === 
     sameSite: 'lax' as const,
     path: '/',
     maxAge: 7 * 24 * 60 * 60,
-    secure: isProduction && process.env.COOKIE_SECURE === 'true',
+    secure: Boolean(isProduction),
   };
 }
 
@@ -172,7 +172,7 @@ export async function getSessionUser(req?: NextRequest): Promise<AdminUserSafe |
     const payload = verifySessionToken(token);
     if (!payload || !payload.userId) return null;
 
-    // If token was minted with a persistent AdminSession ID, verify it was not revoked
+    // If token was minted with a persistent AdminSession ID, verify it was not revoked (fail CLOSED on DB error)
     if (payload.sessionId) {
       try {
         const dbSession = await prisma.adminSession.findUnique({
@@ -182,8 +182,9 @@ export async function getSessionUser(req?: NextRequest): Promise<AdminUserSafe |
         if (!dbSession || dbSession.expiresAt.getTime() < Date.now()) {
           return null;
         }
-      } catch {
-        // Fail open only if AdminSession table doesn't exist yet on legacy DB
+      } catch (sessionErr) {
+        console.error('AdminSession revocation check failed (fail-closed):', sessionErr);
+        return null;
       }
     }
 

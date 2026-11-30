@@ -219,31 +219,46 @@ export default function AdminPageClient({ initialTab = 'dashboard' }: { initialT
   const [vnTime, setVnTime] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [unreadInquiries, setUnreadInquiries] = useState(0);
+  const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const mainContentRef = useRef<HTMLElement | null>(null);
 
-  // Accordion state for 5 collapsible parent groups
+  // Accordion state for all 7 enterprise parent groups
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    'group-pim': true,
+    'group-oms': true,
+    'group-interactions': true,
     'group-pages': true,
     'group-cms-data': true,
-    'group-interactions': true,
-    'group-seo': true,
+    'group-analytics': true,
     'group-system': true,
   });
 
-  // Fetch live unread inquiries count only after admin session is authenticated
+  // Fetch live unread inquiries & pending orders counts only after admin session is authenticated
   useEffect(() => {
     if (!currentUser) {
       setUnreadInquiries(0);
+      setPendingOrdersCount(0);
       return;
     }
     let mounted = true;
     const fetchCounts = async () => {
       try {
-        const res = await fetch('/api/admin/dashboard', { credentials: 'include' });
+        const res = await fetch('/api/admin/dashboard', {
+          cache: 'no-store',
+          credentials: 'include',
+        });
         const json = await res.json().catch(() => ({}));
         if (!mounted) return;
-        if (res.ok && json.success && json.kpis?.reservations?.unread !== undefined) {
-          setUnreadInquiries(json.kpis.reservations.unread);
+        if (res.ok && json.success) {
+          if (json.kpis?.reservations?.unread !== undefined) {
+            setUnreadInquiries(json.kpis.reservations.unread);
+          } else if (json.data?.unreadInquiries !== undefined) {
+            setUnreadInquiries(json.data.unreadInquiries);
+          }
+          const pendingOrders = json.kpis?.orders?.pending ?? json.data?.pendingOrdersCount;
+          if (pendingOrders !== undefined) {
+            setPendingOrdersCount(pendingOrders);
+          }
         }
       } catch {
         // ignore
@@ -347,7 +362,7 @@ export default function AdminPageClient({ initialTab = 'dashboard' }: { initialT
   useEffect(() => {
     const verifySession = async () => {
       try {
-        const res = await fetch('/api/auth/me', { credentials: 'include' });
+        const res = await fetch('/api/auth/me', { cache: 'no-store', credentials: 'include' });
         const json = await res.json();
         if (res.ok && json.success && json.data) {
           const user: AdminUserSafe = json.data;
@@ -470,6 +485,11 @@ export default function AdminPageClient({ initialTab = 'dashboard' }: { initialT
                       {unreadInquiries}
                     </span>
                   )}
+                  {group.id === 'group-oms' && pendingOrdersCount > 0 && (
+                    <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-emerald-400 text-slate-950">
+                      {pendingOrdersCount}
+                    </span>
+                  )}
                 </div>
                 <ChevronDown
                   className={`w-4 h-4 shrink-0 text-slate-400 transition-transform duration-200 ${
@@ -509,6 +529,11 @@ export default function AdminPageClient({ initialTab = 'dashboard' }: { initialT
                         {child.id === 'interactions-inbox' && unreadInquiries > 0 && (
                           <span className="ml-auto px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-slate-950 animate-pulse">
                             {unreadInquiries}
+                          </span>
+                        )}
+                        {child.id === 'orders-cms' && pendingOrdersCount > 0 && (
+                          <span className="ml-auto px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-emerald-400 text-slate-950">
+                            {pendingOrdersCount}
                           </span>
                         )}
                       </button>

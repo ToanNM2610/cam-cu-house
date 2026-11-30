@@ -34,11 +34,15 @@ export default function GioiThieuPage() {
   const brandStoryPhilosophy = isEn && c?.brandStoryPhilosophyEn ? c.brandStoryPhilosophyEn : (c?.brandStoryPhilosophy || 'Triết lý của chúng tôi rất giản dị: "Xanh - Lành - Thuần Khiết"...');
 
   const visionTitle = isEn && c?.visionTitleEn ? c.visionTitleEn : (c?.visionTitle || 'Tầm Nhìn & Sứ Mệnh Sinh Thái');
-  const visionDesc = isEn && c?.visionDescEn ? c.visionDescEn : (c?.visionDesc || 'Trở thành điểm hẹn sinh thái biểu trưng của TP. Gia Nghĩa — nơi gìn giữ vẻ đẹp nguyên bản của dòng suối rừng và tôn vinh nông sản thảo mộc tự nhiên Đăk Nông.');
+  const visionDesc = isEn && c?.visionDescEn ? c.visionDescEn : (c?.visionDesc || 'Trở thành điểm hẹn sinh thái biểu trưng của Đông Gia Nghĩa, Lâm Đồng (TP. Gia Nghĩa, Đắk Nông cũ) — nơi gìn giữ vẻ đẹp nguyên bản của dòng suối rừng và tôn vinh nông sản thảo mộc tự nhiên.');
 
   const teamMembers = data.teamMembers || [];
   const showTeam = c?.showTeamMembers !== false && teamMembers.length > 0;
-  const milestones = (data.stories || []).filter((s) => s.published);
+  const dbMilestones = Array.isArray((data as any).milestones)
+    ? (data as any).milestones.filter((m: any) => m.published !== false)
+    : [];
+  const storyMilestones = (data.stories || []).filter((s) => s.published);
+  const milestones = dbMilestones.length > 0 ? dbMilestones : storyMilestones;
 
   const commitments = c?.aboutCommitments || [
     {
@@ -98,21 +102,21 @@ export default function GioiThieuPage() {
 
           <p className="text-sm sm:text-base text-ink-muted leading-relaxed font-sans">
             {isEn
-              ? 'Nestled down Alley 437 Hung Vuong in Dong Gia Nghia, Lam Dong, Cẩm Cù House is an ecological haven preserving natural stream waterfalls, native volcanic basalt coffee, and porcelain wax flowers.'
-              : 'Ẩn mình dưới con dốc rợp bóng cây tại Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng, Cẩm Cù House là chốn dừng chân bình yên gìn giữ trọn vẹn vẻ đẹp hoang sơ của con suối rừng, giọt cà phê rang củi mộc bazan và những giàn hoa lan Cẩm Cù thanh khiết.'}
+              ? 'Nestled down Alley 437 Hung Vuong, Dong Gia Nghia, Lam Dong (Former Nghia Trung Ward, Gia Nghia City, Dak Nong), Cẩm Cù House is an ecological haven preserving natural stream waterfalls, native volcanic basalt coffee, and porcelain wax flowers.'
+              : 'Ẩn mình dưới con dốc rợp bóng cây tại Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ), Cẩm Cù House là chốn dừng chân bình yên gìn giữ trọn vẹn vẻ đẹp hoang sơ của con suối rừng, giọt cà phê rang củi mộc bazan và những giàn hoa lan Cẩm Cù thanh khiết.'}
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <Link
-              href="/khong-gian"
+              href={isEn ? '/en/space' : '/khong-gian'}
               className="px-6 py-3 bg-accent-botanical text-white rounded-xl text-xs font-sans font-semibold hover:bg-forest-800 transition-all shadow-subtle flex items-center gap-2"
             >
               <span>{isEn ? 'Explore Spatial Gallery (30 Plates)' : 'Xem bộ sưu tập 30 góc không gian'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link
-              href="/thuc-don"
-              className="px-6 py-3 bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-primary rounded-xl text-xs font-sans font-semibold hover:bg-forest-50 transition-all shadow-subtle"
+              href={isEn ? '/en/menu' : '/thuc-don'}
+              className="px-6 py-3 bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-primary rounded-xl text-xs font-sans font-semibold hover:bg-forest-50 dark:hover:bg-forest-800 transition-all shadow-subtle"
             >
               <span>{isEn ? 'View Menu (~67 Items)' : 'Thực đơn 67 món'}</span>
             </Link>
@@ -241,7 +245,7 @@ export default function GioiThieuPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {commitments.map((com, idx) => (
           <div key={idx} className="p-6 bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-forest-100 dark:bg-forest-800 text-accent-botanical flex items-center justify-center font-serif font-bold text-lg">
+            <div className="w-10 h-10 rounded-xl bg-forest-100 dark:bg-forest-800 text-accent-botanical dark:text-emerald-300 flex items-center justify-center font-serif font-bold text-lg">
               0{idx + 1}
             </div>
             <h3 className="font-serif text-lg font-bold text-ink-primary">
@@ -260,8 +264,8 @@ export default function GioiThieuPage() {
   const renderMilestones = () => (
     <section key="milestones" className="py-16 sm:py-20 px-4 sm:px-8 max-w-7xl mx-auto border-b border-forest-200/60 dark:border-forest-700/50">
       <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-        <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical font-semibold flex items-center justify-center gap-2">
-          <Award className="w-4 h-4 text-accent-botanical" />
+        <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical dark:text-emerald-300 font-semibold flex items-center justify-center gap-2">
+          <Award className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
           <span>{isEn ? 'DEVELOPMENT JOURNEY' : 'CỘT MỐC PHÁT TRIỂN'}</span>
         </div>
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
@@ -271,24 +275,36 @@ export default function GioiThieuPage() {
 
       <div className="space-y-6 max-w-3xl mx-auto">
         {(milestones.length > 0 ? milestones : [
-          { year: '2023', titleVi: 'Khởi sinh ý tưởng bờ suối', titleEn: 'Streamside Vision Born', descVi: 'Chọn con dốc Hẻm 437 Hùng Vương làm điểm tựa sinh thái gìn giữ suối nguồn và giàn hoa cẩm cù.', descEn: 'Chose Alley 437 Hung Vuong as an ecological sanctuary preserving natural streams and wax flowers.' },
-          { year: '2024', titleVi: 'Hoàn thiện 4 phân khu sinh thái', titleEn: 'Completed 4 Eco Zones', descVi: 'Xây dựng 18 bàn view suối tự nhiên, nhà gỗ mộc mạc và giàn lan Cẩm Cù che mát.', descEn: 'Built 18 stream-view tables, rustic timber lodge, and shaded wax flower trellises.' },
-          { year: '2025', titleVi: 'Phục vụ thực đơn 67 món thảo mộc & cà phê mộc', titleEn: 'Expanded 67-item Botanical Menu', descVi: 'Được cộng đồng và du khách tin yêu, trở thành điểm đến bình yên đặc trưng tại TP. Gia Nghĩa.', descEn: 'Welcomed locals and travelers alike as a peaceful signature retreat in Gia Nghia.' },
-        ]).map((ms: any, idx: number) => (
-          <div key={idx} className="flex gap-4 p-5 bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle items-start">
-            <span className="px-3 py-1 bg-accent-botanical text-white rounded-lg text-xs font-sans font-bold shrink-0">
-              {ms.year}
-            </span>
-            <div className="space-y-1">
-              <h3 className="font-serif text-base font-bold text-ink-primary">
-                {isEn && ms.titleEn ? ms.titleEn : ms.titleVi}
-              </h3>
-              <p className="text-xs text-ink-muted leading-relaxed font-sans">
-                {isEn && ms.descEn ? ms.descEn : ms.descVi}
-              </p>
+          { dateLabelVi: '2023', dateLabelEn: '2023', titleVi: 'Khởi sinh ý tưởng bờ suối', titleEn: 'Streamside Vision Born', summaryVi: 'Chọn con dốc Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ) làm điểm tựa sinh thái gìn giữ suối nguồn và giàn hoa cẩm cù.', summaryEn: 'Chose Alley 437 Hung Vuong, Dong Gia Nghia, Lam Dong (former Gia Nghia, Dak Nong) as an ecological sanctuary preserving natural streams and wax flowers.' },
+          { dateLabelVi: '2024', dateLabelEn: '2024', titleVi: 'Hoàn thiện 4 phân khu sinh thái', titleEn: 'Completed 4 Eco Zones', summaryVi: 'Xây dựng 18 bàn view suối tự nhiên, nhà gỗ mộc mạc và giàn lan Cẩm Cù che mát.', summaryEn: 'Built 18 stream-view tables, rustic timber lodge, and shaded wax flower trellises.' },
+          { dateLabelVi: '2025', dateLabelEn: '2025', titleVi: 'Phục vụ thực đơn 67 món thảo mộc & cà phê mộc', titleEn: 'Expanded 67-item Botanical Menu', summaryVi: 'Được cộng đồng và du khách tin yêu, trở thành điểm đến bình yên đặc trưng tại Đông Gia Nghĩa, Lâm Đồng (TP. Gia Nghĩa, Đắk Nông cũ).', summaryEn: 'Welcomed locals and travelers alike as a peaceful signature retreat in Dong Gia Nghia, Lam Dong (former Gia Nghia, Dak Nong).' },
+        ]).map((ms: any, idx: number) => {
+          const msDate = isEn
+            ? (ms.dateLabelEn || ms.dateEn || ms.year || ms.date || ms.dateLabelVi || '')
+            : (ms.dateLabelVi || ms.year || ms.date || '');
+          const msTitle = isEn
+            ? (ms.titleEn || ms.title || ms.titleVi || '')
+            : (ms.titleVi || ms.title || '');
+          const msSummary = isEn
+            ? (ms.summaryEn || ms.descEn || ms.contentEn || ms.summary || ms.descVi || '')
+            : (ms.summaryVi || ms.descVi || ms.summary || ms.content || '');
+
+          return (
+            <div key={ms.id || idx} className="flex gap-4 p-5 bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle items-start">
+              <span className="px-3 py-1 bg-accent-botanical text-white rounded-lg text-xs font-sans font-bold shrink-0">
+                {msDate}
+              </span>
+              <div className="space-y-1">
+                <h3 className="font-serif text-base font-bold text-ink-primary">
+                  {msTitle}
+                </h3>
+                <p className="text-xs text-ink-muted leading-relaxed font-sans">
+                  {msSummary}
+                </p>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
@@ -336,8 +352,8 @@ export default function GioiThieuPage() {
                   <p className="text-xs text-ink-muted leading-relaxed font-sans">{bio}</p>
                 </div>
 
-                <div className="pt-3 border-t border-forest-100 dark:border-forest-800 flex items-center gap-1.5 text-xs font-sans text-forest-400">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-accent-botanical" />
+                <div className="pt-3 border-t border-forest-100 dark:border-forest-800 flex items-center gap-1.5 text-xs font-sans text-ink-muted">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-accent-botanical dark:text-emerald-300" />
                   <span>{isEn ? 'Sanctuary Artisan' : 'Nghệ nhân Cẩm Cù'}</span>
                 </div>
               </div>
@@ -388,7 +404,7 @@ export default function GioiThieuPage() {
 
           <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
             <Link
-              href="/khong-gian"
+              href={isEn ? '/en/space' : '/khong-gian'}
               className="px-8 py-4 bg-accent-botanical text-white rounded-2xl text-sm font-sans font-bold hover:bg-forest-800 transition-all shadow-float flex items-center gap-2.5 group"
             >
               <span>{isEn ? 'View Spatial Plates →' : 'Khám phá bộ ảnh không gian bên suối →'}</span>

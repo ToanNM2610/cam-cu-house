@@ -96,8 +96,8 @@ export default function AdminStoriesTeamManager() {
     try {
       setLoading(true);
       const [storiesRes, teamRes] = await Promise.all([
-        fetch('/api/stories', { credentials: 'include' }),
-        fetch('/api/team', { credentials: 'include' }),
+        fetch('/api/stories', { cache: 'no-store', credentials: 'include' }),
+        fetch('/api/team', { cache: 'no-store', credentials: 'include' }),
       ]);
       const storiesJson = await storiesRes.json();
       const teamJson = await teamRes.json();
@@ -131,11 +131,12 @@ export default function AdminStoriesTeamManager() {
         body: formData,
       });
       const json = await res.json();
-      if (res.ok && json.success) {
+      const uploadedUrl = json.data?.url || json.url;
+      if (res.ok && json.success && uploadedUrl) {
         if (target === 'story' && editingStory) {
-          setEditingStory({ ...editingStory, imageUrl: json.url });
+          setEditingStory({ ...editingStory, imageUrl: uploadedUrl });
         } else if (target === 'team' && editingMember) {
-          setEditingMember({ ...editingMember, avatarUrl: json.url });
+          setEditingMember({ ...editingMember, avatarUrl: uploadedUrl });
         }
         showToast('success', 'Tải ảnh lên thành công');
       } else {

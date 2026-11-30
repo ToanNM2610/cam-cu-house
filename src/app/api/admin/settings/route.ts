@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStoreSettings, updateStoreSettings, changeAdminPassword } from "@/data/store";
+import { requireAuth, requireModuleAuth } from "@/lib/auth";
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await requireAuth(request, ["SUPER_ADMIN", "MARKETING_CONTENT", "EDITOR", "SEO_MANAGER"]);
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const settings = getStoreSettings();
     // Do not return raw passwordHash or credentials to client
@@ -21,11 +25,20 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAuth(request, ["SUPER_ADMIN", "MARKETING_CONTENT", "EDITOR"]);
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const body = await request.json();
 
     // Check if requesting password change
     if (body.action === "change_password") {
+      if (auth.user.role !== "SUPER_ADMIN") {
+        return NextResponse.json(
+          { success: false, error: "Chỉ Super Admin mới có quyền đổi mật khẩu" },
+          { status: 403 }
+        );
+      }
       const { oldPassword, newPassword } = body;
       if (!oldPassword || !newPassword) {
         return NextResponse.json(

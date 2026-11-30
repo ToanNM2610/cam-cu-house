@@ -46,8 +46,8 @@ export default function AdminPagesFaqManager() {
     try {
       setLoading(true);
       const [pagesRes, faqsRes] = await Promise.all([
-        fetch('/api/pages', { credentials: 'include' }),
-        fetch('/api/faq', { credentials: 'include' }),
+        fetch('/api/pages', { cache: 'no-store', credentials: 'include' }),
+        fetch('/api/faq', { cache: 'no-store', credentials: 'include' }),
       ]);
       const pagesJson = await pagesRes.json();
       const faqsJson = await faqsRes.json();
@@ -207,7 +207,7 @@ export default function AdminPagesFaqManager() {
             Trang Pháp Lý Doanh Nghiệp & Hỏi Đáp FAQ
           </h2>
           <p className="text-xs text-slate-500 font-mono mt-1">
-            Quản lý các trang tĩnh (/p/[slug]) và bộ câu hỏi thường gặp tại trang Sự kiện & Tin tức (/su-kien).
+            Quản lý các trang tĩnh (/phap-ly/[slug]) và bộ câu hỏi thường gặp tại trang Sự kiện & Tin tức (/su-kien).
           </p>
         </div>
 
@@ -301,8 +301,8 @@ export default function AdminPagesFaqManager() {
                 {pages.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 px-4 font-mono font-semibold text-emerald-700">
-                      <a href={`/p/${p.slug}`} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1">
-                        <span>/p/{p.slug}</span>
+                      <a href={`/phap-ly/${p.slug}`} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1">
+                        <span>/phap-ly/{p.slug}</span>
                         <ExternalLink className="w-3 h-3 text-slate-400" />
                       </a>
                     </td>
@@ -431,11 +431,11 @@ export default function AdminPagesFaqManager() {
             </div>
 
             <form onSubmit={handleSavePage} className="p-6 overflow-y-auto space-y-4 text-xs font-mono flex-1">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-slate-500 mb-1 font-medium">Đường dẫn (Slug) *</label>
                   <div className="flex items-center">
-                    <span className="px-3 py-2 bg-slate-100 border border-r-0 border-slate-200 rounded-l-xl text-slate-500">/p/</span>
+                    <span className="px-3 py-2 bg-slate-100 border border-r-0 border-slate-200 rounded-l-xl text-slate-500">/phap-ly/</span>
                     <input
                       type="text"
                       value={editingPage.slug || ''}
@@ -459,13 +459,35 @@ export default function AdminPagesFaqManager() {
               </div>
 
               <div>
+                <label className="block text-slate-500 mb-1 font-medium">Page Title (English)</label>
+                <input
+                  type="text"
+                  value={editingPage.titleEn || ''}
+                  onChange={(e) => setEditingPage({ ...editingPage, titleEn: e.target.value })}
+                  placeholder="English title (optional)"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                />
+              </div>
+
+              <div>
                 <label className="block text-slate-500 mb-1 font-medium">Nội dung bài viết (VI) * (Hỗ trợ Markdown: ## Mục lớn, - gạch đầu dòng)</label>
                 <textarea
-                  rows={8}
+                  rows={6}
                   value={editingPage.content || ''}
                   onChange={(e) => setEditingPage({ ...editingPage, content: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-sans"
                   required
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-500 mb-1 font-medium">Page Content (English) (Supports Markdown)</label>
+                <textarea
+                  rows={6}
+                  value={editingPage.contentEn || ''}
+                  onChange={(e) => setEditingPage({ ...editingPage, contentEn: e.target.value })}
+                  placeholder="English content (optional)"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-sans"
                 />
               </div>
 

@@ -3,6 +3,16 @@ import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
+function normalizeVi(str: string | null | undefined): string {
+  if (!str) return '';
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .trim();
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -19,105 +29,247 @@ export async function GET(request: NextRequest) {
     }
 
     const lower = query.toLowerCase();
+    const unaccented = normalizeVi(query);
 
-    // Fetch all published candidates from PostgreSQL (Neon)
-    const [menuItems, events, faqs, pages, plates] = await Promise.all([
-      prisma.menuItem.findMany({
-        where: { inStock: true },
-        select: {
-          id: true,
-          name: true,
-          nameVi: true,
-          nameEn: true,
-          vietnameseTitle: true,
-          description: true,
-          descVi: true,
-          price: true,
-          priceDisplay: true,
-          categoryId: true,
-          highlight: true,
-        },
-      }),
-      prisma.eventPost.findMany({
-        where: { active: true },
-        select: {
-          id: true,
-          title: true,
-          titleEn: true,
-          subtitle: true,
-          description: true,
-          badge: true,
-        },
-      }),
-      prisma.faqItem.findMany({
-        where: { published: true },
-        select: {
-          id: true,
-          question: true,
-          questionEn: true,
-          answer: true,
-          category: true,
-        },
-      }),
-      prisma.staticPage.findMany({
-        where: { published: true },
-        select: {
-          id: true,
-          slug: true,
-          title: true,
-          titleEn: true,
-          content: true,
-        },
-      }),
-      prisma.spatialFigure.findMany({
-        select: {
-          id: true,
-          titleVi: true,
-          titleEn: true,
-          chapterTitleVi: true,
-          locationVi: true,
-        },
-      }),
+    const matches = (fields: Array<string | null | undefined>) =>
+      fields.some((f) => {
+        if (!f) return false;
+        return f.toLowerCase().includes(lower) || normalizeVi(f).includes(unaccented);
+      });
+
+    const [siteContent, pageConfigs] = await Promise.all([
+      prisma.siteContent.findUnique({ where: { id: 'default' } }).catch(() => null),
+      prisma.pageConfig.findMany({ select: { pageKey: true, enabled: true } }).catch(() => []),
     ]);
 
-    // Memory filter with Vietnamese case-insensitive matching
-    const matchedMenu = menuItems.filter(
-      (m) =>
-        (m.name || m.nameVi || '').toLowerCase().includes(lower) ||
-        (m.vietnameseTitle || m.nameVi || '').toLowerCase().includes(lower) ||
-        (m.nameEn && m.nameEn.toLowerCase().includes(lower)) ||
-        (m.description || m.descVi || '').toLowerCase().includes(lower)
-    ).slice(0, 6);
+    const pageEnabledMap = new Map(pageConfigs.map((p) => [p.pageKey, p.enabled]));
+    const showMenu = (siteContent?.showPageMenu ?? true) && (pageEnabledMap.get('menu') ?? true);
+    const showSpace = (siteContent?.showPageSpace ?? true) && (pageEnabledMap.get('space') ?? true);
+    const showNews = (siteContent?.showPageNews ?? true) && (pageEnabledMap.get('news') ?? true);
+    const showFaqs = showNews && (siteContent?.showNewsFaq ?? true);
 
-    const matchedEvents = events.filter(
-      (e) =>
-        e.title.toLowerCase().includes(lower) ||
-        (e.titleEn && e.titleEn.toLowerCase().includes(lower)) ||
-        e.subtitle.toLowerCase().includes(lower) ||
-        e.description.toLowerCase().includes(lower)
-    ).slice(0, 4);
+    const [menuItems, posts, legacyEvents, faqs, legalPages, staticPages, galleryPlates, legacyFigures] = await Promise.all([
+      showMenu
+        ? prisma.menuItem
+            .findMany({
+              where: { isVisible: true },
+              select: {
+                id: true,
+                name: true,
+                nameVi: true,
+                nameEn: true,
+                vietnameseTitle: true,
+                description: true,
+                descVi: true,
+                descriptionEn: true,
+                descEn: true,
+                price: true,
+                priceVnd: true,
+                priceDisplay: true,
+                categoryId: true,
+                highlight: true,
+                badgeVi: true,
+                isAvailable: true,
+                inStock: true,
+              },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      showNews
+        ? prisma.post
+            .findMany({
+              where: { published: true },
+              orderBy: { sortOrder: 'asc' },
+              select: {
+                id: true,
+                slug: true,
+                titleVi: true,
+                titleEn: true,
+                subtitleVi: true,
+                subtitleEn: true,
+                contentVi: true,
+                contentEn: true,
+                badgeVi: true,
+              },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      showNews
+        ? prisma.eventPost
+            .findMany({
+              where: { active: true },
+              select: {
+                id: true,
+                title: true,
+                titleEn: true,
+                subtitle: true,
+                description: true,
+                badge: true,
+              },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      showFaqs
+        ? prisma.faqItem
+            .findMany({
+              where: { published: true },
+              select: {
+                id: true,
+                question: true,
+                questionVi: true,
+                questionEn: true,
+                answer: true,
+                answerVi: true,
+                answerEn: true,
+                category: true,
+                categoryVi: true,
+              },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      prisma.legalPage
+        .findMany({
+          where: { published: true },
+          select: {
+            id: true,
+            slug: true,
+            titleVi: true,
+            titleEn: true,
+            contentVi: true,
+            contentEn: true,
+          },
+        })
+        .catch(() => []),
+      prisma.staticPage
+        .findMany({
+          where: { published: true },
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            titleEn: true,
+            content: true,
+            contentEn: true,
+          },
+        })
+        .catch(() => []),
+      showSpace
+        ? prisma.galleryPlate
+            .findMany({
+              where: { isVisible: true },
+              orderBy: { sortOrder: 'asc' },
+              select: {
+                id: true,
+                code: true,
+                titleVi: true,
+                titleEn: true,
+                captionVi: true,
+                captionEn: true,
+                chapterTitleVi: true,
+                zoneTag: true,
+              },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      showSpace
+        ? prisma.spatialFigure
+            .findMany({
+              select: {
+                id: true,
+                titleVi: true,
+                titleEn: true,
+                chapterTitleVi: true,
+                locationVi: true,
+                descriptionVi: true,
+              },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+    ]);
 
-    const matchedFaqs = faqs.filter(
-      (f) =>
-        f.question.toLowerCase().includes(lower) ||
-        (f.questionEn && f.questionEn.toLowerCase().includes(lower)) ||
-        f.answer.toLowerCase().includes(lower)
-    ).slice(0, 4);
+    const matchedMenu = menuItems
+      .filter((m) =>
+        matches([m.name, m.nameVi, m.vietnameseTitle, m.nameEn, m.description, m.descVi, m.descriptionEn, m.descEn])
+      )
+      .slice(0, 6)
+      .map((m) => ({
+        id: m.id,
+        name: m.name || m.nameVi,
+        nameEn: m.nameEn || undefined,
+        vietnameseTitle: m.vietnameseTitle || m.nameVi || m.name || '',
+        description: m.description || m.descVi || '',
+        price: m.price || m.priceVnd,
+        priceDisplay: m.priceDisplay || `${Number(m.price || m.priceVnd || 0).toLocaleString('vi-VN')}đ`,
+        categoryId: m.categoryId,
+        highlight: m.highlight || m.badgeVi || undefined,
+        isAvailable: m.isAvailable ?? m.inStock ?? true,
+      }));
 
-    const matchedPages = pages.filter(
-      (p) =>
-        p.title.toLowerCase().includes(lower) ||
-        (p.titleEn && p.titleEn.toLowerCase().includes(lower)) ||
-        p.content.toLowerCase().includes(lower)
-    ).slice(0, 3);
+    const canonicalEvents =
+      posts.length > 0
+        ? posts.map((p) => ({
+            id: p.slug || p.id,
+            slug: p.slug,
+            title: p.titleVi,
+            titleEn: p.titleEn || undefined,
+            subtitle: p.subtitleVi || '',
+            description: p.contentVi,
+            badge: p.badgeVi || 'Tin tức',
+          }))
+        : legacyEvents;
 
-    const matchedPlates = plates.filter(
-      (pl) =>
-        pl.id.toLowerCase().includes(lower) ||
-        pl.titleVi.toLowerCase().includes(lower) ||
-        (pl.titleEn && pl.titleEn.toLowerCase().includes(lower)) ||
-        pl.locationVi.toLowerCase().includes(lower)
-    ).slice(0, 4);
+    const matchedEvents = canonicalEvents
+      .filter((e) => matches([e.title, e.titleEn, e.subtitle, e.description]))
+      .slice(0, 4);
+
+    const matchedFaqs = faqs
+      .filter((f) => matches([f.questionVi || f.question, f.questionEn, f.answerVi || f.answer, f.answerEn]))
+      .slice(0, 4)
+      .map((f) => ({
+        id: f.id,
+        question: f.questionVi || f.question,
+        questionEn: f.questionEn || undefined,
+        answer: f.answerVi || f.answer,
+        answerEn: f.answerEn || undefined,
+        category: f.categoryVi || f.category,
+      }));
+
+    const canonicalPages =
+      legalPages.length > 0
+        ? legalPages.map((lp) => ({
+            id: lp.id,
+            slug: lp.slug,
+            title: lp.titleVi,
+            titleEn: lp.titleEn || undefined,
+            content: lp.contentVi,
+          }))
+        : staticPages.map((sp) => ({
+            id: sp.id,
+            slug: sp.slug,
+            title: sp.title,
+            titleEn: sp.titleEn || undefined,
+            content: sp.content,
+          }));
+
+    const matchedPages = canonicalPages
+      .filter((p) => matches([p.title, p.titleEn, p.content]))
+      .slice(0, 3);
+
+    const canonicalPlates =
+      galleryPlates.length > 0
+        ? galleryPlates.map((gp) => ({
+            id: gp.code || gp.id,
+            titleVi: gp.titleVi,
+            titleEn: gp.titleEn || undefined,
+            chapterTitleVi: gp.chapterTitleVi || 'Không gian Cẩm Cù House',
+            locationVi: gp.zoneTag || 'Bờ suối',
+            descriptionVi: gp.captionVi,
+          }))
+        : legacyFigures;
+
+    const matchedPlates = canonicalPlates
+      .filter((pl) => matches([pl.id, pl.titleVi, pl.titleEn, pl.locationVi, pl.descriptionVi]))
+      .slice(0, 4);
 
     return NextResponse.json({
       query,
@@ -132,4 +284,3 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to perform search' }, { status: 500 });
   }
 }
-

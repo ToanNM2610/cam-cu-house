@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import rawBackupData from "@/data/backup/camcu_raw_backup.json";
+import { requireModuleAuth } from "@/lib/auth";
 
 export const dynamic = 'force-dynamic';
 
 // In-memory overrides store: { [sectionKey: string]: { vi: Record<string, any>; en: Record<string, any> } }
 const sectionOverrides: Record<string, { vi?: Record<string, string>; en?: Record<string, string> }> = {};
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await requireModuleAuth(request, "cms");
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const rawBlocks = (rawBackupData as any).content_blocks || { vi: {}, en: {} };
     const mergedBlocks = {
@@ -35,6 +39,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireModuleAuth(request, "cms");
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const body = await request.json();
     const { section, key, value_vi, value_en } = body;

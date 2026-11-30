@@ -46,8 +46,9 @@ export default function AdminOpsManager() {
     try {
       setLoading(true);
       const [hRes, lRes] = await Promise.all([
-        fetch('/api/ops/health', { credentials: 'include' }),
+        fetch('/api/ops/health', { cache: 'no-store', credentials: 'include' }),
         fetch(`/api/ops/logs${selectedLogLevel !== 'ALL' ? `?level=${selectedLogLevel}` : ''}`, {
+          cache: 'no-store',
           credentials: 'include',
         }),
       ]);

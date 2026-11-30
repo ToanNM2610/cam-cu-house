@@ -109,9 +109,9 @@ export default function KhongGianPage() {
 
   const [selectedChapter, setSelectedChapter] = useState<number | 'all'>('all');
 
-  const totalCount = data.spatialPlates.length || 31;
+  const totalCount = Array.isArray(data.spatialPlates) ? data.spatialPlates.length : 0;
   const maxFig = `FIG. ${String(totalCount).padStart(2, '0')}`;
-  const ch4Range = `FIG. 24 – ${String(totalCount).padStart(2, '0')}`;
+  const ch4Range = totalCount >= 24 ? `FIG. 24 – ${String(totalCount).padStart(2, '0')}` : `FIG. 01 – ${String(totalCount).padStart(2, '0')}`;
 
   const spaceEyebrow = isEn && c?.spaceEyebrowEn ? c.spaceEyebrowEn : (c?.spaceEyebrow || (isEn ? `SPATIAL GALLERY • FIG. 01 TO ${maxFig}` : `BỘ SƯU TẬP KHÔNG GIAN • FIG. 01 ĐẾN ${maxFig}`));
   const spaceTitle = isEn && c?.spaceTitleEn ? c.spaceTitleEn : (c?.spaceTitle || (isEn ? `${totalCount} Streamside Spatial Plates` : `${totalCount} Bản Khắc Không Gian Bên Bờ Suối Mát`));
@@ -339,6 +339,7 @@ export default function KhongGianPage() {
           </div>
 
           {/* Chapter Filter Tabs */}
+          {c?.showSpaceFilterBar !== false && (
           <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-forest-900 p-1.5 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle">
             <button
               onClick={() => setSelectedChapter('all')}
@@ -367,6 +368,7 @@ export default function KhongGianPage() {
               );
             })}
           </div>
+          )}
         </div>
 
         {/* Active Chapter Overview Banner */}
@@ -402,15 +404,15 @@ export default function KhongGianPage() {
       {/* Quick Navigation CTAs */}
       <div className="mt-16 text-center flex flex-wrap items-center justify-center gap-4">
         <Link
-          href="/gioi-thieu"
+          href={isEn ? '/en/about' : '/gioi-thieu'}
           prefetch={true}
           className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-xs font-sans font-bold hover:bg-forest-50 dark:hover:bg-forest-800 border border-forest-200 dark:border-forest-700 transition-colors shadow-subtle flex items-center gap-2"
         >
-          <BookOpen className="w-4 h-4 text-accent-botanical" />
+          <BookOpen className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
           <span>{isEn ? 'Read Sanctuary Story & Origins' : 'Tìm hiểu Câu chuyện Cội Nguồn'}</span>
         </Link>
         <Link
-          href="/thuc-don"
+          href={isEn ? '/en/menu' : '/thuc-don'}
           prefetch={true}
           className="px-6 py-3.5 bg-accent-botanical text-white rounded-xl text-xs font-sans font-bold hover:bg-forest-800 transition-colors shadow-subtle flex items-center gap-2"
         >
@@ -419,11 +421,11 @@ export default function KhongGianPage() {
           <ArrowRight className="w-4 h-4" />
         </Link>
         <Link
-          href="/lien-he"
+          href={isEn ? '/en/contact' : '/lien-he'}
           prefetch={true}
           className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-xs font-sans font-bold hover:bg-forest-50 dark:hover:bg-forest-800 border border-forest-200 dark:border-forest-700 transition-colors shadow-subtle flex items-center gap-2"
         >
-          <Compass className="w-4 h-4 text-accent-botanical" />
+          <Compass className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
           <span>{isEn ? 'Get Directions on Google Maps' : 'Chỉ đường Google Maps đến quán'}</span>
         </Link>
       </div>
@@ -447,7 +449,7 @@ export default function KhongGianPage() {
         </div>
 
         <a href="tel:0382851688" className="shrink-0">
-          <MagneticButton className="px-8 py-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl text-sm font-sans font-bold shadow-float flex items-center gap-2.5">
+          <MagneticButton className="px-8 py-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl text-sm font-sans font-bold shadow-float flex items-center gap-2.5">
             <Phone className="w-4 h-4" />
             <span>{isEn ? (c?.spaceCtaBtnTextEn || 'Call Hotline 038 285 1688') : (c?.spaceCtaBtnText || 'Liên Hệ Hotline 038 285 1688')}</span>
           </MagneticButton>

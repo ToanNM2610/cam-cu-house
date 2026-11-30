@@ -548,6 +548,7 @@ export interface DatabaseSchema {
   events: CafeEvent[];
   teamMembers?: TeamMember[];
   stories?: HighlightStory[];
+  milestones?: MilestoneRecord[];
   faqs?: FaqItem[];
   staticPages?: StaticPage[];
   lastUpdated: string;

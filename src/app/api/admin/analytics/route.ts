@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchGa4Analytics, Ga4ReportData } from "@/lib/google-apis";
+import { requireAuth } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,9 @@ const reportCache = new Map<number, CachedReport>();
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 export async function GET(request: NextRequest) {
+  const auth = await requireAuth(request, ["SUPER_ADMIN", "MARKETING_CONTENT", "SEO_MANAGER", "ACCOUNTANT"]);
+  if ("errorResponse" in auth) return auth.errorResponse;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const daysParam = parseInt(searchParams.get("days") || "7", 10);

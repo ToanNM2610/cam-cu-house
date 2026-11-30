@@ -63,7 +63,7 @@ export default function SuKienPage() {
 
   const handleShare = (id: string, title: string) => {
     if (typeof window !== 'undefined') {
-      const url = `${window.location.origin}/su-kien#${id}`;
+      const url = `${window.location.origin}${isEn ? '/en/news' : '/su-kien'}#${id}`;
       navigator.clipboard.writeText(url);
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);
@@ -192,7 +192,7 @@ export default function SuKienPage() {
                   <div className="p-6 sm:p-7 pt-0">
                     <div className="pt-5 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between gap-2.5">
                       <Link
-                        href={isEn ? `/en/news/${event.id}` : `/tin-tuc/${event.id}`}
+                        href={isEn ? `/en/news/${(event as any).slug || event.id}` : `/tin-tuc/${(event as any).slug || event.id}`}
                         className="px-3.5 py-2.5 rounded-xl bg-accent-botanical text-white text-xs font-semibold hover:opacity-95 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap font-sans"
                       >
                         <span>{isEn ? 'Read Article' : 'Xem bài viết'}</span>
@@ -346,7 +346,7 @@ export default function SuKienPage() {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <Link
-              href="/thuc-don"
+              href={isEn ? '/en/menu' : '/thuc-don'}
               className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-xs font-sans rounded-xl hover:bg-forest-800 transition-all shadow-md flex items-center justify-center gap-2 group active:scale-95"
             >
               <span>{isEn ? 'Explore Menu (~67 Items)' : 'Xem Thực Đơn (~67 Món)'}</span>
@@ -354,8 +354,8 @@ export default function SuKienPage() {
             </Link>
 
             <Link
-              href="/lien-he"
-              className="px-6 py-3.5 bg-forest-100 dark:bg-forest-800/80 text-accent-botanical font-medium text-xs font-sans rounded-xl hover:bg-forest-200 dark:hover:bg-forest-700 transition-all shadow-subtle flex items-center justify-center gap-2 active:scale-95 border border-forest-200 dark:border-forest-700"
+              href={isEn ? '/en/contact' : '/lien-he'}
+              className="px-6 py-3.5 bg-forest-100 dark:bg-forest-800/80 text-accent-botanical dark:text-emerald-300 font-medium text-xs font-sans rounded-xl hover:bg-forest-200 dark:hover:bg-forest-700 transition-all shadow-subtle flex items-center justify-center gap-2 active:scale-95 border border-forest-200 dark:border-forest-700"
             >
               <Compass className="w-4 h-4" />
               <span>{isEn ? 'Directions & Contact' : 'Chỉ Đường & Liên Hệ'}</span>

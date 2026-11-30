@@ -39,6 +39,8 @@ import {
   GmailRecipientItem,
 } from '@/types';
 import { extractGoogleSiteVerificationToken } from '@/lib/integrations';
+import { useApp } from '@/context/AppContext';
+import { broadcastCmsSync } from '@/lib/cms-sync';
 import AdminAntiSpamManager from './AdminAntiSpamManager';
 
 export interface AdminInteractionsManagerProps {
@@ -50,6 +52,7 @@ export default function AdminInteractionsManager({
   initialTab,
   initialView,
 }: AdminInteractionsManagerProps = {}) {
+  const { refreshData } = useApp();
   const getStartingTab = (): 'contacts' | 'comments' | 'gmail' | 'antispam' | 'integrations' => {
     const raw = initialTab || initialView;
     if (raw === 'inbox' || raw === 'contacts') return 'contacts';
@@ -116,11 +119,11 @@ export default function AdminInteractionsManager({
     try {
       setLoading(true);
       const [contRes, commRes, settRes, gmailCfgRes, gmailRecRes] = await Promise.all([
-        fetch('/api/contact', { credentials: 'include' }),
-        fetch('/api/comments', { credentials: 'include' }),
-        fetch('/api/settings', { credentials: 'include' }),
-        fetch('/api/gmail/config', { credentials: 'include' }),
-        fetch('/api/gmail/recipients', { credentials: 'include' }),
+        fetch('/api/contact', { cache: 'no-store', credentials: 'include' }),
+        fetch('/api/comments', { cache: 'no-store', credentials: 'include' }),
+        fetch('/api/settings', { cache: 'no-store', credentials: 'include' }),
+        fetch('/api/gmail/config', { cache: 'no-store', credentials: 'include' }),
+        fetch('/api/gmail/recipients', { cache: 'no-store', credentials: 'include' }),
       ]);
 
       const contJson = await contRes.json();
@@ -131,10 +134,18 @@ export default function AdminInteractionsManager({
 
       if (contJson.success) setContacts(contJson.data || []);
       if (commJson.success) setComments(commJson.data || []);
-      if (settJson && typeof settJson === 'object') {
-        setSettings(settJson);
-        if (settJson.reviewDisplayMode) setReviewMode(settJson.reviewDisplayMode);
-        if (settJson.reviewAutoIntervalSec) setReviewInterval(Number(settJson.reviewAutoIntervalSec) || 6);
+      const sData =
+        settJson && typeof settJson === 'object'
+          ? settJson.data && typeof settJson.data === 'object'
+            ? settJson.data
+            : !('success' in settJson)
+            ? settJson
+            : null
+          : null;
+      if (sData) {
+        setSettings(sData);
+        if (sData.reviewDisplayMode) setReviewMode(sData.reviewDisplayMode);
+        if (sData.reviewAutoIntervalSec) setReviewInterval(Number(sData.reviewAutoIntervalSec) || 6);
       }
 
       if (gmailCfgJson.success && gmailCfgJson.data) {
@@ -335,11 +346,18 @@ export default function AdminInteractionsManager({
       const json = await res.json();
       if (res.ok && json.success) {
         showToast('success', 'Đã lưu cấu hình hiển thị đánh giá thành công');
+        const nextMode = json.data?.reviewDisplayMode || reviewMode;
+        const nextInterval = Number(json.data?.reviewAutoIntervalSec ?? reviewInterval) || 6;
+        setReviewMode(nextMode);
+        setReviewInterval(nextInterval);
         setSettings((prev) => ({
           ...prev,
-          reviewDisplayMode: reviewMode,
-          reviewAutoIntervalSec: Number(reviewInterval) || 6,
+          ...(json.data && typeof json.data === 'object' ? json.data : {}),
+          reviewDisplayMode: nextMode,
+          reviewAutoIntervalSec: nextInterval,
         }));
+        await refreshData();
+        broadcastCmsSync('settings');
       } else {
         showToast('error', json.error || 'Lỗi lưu cấu hình đánh giá');
       }
@@ -377,14 +395,24 @@ export default function AdminInteractionsManager({
     e.preventDefault();
     setSavingSettings(true);
     try {
+      const { success: _ignoredSuccess, data: _ignoredData, ...flatSettings } = settings as Record<string, unknown>;
+      void _ignoredSuccess;
+      void _ignoredData;
       const res = await fetch('/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(settings),
+        body: JSON.stringify(flatSettings),
       });
       const json = await res.json();
       if (res.ok && json.success) {
+        setSettings((prev) => ({
+          ...prev,
+          ...(json.data && typeof json.data === 'object' ? json.data : {}),
+          ...flatSettings,
+        }));
+        await refreshData();
+        broadcastCmsSync('settings');
         showToast('success', 'Đã lưu cấu hình kênh liên hệ & mã theo dõi thành công');
       } else {
         showToast('error', json.error || 'Lỗi lưu cấu hình');

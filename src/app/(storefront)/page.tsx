@@ -92,12 +92,12 @@ function BestSellerCard({ item, isEn }: { item: MenuItem; isEn: boolean }) {
         </div>
 
         <div className="pt-3 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between">
-          <span className="text-xs font-sans text-forest-400">
+          <span className="text-xs font-sans text-ink-muted">
             {categoryLabel}
           </span>
           <Link
-            href="/thuc-don"
-            className="text-xs font-sans text-accent-botanical hover:underline font-semibold flex items-center gap-1"
+            href={isEn ? '/en/menu' : '/thuc-don'}
+            className="text-xs font-sans text-accent-botanical dark:text-emerald-300 hover:underline font-semibold flex items-center gap-1"
           >
             <span>{isEn ? 'View Details' : 'Xem chi tiết'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -153,9 +153,9 @@ export default function HomePage() {
   }, [data.stories]);
   const shouldShowHighlights = (s.showHighlightsSection !== false) && publishedStories.length > 0;
 
-  // Highlights / Signatures
+  // Highlights / Signatures (only visible items)
   const highlightedItems = React.useMemo(() => {
-    return data.menu.filter((m) => Boolean(m.highlight)).slice(0, 6);
+    return data.menu.filter((m) => m.isVisible !== false && Boolean(m.highlight)).slice(0, 6);
   }, [data.menu]);
 
   // Gallery Plates for Featured Space Section
@@ -238,7 +238,17 @@ export default function HomePage() {
                 </>
               )}
               <span className="hidden sm:inline">
-                {isEn ? (s.socialProofEn || 'Affordable ($) • Gia Nghia City') : (s.socialProof || 'Giá bình dân ($) • TP. Gia Nghĩa')}
+                {(() => {
+                  const rawProof = isEn
+                    ? (s.socialProofEn || 'Affordable ($) • Dong Gia Nghia, Lam Dong')
+                    : (s.socialProof || 'Giá bình dân ($) • Đông Gia Nghĩa, Lâm Đồng');
+                  if (approvedCount === 0 && (rawProof.includes('100%') || rawProof.includes('8/8'))) {
+                    return isEn
+                      ? 'Affordable ($) • Dong Gia Nghia, Lam Dong'
+                      : 'Giá bình dân ($) • Đông Gia Nghĩa, Lâm Đồng';
+                  }
+                  return rawProof;
+                })()}
               </span>
             </div>
           </div>
@@ -246,15 +256,15 @@ export default function HomePage() {
           {/* 2-Column Botanical Magazine Cover Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Column: Monumental Editorial Typography */}
-            <div className={`${c?.showHero3DBean !== false ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-5`}>
-              <div className="text-xs font-sans tracking-widest uppercase text-accent-botanical font-semibold flex items-center gap-2">
+            <div className={`${c?.showHero3DBean !== false && c?.showHeroCoverImage !== false ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-5`}>
+              <div className="text-xs font-sans tracking-widest uppercase text-accent-botanical dark:text-emerald-300 font-semibold flex items-center gap-2">
                 <span className="w-7 h-px bg-accent-botanical" />
                 <span>{heroEyebrow}</span>
               </div>
 
               <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-bold text-ink-primary tracking-tight leading-[0.94]">
                 {heroTitle} <br />
-                <span className="italic font-normal font-serif text-accent-botanical">
+                <span className="italic font-normal font-serif text-accent-botanical dark:text-emerald-300">
                   {heroSubtitle}
                 </span>
               </h1>
@@ -264,7 +274,7 @@ export default function HomePage() {
                   &ldquo;{heroTagline}&rdquo;
                 </p>
                 <div className="flex items-center gap-2 text-xs font-sans text-ink-muted pt-0.5">
-                  <MapPin className="w-3.5 h-3.5 text-accent-botanical flex-shrink-0" />
+                  <MapPin className="w-3.5 h-3.5 text-accent-botanical dark:text-emerald-300 flex-shrink-0" />
                   <span>{heroAddress}</span>
                 </div>
               </div>
@@ -275,9 +285,9 @@ export default function HomePage() {
 
               {/* Direct Action Navigation CTAs */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href="/thuc-don">
+                <Link href={isEn ? '/en/menu' : '/thuc-don'}>
                   <MagneticButton className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-sm rounded-xl hover:bg-forest-800 transition-all shadow-md flex items-center gap-2 group active:scale-[0.98]">
-                    <span>{isEn ? 'Explore Menu (~67 Items)' : 'Khám phá Thực đơn (~67 món)'}</span>
+                    <span>{isEn ? (c?.heroPrimaryCtaTextEn || 'Explore Menu (~67 Items)') : (c?.heroPrimaryCtaText || 'Khám phá Thực đơn (~67 món)')}</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </MagneticButton>
                 </Link>
@@ -299,7 +309,7 @@ export default function HomePage() {
             </div>
 
             {/* Right Column: Editorial Photo Card */}
-            {c?.showHero3DBean !== false && (
+            {c?.showHero3DBean !== false && c?.showHeroCoverImage !== false && (
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -315,7 +325,7 @@ export default function HomePage() {
                   />
                 </div>
                 <p className="mt-3 text-xs font-sans uppercase tracking-wider text-ink-muted">
-                  {isEn ? 'Fig. 01 — Streamside Sanctuary, Gia Nghia' : 'Hình 01 — Không gian bên suối, Gia Nghĩa'}
+                  {isEn ? (c?.heroCaptionEn || 'Fig. 01 — Streamside Sanctuary, Gia Nghia') : (c?.heroCaption || 'Hình 01 — Không gian bên suối, Gia Nghĩa')}
                 </p>
               </motion.div>
             )}
@@ -427,8 +437,8 @@ export default function HomePage() {
 
         <div className="text-center">
           <Link
-            href="/gioi-thieu"
-            className="inline-flex items-center gap-2 text-xs font-sans uppercase tracking-wider text-accent-botanical font-bold hover:text-forest-800 transition-colors py-2 px-4 rounded-xl hover:bg-forest-100 dark:hover:bg-forest-900"
+            href={isEn ? '/en/about' : '/gioi-thieu'}
+            className="inline-flex items-center gap-2 text-xs font-sans uppercase tracking-wider text-accent-botanical dark:text-emerald-300 font-bold hover:text-forest-800 transition-colors py-2 px-4 rounded-xl hover:bg-forest-100 dark:hover:bg-forest-900"
           >
             <span>{isEn ? 'Explore all 30 spatial plates & brand story' : 'Khám phá 30 góc không gian & câu chuyện đầy đủ'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -444,7 +454,7 @@ export default function HomePage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div className="space-y-2">
-            <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical font-semibold flex items-center gap-2">
+            <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical dark:text-emerald-300 font-semibold flex items-center gap-2">
               <span className="w-6 h-px bg-accent-botanical" />
               <span>{isEn ? (c?.menuEyebrowEn || 'SIGNATURE PICKS • WOOD-ROASTED & HERBAL') : (c?.menuEyebrow || 'SIGNATURE PICKS • RANG MỘC & THẢO MỘC')}</span>
             </div>
@@ -457,8 +467,8 @@ export default function HomePage() {
           </div>
 
           <Link
-            href="/thuc-don"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
+            href={isEn ? '/en/menu' : '/thuc-don'}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
           >
             <span>{isEn ? 'View all 67 items' : 'Xem toàn bộ 67 món'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -483,8 +493,8 @@ export default function HomePage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div className="space-y-2">
-            <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical font-semibold flex items-center gap-2">
-              <Camera className="w-3.5 h-3.5 text-accent-botanical" />
+            <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical dark:text-emerald-300 font-semibold flex items-center gap-2">
+              <Camera className="w-3.5 h-3.5 text-accent-botanical dark:text-emerald-300" />
               <span>{isEn ? '30 SPATIAL PLATES • STREAMSIDE SANCTUARY' : '30 BẢN KHẮC KHÔNG GIAN • BỜ SUỐI & VƯỜN LAN'}</span>
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
@@ -496,8 +506,8 @@ export default function HomePage() {
           </div>
 
           <Link
-            href="/khong-gian"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
+            href={isEn ? '/en/space' : '/khong-gian'}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
           >
             <span>{isEn ? 'View all 30 plates' : 'Xem toàn bộ 30 bản khắc'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -514,7 +524,7 @@ export default function HomePage() {
 
             return (
               <ScrollLayoutCard3D key={plate.id} delay={(idx % 3) * 0.06}>
-                <Link href="/khong-gian" className="group block h-full">
+                <Link href={isEn ? '/en/space' : '/khong-gian'} className="group block h-full">
                   <div className="h-full bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow duration-200 flex flex-col justify-between">
                     <div className="relative aspect-[16/10] overflow-hidden bg-forest-100 dark:bg-forest-800">
                       <img
@@ -571,8 +581,8 @@ export default function HomePage() {
           </div>
 
           <Link
-            href="/khach-hang"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
+            href={isEn ? '/en/reviews' : '/khach-hang'}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
           >
             <span>{isEn ? 'View all reviews & stories' : 'Xem toàn bộ cảm nhận & dấu ấn'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -650,12 +660,12 @@ export default function HomePage() {
 
                   <div className="p-6 pt-0">
                     <div className="pt-4 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between text-xs">
-                      <span className="font-sans text-forest-400">
+                      <span className="font-sans text-ink-muted">
                         {isEn ? 'Cẩm Cù House • Beside Stream' : 'Cẩm Cù House • Bên bờ suối'}
                       </span>
                       <a
                         href="tel:0382851688"
-                        className="text-accent-botanical font-medium hover:underline flex items-center gap-1 font-sans"
+                        className="text-accent-botanical dark:text-emerald-300 font-medium hover:underline flex items-center gap-1 font-sans"
                       >
                         <Phone className="w-3 h-3" />
                         <span>0382 851 688</span>
@@ -668,13 +678,13 @@ export default function HomePage() {
           })}
         </div>
 
-        {/* Action Link to /su-kien */}
+        {/* Action Link to /su-kien or /en/news */}
         <div className="mt-10 text-center">
           <Link
-            href="/su-kien"
+            href={isEn ? '/en/news' : '/su-kien'}
             className="inline-flex items-center gap-2 px-6 py-3.5 bg-white dark:bg-forest-900 border border-forest-300 dark:border-forest-700 text-ink-primary hover:border-accent-botanical hover:text-accent-botanical rounded-xl text-xs font-sans font-semibold transition-all shadow-subtle active:scale-95"
           >
-            <Sparkles className="w-4 h-4 text-accent-botanical" />
+            <Sparkles className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
             <span>{isEn ? 'View all events & happenings by the stream' : 'Xem tất cả sự kiện & hoạt động bên suối'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -700,7 +710,7 @@ export default function HomePage() {
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
             <a href="tel:0382851688">
-              <MagneticButton className="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-sans font-medium text-sm rounded-xl shadow-lg flex items-center gap-2">
+              <MagneticButton className="px-6 py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-sans font-medium text-sm rounded-xl shadow-lg flex items-center gap-2">
                 <Phone className="w-4 h-4" />
                 <span>{isEn ? 'Hotline: 038 285 1688' : 'Hotline: 038 285 1688'}</span>
               </MagneticButton>

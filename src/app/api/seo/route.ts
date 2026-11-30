@@ -20,7 +20,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const auth = await requireAuth(req, ['SUPER_ADMIN', 'SEO_MANAGER']);
+  const auth = await requireAuth(req, ['SUPER_ADMIN', 'MARKETING_CONTENT', 'SEO_MANAGER', 'EDITOR']);
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {
