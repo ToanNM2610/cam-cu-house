@@ -30,15 +30,21 @@ export default function AdminDualModeSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch('/api/admin/commerce/settings', { cache: 'no-store', credentials: 'include' });
-      const json = await res.json();
-      if (res.ok && json.success) {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
         setForm((prev: any) => ({ ...prev, ...json.data }));
+      } else {
+        setError(json?.error || json?.message || 'Không thể tải cấu hình Chế độ Kép.');
       }
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi kết nối khi tải cấu hình Chế độ Kép.');
     } finally {
       setLoading(false);
     }
@@ -52,6 +58,7 @@ export default function AdminDualModeSettings() {
     e.preventDefault();
     setSaving(true);
     setSaved(false);
+    setError(null);
     try {
       const res = await fetch('/api/admin/commerce/settings', {
         method: 'PATCH',
@@ -63,11 +70,17 @@ export default function AdminDualModeSettings() {
           defaultFreeShipThreshold: Number(form.defaultFreeShipThreshold) || 0,
         }),
       });
-      if (res.ok) {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success !== false) {
         setSaved(true);
+        await load();
         await refreshData();
         setTimeout(() => setSaved(false), 3000);
+      } else {
+        setError(json?.error || json?.message || 'Không thể lưu cấu hình Chế độ Kép.');
       }
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi kết nối khi lưu cấu hình Chế độ Kép.');
     } finally {
       setSaving(false);
     }
@@ -110,6 +123,18 @@ export default function AdminDualModeSettings() {
           <span>{saved ? 'Đã lưu & Đồng bộ' : 'Lưu Thay Đổi'}</span>
         </button>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-medium">
+          {error}
+        </div>
+      )}
+
+      {saved && !error && (
+        <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-medium">
+          Đã lưu cấu hình Chế độ Kép và đồng bộ thành công.
+        </div>
+      )}
 
       {/* Master Dual-Mode Switches */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">

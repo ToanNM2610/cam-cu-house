@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, X, Phone, Sun, Moon, Search } from 'lucide-react';
+import { Menu, X, Phone, Sun, Moon, Search, ShoppingBag, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useApp } from '@/context/AppContext';
 import { SPRING_PILL_TRANSITION } from '@/components/motion/EditorialMotion';
@@ -13,7 +13,9 @@ import OpenStatusBadge from '@/components/common/OpenStatusBadge';
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { language, setLanguage, theme, toggleTheme, content } = useApp();
+  const { language, setLanguage, theme, toggleTheme, content, data } = useApp();
+  const commerceEnabled = Boolean(data.commerceSettings?.commerceEnabled ?? data.settings?.commerceEnabled ?? false);
+  const enableCustomerPortal = Boolean(data.commerceSettings?.enableCustomerPortal ?? data.settings?.enableCustomerPortal ?? false);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -292,6 +294,30 @@ export default function Navbar() {
               </motion.div>
             </button>
 
+            {/* Customer Portal & Cart/Checkout (Dual-Mode) */}
+            {enableCustomerPortal && (
+              <Link
+                href="/tai-khoan"
+                className="hidden md:flex h-9 w-9 items-center justify-center rounded-full bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-primary hover:text-accent-botanical transition-colors shrink-0"
+                title={language === 'en' ? 'Customer Account' : 'Tài khoản khách hàng'}
+                aria-label={language === 'en' ? 'Customer Account' : 'Tài khoản khách hàng'}
+              >
+                <User className="w-4 h-4" />
+              </Link>
+            )}
+
+            {commerceEnabled && (
+              <Link
+                href="/thanh-toan"
+                className="hidden md:flex h-9 px-3 items-center justify-center gap-1.5 rounded-full bg-accent-botanical text-white hover:opacity-90 transition-opacity shrink-0 whitespace-nowrap text-xs font-mono font-bold shadow-xs"
+                title={language === 'en' ? 'Order & Checkout' : 'Đặt món & Thanh toán'}
+                aria-label={language === 'en' ? 'Order & Checkout' : 'Đặt món & Thanh toán'}
+              >
+                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                <span>{language === 'en' ? 'Order' : 'Đặt món'}</span>
+              </Link>
+            )}
+
             {/* Compact Direct Hotline Button (Visible md+) */}
             <a
               href="tel:0382851688"
@@ -351,6 +377,31 @@ export default function Navbar() {
                 </button>
               </div>
             </div>
+
+            {(enableCustomerPortal || commerceEnabled) && (
+              <div className="flex flex-wrap gap-2 pb-2 border-b border-forest-100 dark:border-forest-800">
+                {enableCustomerPortal && (
+                  <Link
+                    href="/tai-khoan"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 h-10 px-3 rounded-xl bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-primary text-sm font-semibold inline-flex items-center justify-center gap-2"
+                  >
+                    <User className="w-4 h-4 text-accent-botanical" />
+                    <span>{language === 'en' ? 'Account' : 'Tài khoản'}</span>
+                  </Link>
+                )}
+                {commerceEnabled && (
+                  <Link
+                    href="/thanh-toan"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 h-10 px-3 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>{language === 'en' ? 'Order & Checkout' : 'Đặt món'}</span>
+                  </Link>
+                )}
+              </div>
+            )}
 
             {/* Mobile Nav Links */}
             <div className="flex flex-col space-y-3 pt-1">

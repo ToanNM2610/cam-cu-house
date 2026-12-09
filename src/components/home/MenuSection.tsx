@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Search, Sparkles, Coffee, Leaf, Citrus, Sun, Flame, Utensils, Phone, Clock, Info } from 'lucide-react';
+import Link from 'next/link';
+import { Search, Sparkles, Coffee, Leaf, Citrus, Sun, Flame, Utensils, Phone, Clock, Info, ShoppingBag } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '@/context/AppContext';
 import { CategoryId, MenuItem } from '@/types';
@@ -14,12 +15,14 @@ function MenuItemCard({
   usdRate = 25000,
   showPrices = true,
   currencyMode = 'vnd',
+  commerceEnabled = false,
 }: {
   item: MenuItem;
   isEn: boolean;
   usdRate?: number;
   showPrices?: boolean;
   currencyMode?: 'vnd' | 'usd';
+  commerceEnabled?: boolean;
 }) {
   const isAvailable = item.inStock !== false && (item as any).isAvailable !== false;
   const name = isEn && item.nameEn ? item.nameEn : (item.vietnameseTitle || (item as any).nameVi || item.name);
@@ -149,6 +152,18 @@ function MenuItemCard({
             </div>
           )}
         </div>
+
+        {commerceEnabled && isAvailable && (
+          <div className="mt-4 pt-3 border-t terroir-rule flex justify-end">
+            <Link
+              href="/thanh-toan"
+              className="px-3.5 py-2 rounded-lg bg-accent-botanical text-white text-xs font-mono font-bold inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>{isEn ? '+ Add to Order' : '+ Thêm vào giỏ'}</span>
+            </Link>
+          </div>
+        )}
       </div>
     </InteractiveTiltCard>
   );
@@ -158,6 +173,7 @@ export default function MenuSection() {
   const { data, content, language } = useApp();
   const c = content || data.content;
   const isEn = language === 'en';
+  const commerceEnabled = Boolean(data.commerceSettings?.commerceEnabled ?? data.settings?.commerceEnabled ?? false);
 
   const menuEyebrow = isEn && c?.menuEyebrowEn ? c.menuEyebrowEn : (c?.menuEyebrow || 'EDITORIAL TEXT-ONLY MENU • 100% CẨM CÙ HOUSE');
   const menuTitle = isEn && c?.menuTitleEn ? c.menuTitleEn : (c?.menuTitle || (isEn ? 'Botanical Eco-Menu' : 'Thực Đơn Sinh Thái'));
@@ -394,6 +410,7 @@ export default function MenuSection() {
                 usdRate={data.settings.usdExchangeRate}
                 showPrices={showPrices}
                 currencyMode={currencyMode}
+                commerceEnabled={commerceEnabled}
               />
             </motion.div>
           ))}
