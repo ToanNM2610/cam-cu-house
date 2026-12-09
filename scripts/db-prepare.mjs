@@ -1,9 +1,10 @@
 import { execSync } from 'child_process';
 import { PrismaClient } from '@prisma/client';
+import { resolveDatabaseUrl, isPostgresUrl } from '../src/lib/db-env.mjs';
 
 async function main() {
-  const dbUrl = process.env.DATABASE_URL || '';
-  const isPostgres = dbUrl.startsWith('postgres://') || dbUrl.startsWith('postgresql://');
+  const dbUrl = resolveDatabaseUrl();
+  const isPostgres = isPostgresUrl(dbUrl);
 
   if (!isPostgres) {
     console.log('ℹ️ [db-prepare] DATABASE_URL is not set to PostgreSQL. Skipping remote schema push.');

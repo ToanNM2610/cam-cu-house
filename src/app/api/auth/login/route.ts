@@ -10,6 +10,7 @@ import {
 import { ensureDatabaseSeeded } from '@/lib/ensure-seed';
 import { verifyTotpCode } from '@/lib/totp';
 import { recordAuditLog } from '@/lib/audit';
+import { isPostgresUrl, resolveDatabaseUrl } from '@/lib/db-env.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,21 +78,28 @@ export async function POST(req: NextRequest) {
         throw findErr;
       });
 
-    if (!user && cleanUsername === 'admin') {
-      const envInitialPass = (process.env.INITIAL_ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || '').trim();
-      if (envInitialPass) {
+    const configuredAdminUsername = (process.env.ADMIN_USERNAME || 'CamCuHouse').trim() || 'CamCuHouse';
+    const isProvisionCandidate =
+      cleanUsername === configuredAdminUsername || cleanUsername === 'admin';
+
+    if (!user && isProvisionCandidate) {
+      const envInitialPass = (process.env.ADMIN_INITIAL_PASSWORD || process.env.INITIAL_ADMIN_PASSWORD || '').trim();
+      if (envInitialPass && String(password) === envInitialPass) {
         try {
-          const passwordHash = hashPassword(envInitialPass);
-          user = await prisma.adminUser.create({
-            data: {
-              username: 'admin',
-              passwordHash,
-              fullName: 'Chủ quán Cẩm Cù House',
-              role: 'SUPER_ADMIN',
-              isActive: true,
-            },
-            select: adminUserSelect,
-          });
+          const existingAdminCount = await prisma.adminUser.count();
+          if (existingAdminCount === 0) {
+            const passwordHash = hashPassword(envInitialPass);
+            user = await prisma.adminUser.create({
+              data: {
+                username: cleanUsername,
+                passwordHash,
+                fullName: 'Chủ quán Cẩm Cù House',
+                role: 'SUPER_ADMIN',
+                isActive: true,
+              },
+              select: adminUserSelect,
+            });
+          }
         } catch (createErr) {
           console.warn('Auto-create initial admin failed:', createErr);
         }
@@ -210,8 +218,8 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     const code = error?.code || error?.name || 'UNKNOWN';
     console.error(`Error in login handler [${code}]:`, error?.message || error);
-    const dbUrl = process.env.DATABASE_URL || '';
-    if (!dbUrl || dbUrl.includes('dummy:dummy@localhost') || error?.code === 'P1001' || error?.code === 'P1000') {
+    const dbUrl = resolveDatabaseUrl();
+    if (!dbUrl || !isPostgresUrl(dbUrl) || dbUrl.includes('dummy:dummy@localhost') || error?.code === 'P1001' || error?.code === 'P1000') {
       return apiError(
         'Hệ thống chưa kết nối CSDL PostgreSQL (thiếu hoặc sai biến môi trường DATABASE_URL trên Vercel). Vui lòng thêm DATABASE_URL trong Vercel Project Settings.',
         500

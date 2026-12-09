@@ -12,7 +12,9 @@ import {
   defaultSettingsEn,
   defaultContentEn,
 } from '../src/lib/translations';
+import { resolveDatabaseUrl } from '../src/lib/db-env.mjs';
 
+resolveDatabaseUrl();
 const prisma = new PrismaClient();
 
 function hashPassword(password: string): string {

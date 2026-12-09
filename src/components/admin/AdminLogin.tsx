@@ -109,7 +109,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
                   setUsername(e.target.value);
                   setError('');
                 }}
-                placeholder="Nhập tên đăng nhập (vd: admin)"
+                placeholder="Nhập tên đăng nhập (vd: CamCuHouse)"
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-600 focus:bg-white transition-all"
                 autoFocus
                 required
