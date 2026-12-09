@@ -174,12 +174,12 @@ export default function Navbar() {
             : 'bg-paper/95 backdrop-blur-sm'
         }`}
       >
-        <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 h-[72px] flex items-center justify-between gap-6">
+        <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 h-[72px] flex items-center justify-between gap-2 xl:gap-4">
           {/* Zone 1: Brand Logo (Left, shrink-0 whitespace-nowrap) */}
           <Link
             href={language === 'en' ? '/en' : '/'}
             prefetch={true}
-            className="flex items-center gap-2 group shrink-0 whitespace-nowrap mr-4"
+            className="flex items-center gap-2 group shrink-0 whitespace-nowrap"
           >
             <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-ink-primary whitespace-nowrap">
               CẨM CÙ <span className="font-normal italic text-accent-botanical">HOUSE</span>
@@ -187,7 +187,7 @@ export default function Navbar() {
           </Link>
 
           {/* Zone 2: Navigation Links (Center, hidden xl:flex, whitespace-nowrap) */}
-          <nav className="hidden xl:flex items-center gap-3.5 xl:gap-4 2xl:gap-5 text-xs xl:text-sm font-sans font-medium tracking-wide shrink-0 whitespace-nowrap">
+          <nav className="hidden xl:flex items-center gap-2.5 xl:gap-3.5 2xl:gap-5 text-sm font-sans font-medium tracking-wide shrink-0 whitespace-nowrap">
             {navLinks.map((link) => {
               const active = isActiveLink(link.href);
               return (
@@ -215,11 +215,11 @@ export default function Navbar() {
           </nav>
 
           {/* Zone 3: Utility Controls (Right, shrink-0 whitespace-nowrap) */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
             {/* Compact Global Search Button (Hidden on tiny mobile, visible sm+) */}
             <button
               onClick={() => setSearchOpen(true)}
-              className="hidden sm:flex h-9 px-3 rounded-full bg-moss-soft/90 border terroir-rule text-ink-primary hover:text-accent-botanical transition-all shadow-xs text-sm font-sans items-center gap-1.5 shrink-0 whitespace-nowrap"
+              className="hidden sm:flex h-9 w-9 2xl:w-auto 2xl:px-3 justify-center rounded-full bg-moss-soft/90 border terroir-rule text-ink-primary hover:text-accent-botanical transition-all shadow-xs text-sm font-sans items-center gap-1.5 shrink-0 whitespace-nowrap"
               title={language === 'en' ? 'Search (Ctrl + K)' : 'Tìm kiếm (Ctrl + K)'}
               aria-label={language === 'en' ? 'Search' : 'Tìm kiếm'}
             >
@@ -228,7 +228,7 @@ export default function Navbar() {
             </button>
 
             <div className="hidden 2xl:inline-flex shrink-0">
-              <OpenStatusBadge />
+              <OpenStatusBadge compact />
             </div>
 
             {/* Bilingual Switcher Pill (VI / EN) (Hidden on tiny mobile, visible sm+) */}
@@ -326,7 +326,7 @@ export default function Navbar() {
             {/* Compact Direct Hotline Button (Visible md+) */}
             <a
               href="tel:0382851688"
-              className="hidden md:flex h-9 px-3 items-center justify-center gap-1.5 rounded-full bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-accent-botanical hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors shrink-0 whitespace-nowrap text-sm font-sans font-semibold shadow-xs"
+              className="hidden md:flex h-9 px-2.5 items-center justify-center gap-1.5 rounded-full bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-accent-botanical hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors shrink-0 whitespace-nowrap text-sm font-sans font-semibold shadow-xs"
               title="Hotline: 0382 851 688"
               aria-label="Hotline: 0382 851 688"
             >

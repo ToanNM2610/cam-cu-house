@@ -45,7 +45,7 @@ function computeGmt7Status(): StatusState {
   }
 }
 
-export default function OpenStatusBadge() {
+export default function OpenStatusBadge({ compact = false }: { compact?: boolean } = {}) {
   const { language } = useApp();
   const [status, setStatus] = useState<StatusState>(computeGmt7Status);
 
@@ -64,15 +64,26 @@ export default function OpenStatusBadge() {
       ? 'See you tomorrow morning at 07:00 by the stream • Vietnam Time (GMT+7)'
       : 'Hẹn gặp lại bạn lúc 07:00 sáng mai bên bờ suối';
 
+  const compactMessage = status.isOpen
+    ? language === 'en'
+      ? `Open · until ${status.closingTime}`
+      : `Đang mở · đến ${status.closingTime}`
+    : language === 'en'
+      ? 'Opens 07:00'
+      : 'Mở lúc 07:00';
+
   return (
     <div
-      className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-sans tracking-wide border shadow-subtle transition-colors ${
+      title={message}
+      className={`inline-flex items-center gap-1.5 rounded-full font-sans tracking-wide border shadow-subtle transition-colors whitespace-nowrap ${
+        compact ? 'px-2.5 py-1 text-xs font-mono' : 'gap-2 px-3.5 py-1.5 text-sm'
+      } ${
         status.isOpen
           ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
           : 'bg-amber-50 dark:bg-amber-950 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
       }`}
     >
-      <span className="relative flex h-2 w-2">
+      <span className="relative flex h-2 w-2 shrink-0">
         <span
           className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
             status.isOpen ? 'bg-emerald-500' : 'bg-amber-500'
@@ -84,8 +95,8 @@ export default function OpenStatusBadge() {
           }`}
         />
       </span>
-      <Clock className="w-3.5 h-3.5 opacity-70" />
-      <span className="font-medium">{message}</span>
+      <Clock className="w-3.5 h-3.5 opacity-70 shrink-0" />
+      <span className="font-medium">{compact ? compactMessage : message}</span>
     </div>
   );
 }
