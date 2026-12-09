@@ -217,12 +217,12 @@ export default function Navbar() {
             {/* Compact Global Search Button (Hidden on tiny mobile, visible sm+) */}
             <button
               onClick={() => setSearchOpen(true)}
-              className="hidden sm:flex h-9 px-3 rounded-full bg-moss-soft/90 border terroir-rule text-ink-primary hover:text-accent-botanical transition-all shadow-xs text-xs font-sans items-center gap-1.5 shrink-0 whitespace-nowrap"
+              className="hidden sm:flex h-9 px-3 rounded-full bg-moss-soft/90 border terroir-rule text-ink-primary hover:text-accent-botanical transition-all shadow-xs text-sm font-sans items-center gap-1.5 shrink-0 whitespace-nowrap"
               title={language === 'en' ? 'Search (Ctrl + K)' : 'Tìm kiếm (Ctrl + K)'}
               aria-label={language === 'en' ? 'Search' : 'Tìm kiếm'}
             >
               <Search className="w-3.5 h-3.5 text-accent-botanical shrink-0" />
-              <span className="hidden 2xl:inline text-[11px] text-ink-muted font-mono whitespace-nowrap">Ctrl K</span>
+              <span className="hidden 2xl:inline text-xs uppercase text-ink-muted font-mono whitespace-nowrap">Ctrl K</span>
             </button>
 
             <div className="hidden 2xl:inline-flex shrink-0">
@@ -230,7 +230,7 @@ export default function Navbar() {
             </div>
 
             {/* Bilingual Switcher Pill (VI / EN) (Hidden on tiny mobile, visible sm+) */}
-            <div className="relative hidden sm:flex h-9 items-center rounded-full bg-forest-100 dark:bg-forest-900 p-0.5 border border-forest-200 dark:border-forest-700 text-xs font-sans shadow-xs shrink-0 whitespace-nowrap">
+            <div className="relative hidden sm:flex h-9 items-center rounded-full bg-forest-100 dark:bg-forest-900 p-0.5 border border-forest-200 dark:border-forest-700 text-xs uppercase font-sans shadow-xs shrink-0 whitespace-nowrap">
               <button
                 onClick={() => switchLanguage('vi')}
                 className={`relative z-10 px-2.5 py-1 rounded-full transition-colors whitespace-nowrap ${
@@ -238,8 +238,8 @@ export default function Navbar() {
                     ? 'text-white font-bold'
                     : 'text-ink-muted hover:text-ink-primary'
                 }`}
-                title="Tiếng Việt"
-                aria-label="Tiếng Việt"
+                title="VI — Tiếng Việt"
+                aria-label="VI — Tiếng Việt"
               >
                 {language === 'vi' && (
                   <motion.span
@@ -257,8 +257,8 @@ export default function Navbar() {
                     ? 'text-white font-bold'
                     : 'text-ink-muted hover:text-ink-primary'
                 }`}
-                title="English"
-                aria-label="English"
+                title="EN — English"
+                aria-label="EN — English"
               >
                 {language === 'en' && (
                   <motion.span
@@ -295,7 +295,7 @@ export default function Navbar() {
             {/* Compact Direct Hotline Button (Visible md+) */}
             <a
               href="tel:0382851688"
-              className="hidden md:flex h-9 px-3 items-center justify-center gap-1.5 rounded-full bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-accent-botanical hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors shrink-0 whitespace-nowrap text-xs font-sans font-semibold shadow-xs"
+              className="hidden md:flex h-9 px-3 items-center justify-center gap-1.5 rounded-full bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-accent-botanical hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors shrink-0 whitespace-nowrap text-sm font-sans font-semibold shadow-xs"
               title="Hotline: 0382 851 688"
               aria-label="Hotline: 0382 851 688"
             >
@@ -324,16 +324,17 @@ export default function Navbar() {
                   setMobileMenuOpen(false);
                   setSearchOpen(true);
                 }}
-                className="flex-1 h-9 px-3.5 rounded-xl bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-muted text-xs font-mono flex items-center gap-2"
+                className="flex-1 h-10 px-3.5 rounded-xl bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-muted text-sm font-sans flex items-center gap-2"
               >
                 <Search className="w-3.5 h-3.5 text-accent-botanical" />
                 <span>{language === 'en' ? 'Search menu, events...' : 'Tìm kiếm món, tin tức...'}</span>
               </button>
 
-              <div className="flex items-center rounded-xl bg-forest-100 dark:bg-forest-900 p-0.5 border border-forest-200 dark:border-forest-700 text-xs font-mono">
+              <div className="flex items-center rounded-xl bg-forest-100 dark:bg-forest-900 p-0.5 border border-forest-200 dark:border-forest-700 text-xs uppercase font-mono">
                 <button
                   onClick={() => switchLanguage('vi')}
-                  className={`px-3 py-1 rounded-lg transition-colors font-bold ${
+                  aria-label="VI — Tiếng Việt"
+                  className={`px-3 py-1.5 rounded-lg transition-colors font-bold ${
                     language === 'vi' ? 'bg-accent-botanical text-white' : 'text-ink-muted'
                   }`}
                 >
@@ -341,7 +342,8 @@ export default function Navbar() {
                 </button>
                 <button
                   onClick={() => switchLanguage('en')}
-                  className={`px-3 py-1 rounded-lg transition-colors font-bold ${
+                  aria-label="EN — English"
+                  className={`px-3 py-1.5 rounded-lg transition-colors font-bold ${
                     language === 'en' ? 'bg-accent-botanical text-white' : 'text-ink-muted'
                   }`}
                 >
@@ -375,7 +377,7 @@ export default function Navbar() {
             <div className="pt-2 flex flex-col gap-2">
               <a
                 href="tel:0382851688"
-                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-forest-100 dark:bg-forest-800 text-accent-botanical text-xs font-mono font-bold whitespace-nowrap"
+                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-forest-100 dark:bg-forest-800 text-accent-botanical text-sm font-mono font-bold whitespace-nowrap"
               >
                 <Phone className="w-4 h-4" />
                 <span>
@@ -384,7 +386,7 @@ export default function Navbar() {
               </a>
               <a
                 href="tel:0774659000"
-                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-forest-50 dark:bg-forest-900 text-accent-botanical text-xs font-mono font-bold border border-forest-200 dark:border-forest-700 whitespace-nowrap"
+                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-forest-50 dark:bg-forest-900 text-accent-botanical text-sm font-mono font-bold border border-forest-200 dark:border-forest-700 whitespace-nowrap"
               >
                 <Phone className="w-4 h-4" />
                 <span>

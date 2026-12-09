@@ -72,7 +72,13 @@ export function LanguageProvider({
       }
     } catch (_) {}
 
-    // Hydrate Content Blocks / Overrides from syncStore or API
+    // Hydrate Content Blocks / Overrides from syncStore or API (skip on /admin)
+    const isAdminRoute =
+      typeof window !== 'undefined' &&
+      (window.location.pathname.startsWith('/admin') ||
+        window.location.hostname.startsWith('admin.') ||
+        window.location.host.startsWith('admin.'));
+
     try {
       const savedOverrides = getSharedData<any>(KEYS.CONTENT_OVERRIDES, null);
       const savedBlocks = getSharedData<any>(KEYS.CONTENT_BLOCKS, null);
@@ -80,7 +86,7 @@ export function LanguageProvider({
         setContentOverrides(savedOverrides);
       } else if (savedBlocks && (savedBlocks.vi || savedBlocks.en)) {
         setContentOverrides(savedBlocks);
-      } else {
+      } else if (!isAdminRoute) {
         fetch("/api/content")
           .then((r) => (r.ok ? r.json() : null))
           .then((d) => {

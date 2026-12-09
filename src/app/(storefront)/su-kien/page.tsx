@@ -54,7 +54,12 @@ export default function SuKienPage() {
 
   const filteredFaqs = (activeFaqCategory === 'all'
     ? faqs
-    : faqs.filter((f) => f.category === activeFaqCategory || (activeFaqCategory === 'Giờ mở cửa' && f.category === 'Giờ mở cửa & Acoustic'))
+    : faqs.filter(
+        (f) =>
+          f.category === activeFaqCategory ||
+          (activeFaqCategory === 'Giờ mở cửa' && f.category === 'Giờ mở cửa & Acoustic') ||
+          (activeFaqCategory === 'Họp nhóm & Mang về' && f.category === 'Họp nhóm & Đặt tiệc')
+      )
   ).filter((f) => !f.question?.includes('Đêm nhạc Acoustic') && !f.questionEn?.includes('Acoustic Live sessions'));
 
   const toggleFaq = (id: string) => {
@@ -127,7 +132,7 @@ export default function SuKienPage() {
             </h2>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-sans text-ink-muted bg-white dark:bg-forest-900 p-2 rounded-xl border border-forest-200 dark:border-forest-700 shadow-subtle">
+          <div className="flex items-center gap-2 text-sm font-sans text-ink-muted bg-white dark:bg-forest-900 px-3 py-2 rounded-xl border border-forest-200 dark:border-forest-700 shadow-subtle">
             <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span>{isEn ? 'Real-time sync from CMS' : 'Đồng bộ thời gian thực từ CMS'}</span>
           </div>
@@ -154,7 +159,7 @@ export default function SuKienPage() {
                           alt={title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                        <span className="absolute top-3 right-3 bg-black/85 text-white text-xs font-sans px-3 py-1 rounded-full border border-white/20">
+                        <span className="absolute top-3 right-3 bg-black/85 text-white text-xs uppercase font-sans px-3 py-1 rounded-full border border-white/20">
                           {badge}
                         </span>
                       </div>
@@ -168,7 +173,7 @@ export default function SuKienPage() {
                     )}
 
                     <div className="p-6 sm:p-7 space-y-4">
-                      <div className="flex items-center gap-2 text-xs font-sans text-ink-muted">
+                      <div className="flex items-center gap-2 text-sm font-sans text-ink-muted">
                         <Clock className="w-3.5 h-3.5 text-accent-botanical flex-shrink-0" />
                         <span className="font-semibold text-accent-earth">{schedule}</span>
                       </div>
@@ -178,12 +183,12 @@ export default function SuKienPage() {
                       </h3>
 
                       {subtitle && (
-                        <p className="text-xs font-sans text-accent-botanical font-semibold">
+                        <p className="text-sm font-sans text-accent-botanical font-semibold">
                           {subtitle}
                         </p>
                       )}
 
-                      <p className="text-xs sm:text-sm text-ink-muted leading-relaxed whitespace-pre-line font-sans">
+                      <p className="text-sm text-ink-muted leading-relaxed whitespace-pre-line font-sans">
                         {description}
                       </p>
                     </div>
@@ -193,14 +198,14 @@ export default function SuKienPage() {
                     <div className="pt-5 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between gap-2.5">
                       <Link
                         href={isEn ? `/en/news/${(event as any).slug || event.id}` : `/tin-tuc/${(event as any).slug || event.id}`}
-                        className="px-3.5 py-2.5 rounded-xl bg-accent-botanical text-white text-xs font-semibold hover:opacity-95 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap font-sans"
+                        className="px-3.5 py-2.5 rounded-xl bg-accent-botanical text-white text-sm font-semibold hover:opacity-95 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap font-sans"
                       >
                         <span>{isEn ? 'Read Article' : 'Xem bài viết'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                       <a
                         href="tel:0382851688"
-                        className="flex-1 py-2.5 px-3 bg-forest-50 dark:bg-forest-800/80 hover:bg-accent-botanical hover:text-white text-accent-botanical rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shadow-xs font-sans whitespace-nowrap"
+                        className="flex-1 py-2.5 px-3 bg-forest-50 dark:bg-forest-800/80 hover:bg-accent-botanical hover:text-white text-accent-botanical rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5 shadow-xs font-sans whitespace-nowrap"
                       >
                         <Phone className="w-3.5 h-3.5" />
                         <span>{isEn ? '0382 851 688' : '0382 851 688'}</span>
@@ -233,14 +238,14 @@ export default function SuKienPage() {
   const renderFaqAccordion = () => (
     <section key="faqAccordion" className="py-16 sm:py-24 px-4 sm:px-8 max-w-5xl mx-auto border-b border-forest-200/60 dark:border-forest-700/50">
       <div className="space-y-4 mb-10 text-center max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-100 dark:bg-forest-800 text-accent-botanical text-xs font-sans font-bold">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-100 dark:bg-forest-800 text-accent-botanical text-xs uppercase font-sans font-bold">
           <HelpCircle className="w-3.5 h-3.5" />
           <span>{isEn ? 'FREQUENTLY ASKED QUESTIONS' : 'HỎI ĐÁP THỰC KHÁCH'}</span>
         </div>
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
           {isEn ? 'Everything You Need to Know' : 'Những Thắc Mắc Thường Gặp'}
         </h2>
-        <p className="text-xs sm:text-sm text-ink-muted leading-relaxed font-sans">
+        <p className="text-sm text-ink-muted leading-relaxed font-sans">
           {isEn
             ? 'Quick answers on road access, spacious parking, botanical drinks, peaceful streamside dining, and group gatherings.'
             : 'Giải đáp nhanh về đường dốc vào quán, bãi đậu xe ô tô, hạt cà phê rang mộc, không gian bên suối và đặt tiệc BBQ.'}
@@ -252,7 +257,7 @@ export default function SuKienPage() {
             <button
               key={cat.id}
               onClick={() => setActiveFaqCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-sans font-medium transition-colors ${
+              className={`px-3.5 py-2 rounded-xl text-sm font-sans font-medium transition-colors ${
                 activeFaqCategory === cat.id
                   ? 'bg-accent-botanical text-white font-bold'
                   : 'bg-white dark:bg-forest-900 text-ink-muted hover:text-ink-primary border border-forest-200 dark:border-forest-700'
@@ -297,7 +302,7 @@ export default function SuKienPage() {
                     transition={{ duration: 0.24 }}
                     className="overflow-hidden"
                   >
-                    <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-ink-muted leading-relaxed border-t border-forest-100/60 dark:border-forest-800/60 font-sans">
+                    <div className="px-5 sm:px-6 pb-6 pt-1 text-sm text-ink-muted leading-relaxed border-t border-forest-100/60 dark:border-forest-800/60 font-sans">
                       {answer}
                     </div>
                   </motion.div>
@@ -334,10 +339,10 @@ export default function SuKienPage() {
               <Sparkles className="w-4 h-4" />
               <span>{isEn ? 'COMPLETE SANCTUARY EXPERIENCE' : 'TRẢI NGHIỆM TRỌN VẸN CÙNG CẨM CÙ HOUSE'}</span>
             </span>
-            <h3 className="font-serif text-3xl font-bold text-ink-primary">
+            <h2 className="font-serif text-3xl font-bold text-ink-primary">
               {isEn ? 'Enjoy Crafted Drinks & Visit the Sanctuary' : 'Thưởng Thức Đồ Uống & Ghé Thăm Quán'}
-            </h3>
-            <p className="text-xs sm:text-sm text-ink-muted leading-relaxed font-sans">
+            </h2>
+            <p className="text-sm text-ink-muted leading-relaxed font-sans">
               {isEn
                 ? 'Join us for a relaxing afternoon beside the waterfall rocks, savor wood-roasted coffee, and immerse yourself in mountain greenery.'
                 : 'Dành một buổi chiều thảnh thơi bên ghềnh đá suối mát, thưởng thức tách cà phê muối rang mộc và lắng nghe tiếng suối reo giữa lòng Gia Nghĩa.'}
@@ -347,7 +352,7 @@ export default function SuKienPage() {
           <div className="flex flex-col sm:flex-row gap-3">
             <Link
               href={isEn ? '/en/menu' : '/thuc-don'}
-              className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-xs font-sans rounded-xl hover:bg-forest-800 transition-all shadow-md flex items-center justify-center gap-2 group active:scale-95"
+              className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-sm font-sans rounded-xl hover:bg-forest-800 transition-all shadow-md flex items-center justify-center gap-2 group active:scale-95"
             >
               <span>{isEn ? 'Explore Menu (~67 Items)' : 'Xem Thực Đơn (~67 Món)'}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -355,7 +360,7 @@ export default function SuKienPage() {
 
             <Link
               href={isEn ? '/en/contact' : '/lien-he'}
-              className="px-6 py-3.5 bg-forest-100 dark:bg-forest-800/80 text-accent-botanical dark:text-emerald-300 font-medium text-xs font-sans rounded-xl hover:bg-forest-200 dark:hover:bg-forest-700 transition-all shadow-subtle flex items-center justify-center gap-2 active:scale-95 border border-forest-200 dark:border-forest-700"
+              className="px-6 py-3.5 bg-forest-100 dark:bg-forest-800/80 text-accent-botanical dark:text-emerald-300 font-medium text-sm font-sans rounded-xl hover:bg-forest-200 dark:hover:bg-forest-700 transition-all shadow-subtle flex items-center justify-center gap-2 active:scale-95 border border-forest-200 dark:border-forest-700"
             >
               <Compass className="w-4 h-4" />
               <span>{isEn ? 'Directions & Contact' : 'Chỉ Đường & Liên Hệ'}</span>

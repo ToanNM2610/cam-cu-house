@@ -66,7 +66,7 @@ export default function OpenStatusBadge() {
 
   return (
     <div
-      className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono tracking-wide border shadow-subtle transition-colors ${
+      className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-sans tracking-wide border shadow-subtle transition-colors ${
         status.isOpen
           ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
           : 'bg-amber-50 dark:bg-amber-950 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'

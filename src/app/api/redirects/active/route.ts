@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isDatabaseReachable } from '@/lib/db-health';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    if (!(await isDatabaseReachable())) {
+      return NextResponse.json(
+        { success: true, rules: [] },
+        { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+      );
+    }
+
     const rules = await prisma.redirectRule.findMany({
       where: { isActive: true },
       select: {
@@ -38,6 +46,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!(await isDatabaseReachable())) {
+      return NextResponse.json({ success: false }, { status: 200 });
+    }
     const body = await req.json().catch(() => ({}));
     const id = typeof body?.id === 'string' ? body.id.trim() : '';
     if (!id) {

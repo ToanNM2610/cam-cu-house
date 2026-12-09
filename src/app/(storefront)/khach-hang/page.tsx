@@ -28,7 +28,7 @@ import HumanChallengeBox, {
 } from '@/components/security/HumanChallengeBox';
 
 export default function KhachHangPage() {
-  const { data, content: ctxContent, language } = useApp();
+  const { data, content: ctxContent, language, comments, commentsLoading: loadingComments, commentsConnected } = useApp();
   const c = ctxContent || data.content;
   const s = data.settings;
   const isEn = language === 'en';
@@ -38,9 +38,6 @@ export default function KhachHangPage() {
   const rawReviewsSubtitle = isEn && c?.reviewsSubtitleEn ? c.reviewsSubtitleEn : (c?.reviewsSubtitle || (isEn ? 'Heartfelt Customer Voices' : '& Cảm Nhận Thực Khách'));
   const reviewsIntro = isEn && c?.reviewsIntroEn ? c.reviewsIntroEn : (c?.reviewsIntro || (isEn ? 'Cherished moments beside the cool stream in Gia Nghia, seasonal local harvests, and verified experiences shared by our visitors.' : 'Những khoảnh khắc đáng nhớ bên bờ suối mát, câu chuyện mùa vụ nông sản Đăk Nông và những cảm nhận chân thực nhất từ thực khách đã ghé thăm Cẩm Cù House.'));
   const reviewsPrompt = isEn && c?.reviewsPromptEn ? c.reviewsPromptEn : (c?.reviewsPrompt || (isEn ? 'Share Your Streamside Experience' : 'Gửi Cảm Nhận Của Bạn Về Quán'));
-
-  const [comments, setComments] = useState<GuestComment[]>([]);
-  const [loadingComments, setLoadingComments] = useState(true);
 
   // Form states
   const [authorName, setAuthorName] = useState('');
@@ -110,30 +107,6 @@ export default function KhachHangPage() {
     }, 1000);
     return () => clearInterval(interval);
   }, [cooldownRemaining]);
-
-  // Load comments
-  useEffect(() => {
-    let isMounted = true;
-    async function fetchComments() {
-      try {
-        setLoadingComments(true);
-        const res = await fetch('/api/comments');
-        if (res.ok) {
-          const json = await res.json();
-          const list: GuestComment[] = Array.isArray(json) ? json : json.data || [];
-          if (isMounted) setComments(list);
-        }
-      } catch (err) {
-        console.error('Failed to load guest comments:', err);
-      } finally {
-        if (isMounted) setLoadingComments(false);
-      }
-    }
-    fetchComments();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -301,7 +274,7 @@ export default function KhachHangPage() {
                   ? (isEn ? '100% Recommended' : '100% Đề Xuất Tuyệt Đối')
                   : `${recommendedPercent}% ${isEn ? 'Recommended' : 'Đề Xuất'}`}
               </span>
-              <span className="text-xs font-sans text-ink-muted">
+              <span className="text-sm font-sans text-ink-muted">
                 {isEn
                   ? `Based on ${recommendedCount}/${approvedCount} verified reviews`
                   : `Dựa trên ${recommendedCount}/${approvedCount} đánh giá thực khách`}
@@ -324,7 +297,7 @@ export default function KhachHangPage() {
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
           {isEn ? 'What Guests Say About Us' : 'Thực Khách Nói Gì Về Cẩm Cù House'}
         </h2>
-        <p className="text-xs sm:text-sm text-ink-muted leading-relaxed font-sans">
+        <p className="text-sm text-ink-muted leading-relaxed font-sans">
           {isEn
             ? 'Authentic feedback and recommendations from friends and families who spent tranquil hours beside the stream.'
             : 'Những lời chia sẻ ấm áp và chân thành từ các bạn trẻ, gia đình và du khách từng dừng chân uống cà phê bên suối.'}
@@ -332,8 +305,24 @@ export default function KhachHangPage() {
       </div>
 
       {loadingComments ? (
-        <div className="py-12 text-center text-xs font-sans text-ink-muted">
+        <div className="py-12 text-center text-sm font-sans text-ink-muted">
           {isEn ? 'Loading verified reviews...' : 'Đang tải đánh giá thực khách...'}
+        </div>
+      ) : !commentsConnected && approvedCount === 0 ? (
+        <div className="py-12 px-6 text-center bg-white dark:bg-forest-900 rounded-3xl border border-forest-200 dark:border-forest-700 shadow-subtle max-w-2xl mx-auto space-y-3">
+          <span className="inline-block px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs font-mono uppercase font-semibold">
+            {isEn ? 'NOT CONNECTED' : 'CHƯA KẾT NỐI'}
+          </span>
+          <p className="font-serif text-lg sm:text-xl font-bold text-ink-primary">
+            {isEn
+              ? 'Not connected to the review database yet.'
+              : 'Chưa kết nối cơ sở dữ liệu đánh giá.'}
+          </p>
+          <p className="text-sm text-ink-muted font-sans">
+            {isEn
+              ? 'No fabricated ratings or reviews are displayed while offline. Please visit again or call Hotline 038 285 1688.'
+              : 'Hệ thống không hiển thị số liệu hay đánh giá giả lập khi chưa kết nối dữ liệu thực.'}
+          </p>
         </div>
       ) : (
         <ReviewShowcase3 comments={comments} settings={s} />
@@ -346,14 +335,14 @@ export default function KhachHangPage() {
     <section key="submissionForm" id="feedback-form" className="py-16 sm:py-24 px-4 sm:px-8 max-w-4xl mx-auto">
       <div className="p-8 sm:p-12 bg-white dark:bg-forest-900 rounded-3xl border border-forest-200 dark:border-forest-700 shadow-elevated space-y-6">
         <div className="text-center space-y-2 max-w-md mx-auto">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-100 dark:bg-forest-800 text-accent-botanical text-xs font-sans font-bold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-100 dark:bg-forest-800 text-accent-botanical text-xs uppercase font-sans font-bold">
             <MessageSquarePlus className="w-3.5 h-3.5" />
             <span>{isEn ? 'GUEST FEEDBACK' : 'Ý KIẾN ĐÓNG GÓP'}</span>
           </div>
-          <h3 className="font-serif text-3xl font-bold text-ink-primary">
+          <h2 className="font-serif text-3xl font-bold text-ink-primary">
             {reviewsPrompt}
-          </h3>
-          <p className="text-xs sm:text-sm text-ink-muted font-sans">
+          </h2>
+          <p className="text-sm text-ink-muted font-sans">
             {isEn
               ? 'Your feedback helps Cẩm Cù House preserve our botanical sanctuary and serve you better.'
               : 'Mỗi lời góp ý là nguồn động viên quý giá để Cẩm Cù House ngày càng hoàn thiện không gian sinh thái.'}
@@ -363,17 +352,17 @@ export default function KhachHangPage() {
         {submitSuccess ? (
           <div className="p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-2 animate-fadeIn">
             <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
-            <h4 className="font-serif font-bold text-lg text-emerald-900 dark:text-emerald-200">
+            <h3 className="font-serif font-bold text-lg text-emerald-900 dark:text-emerald-200">
               {isEn ? 'Thank you for your review!' : 'Cảm ơn bạn đã gửi cảm nhận!'}
-            </h4>
-            <p className="text-xs font-sans text-emerald-700 dark:text-emerald-300">
+            </h3>
+            <p className="text-sm font-sans text-emerald-700 dark:text-emerald-300">
               {isEn
                 ? 'Your feedback has been received and will be displayed after editorial review.'
                 : 'Cảm nhận của bạn đã được gửi thành công và sẽ hiển thị trên website sau khi được kiểm duyệt.'}
             </p>
             <button
               onClick={() => setSubmitSuccess(false)}
-              className="mt-3 text-xs font-sans text-accent-botanical underline hover:text-forest-800 font-semibold"
+              className="mt-3 text-sm font-sans text-accent-botanical underline hover:text-forest-800 font-semibold"
             >
               {isEn ? 'Submit another review' : 'Gửi thêm đánh giá khác'}
             </button>
@@ -381,14 +370,14 @@ export default function KhachHangPage() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {errorMessage && (
-              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 rounded-xl text-xs font-sans flex items-center gap-2">
+              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 rounded-xl text-sm font-sans flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
             {cooldownRemaining > 0 && (
-              <div className="p-3 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 rounded-xl text-xs font-sans flex items-center justify-between">
+              <div className="p-3 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 rounded-xl text-sm font-sans flex items-center justify-between">
                 <span className="flex items-center gap-1.5 font-medium">
                   <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 animate-pulse" />
                   <span>{isEn ? 'Anti-spam protection active:' : 'Hệ thống bảo vệ đang bật:'}</span>
@@ -405,7 +394,7 @@ export default function KhachHangPage() {
                   <label htmlFor="review-author-name" className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
                     {isEn ? 'Your Full Name *' : 'Họ và tên của bạn *'}
                   </label>
-                  <span className={`text-[10px] font-sans ${authorName.length > 80 ? 'text-red-500 font-bold' : 'text-ink-muted'}`}>
+                  <span className={`text-xs font-sans ${authorName.length > 80 ? 'text-red-500 font-bold' : 'text-ink-muted'}`}>
                     {authorName.length}/80
                   </span>
                 </div>
@@ -418,7 +407,7 @@ export default function KhachHangPage() {
                   value={authorName}
                   onChange={(e) => setAuthorName(e.target.value)}
                   placeholder={isEn ? 'e.g. John Doe' : 'Ví dụ: Nguyễn Văn An'}
-                  className="w-full px-4 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
+                  className="w-full px-4 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
                 />
               </div>
 
@@ -434,7 +423,7 @@ export default function KhachHangPage() {
                   value={visitDate}
                   onChange={(e) => setVisitDate(e.target.value)}
                   placeholder={isEn ? 'e.g. November 2026' : 'Ví dụ: Chiều Thứ Bảy vừa qua'}
-                  className="w-full px-4 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
+                  className="w-full px-4 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
                 />
               </div>
             </div>
@@ -462,7 +451,7 @@ export default function KhachHangPage() {
                     <Star className={`w-5 h-5 ${rating >= num ? 'fill-amber-400' : ''}`} />
                   </button>
                 ))}
-                <span className="text-xs font-sans text-accent-earth font-bold ml-2">
+                <span className="text-sm font-sans text-accent-earth font-bold ml-2">
                   {rating} / 5 {isEn ? 'Stars' : 'Sao'}
                 </span>
               </div>
@@ -474,7 +463,7 @@ export default function KhachHangPage() {
                   {isEn ? 'Your Detailed Experience *' : 'Cảm nhận chi tiết về không gian & đồ uống *'}
                 </label>
                 <span
-                  className={`text-[10px] font-sans ${
+                  className={`text-xs font-sans ${
                     content.length > 1200
                       ? 'text-red-500 font-bold'
                       : content.length > 0 && content.length < 10
@@ -498,7 +487,7 @@ export default function KhachHangPage() {
                     ? 'Share your thoughts about the natural stream, salted coffee, atmosphere, or staff...'
                     : 'Chia sẻ ấn tượng của bạn về con suối, tách cà phê muối, đĩa sinh tố bơ hay thái độ phục vụ...'
                 }
-                className="w-full px-4 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
+                className="w-full px-4 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
               />
             </div>
 
@@ -512,7 +501,7 @@ export default function KhachHangPage() {
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="text-xs font-sans text-ink-muted text-left">
+              <div className="text-sm font-sans text-ink-muted text-left">
                 {cooldownRemaining > 0 && (
                   <span className="text-amber-600 dark:text-amber-400 font-medium">
                     {isEn ? `Wait ${cooldownRemaining}s to submit again...` : `Đợi ${cooldownRemaining}s để gửi tiếp...`}
@@ -523,7 +512,7 @@ export default function KhachHangPage() {
               <MagneticButton
                 type="submit"
                 disabled={submitting || cooldownRemaining > 0 || !challengeState.isValid}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-accent-botanical hover:bg-forest-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-sans font-bold transition-all shadow-subtle active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-accent-botanical hover:bg-forest-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-sans font-bold transition-all shadow-subtle active:scale-95"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>

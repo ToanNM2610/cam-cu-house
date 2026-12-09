@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isDatabaseReachable } from '@/lib/db-health';
 import { ensureDatabaseSeeded } from '@/lib/ensure-seed';
 import { DatabaseSchema, MenuItem, SiteContent } from '@/types';
 import { initialDbData, initialSiteContent } from '@/lib/seedData';
@@ -17,6 +18,14 @@ function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
 
 export async function GET() {
   try {
+    if (!(await isDatabaseReachable())) {
+      return NextResponse.json(initialDbData, {
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
+      });
+    }
+
     await ensureDatabaseSeeded().catch(() => {});
 
     const [
@@ -378,7 +387,8 @@ export async function GET() {
             metaDescription: lp.seoDescVi,
             published: lp.published,
           }))
-        : staticPages.map((p: any) => ({
+        : staticPages.length > 0
+        ? staticPages.map((p: any) => ({
             id: p.id,
             slug: p.slug,
             title: p.title,
@@ -388,7 +398,8 @@ export async function GET() {
             metaTitle: p.metaTitle,
             metaDescription: p.metaDescription,
             published: p.published,
-          }));
+          }))
+        : (initialDbData.staticPages || []);
 
     const responsePayload: DatabaseSchema = {
       settings: settings
@@ -496,65 +507,77 @@ export async function GET() {
       menu: mappedMenu,
       spatialPlates: mappedPlates,
       events: mappedEvents,
-      teamMembers: teamMembers.map((t: any) => ({
-        id: t.id,
-        name: t.name || t.nameVi,
-        nameEn: t.nameEn,
-        role: t.role || t.roleVi,
-        roleEn: t.roleEn,
-        bio: t.bio || t.bioVi,
-        bioEn: t.bioEn,
-        avatarUrl: t.avatarUrl,
-        orderIndex: t.orderIndex ?? t.sortOrder ?? 0,
-        active: t.active ?? t.published ?? true,
-      })),
-      stories: stories.map((s: any) => ({
-        id: s.id,
-        title: s.title,
-        titleEn: s.titleEn,
-        category: s.category,
-        categoryEn: s.categoryEn,
-        date: s.date,
-        dateEn: s.dateEn,
-        summary: s.summary,
-        summaryEn: s.summaryEn,
-        content: s.content,
-        contentEn: s.contentEn,
-        imageUrl: s.imageUrl,
-        badge: s.badge,
-        badgeEn: s.badgeEn,
-        orderIndex: s.orderIndex,
-        published: s.published,
-      })),
-      milestones: milestones.map((m: any) => ({
-        id: m.id,
-        titleVi: m.titleVi,
-        titleEn: m.titleEn,
-        dateLabelVi: m.dateLabelVi,
-        dateLabelEn: m.dateLabelEn,
-        summaryVi: m.summaryVi,
-        summaryEn: m.summaryEn,
-        contentVi: m.contentVi,
-        contentEn: m.contentEn,
-        badgeVi: m.badgeVi,
-        badgeEn: m.badgeEn,
-        imageUrl: m.imageUrl,
-        published: m.published,
-        sortOrder: m.sortOrder,
-        createdAt: m.createdAt,
-        updatedAt: m.updatedAt,
-      })),
-      faqs: faqs.map((f: any) => ({
-        id: f.id,
-        question: f.question || f.questionVi,
-        questionEn: f.questionEn,
-        answer: f.answer || f.answerVi,
-        answerEn: f.answerEn,
-        category: f.category || f.categoryVi,
-        categoryEn: f.categoryEn,
-        orderIndex: f.orderIndex ?? f.sortOrder ?? 0,
-        published: f.published,
-      })),
+      teamMembers:
+        teamMembers.length > 0
+          ? teamMembers.map((t: any) => ({
+              id: t.id,
+              name: t.name || t.nameVi,
+              nameEn: t.nameEn,
+              role: t.role || t.roleVi,
+              roleEn: t.roleEn,
+              bio: t.bio || t.bioVi,
+              bioEn: t.bioEn,
+              avatarUrl: t.avatarUrl,
+              orderIndex: t.orderIndex ?? t.sortOrder ?? 0,
+              active: t.active ?? t.published ?? true,
+            }))
+          : (initialDbData.teamMembers || []),
+      stories:
+        stories.length > 0
+          ? stories.map((s: any) => ({
+              id: s.id,
+              title: s.title,
+              titleEn: s.titleEn,
+              category: s.category,
+              categoryEn: s.categoryEn,
+              date: s.date,
+              dateEn: s.dateEn,
+              summary: s.summary,
+              summaryEn: s.summaryEn,
+              content: s.content,
+              contentEn: s.contentEn,
+              imageUrl: s.imageUrl,
+              badge: s.badge,
+              badgeEn: s.badgeEn,
+              orderIndex: s.orderIndex,
+              published: s.published,
+            }))
+          : (initialDbData.stories || []),
+      milestones:
+        milestones.length > 0
+          ? milestones.map((m: any) => ({
+              id: m.id,
+              titleVi: m.titleVi,
+              titleEn: m.titleEn,
+              dateLabelVi: m.dateLabelVi,
+              dateLabelEn: m.dateLabelEn,
+              summaryVi: m.summaryVi,
+              summaryEn: m.summaryEn,
+              contentVi: m.contentVi,
+              contentEn: m.contentEn,
+              badgeVi: m.badgeVi,
+              badgeEn: m.badgeEn,
+              imageUrl: m.imageUrl,
+              published: m.published,
+              sortOrder: m.sortOrder,
+              createdAt: m.createdAt,
+              updatedAt: m.updatedAt,
+            }))
+          : (initialDbData.milestones || []),
+      faqs:
+        faqs.length > 0
+          ? faqs.map((f: any) => ({
+              id: f.id,
+              question: f.question || f.questionVi,
+              questionEn: f.questionEn,
+              answer: f.answer || f.answerVi,
+              answerEn: f.answerEn,
+              category: f.category || f.categoryVi,
+              categoryEn: f.categoryEn,
+              orderIndex: f.orderIndex ?? f.sortOrder ?? 0,
+              published: f.published,
+            }))
+          : (initialDbData.faqs || []),
       staticPages: mappedStaticPages,
       lastUpdated: new Date().toISOString(),
     };

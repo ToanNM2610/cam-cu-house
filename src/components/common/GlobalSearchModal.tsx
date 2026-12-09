@@ -169,7 +169,7 @@ export default function GlobalSearchModal({
                   <X className="w-4 h-4" />
                 </button>
               )}
-              <div className="hidden sm:flex items-center gap-1 text-[10px] font-mono text-ink-muted bg-forest-100 dark:bg-forest-800 px-2 py-0.5 rounded border border-forest-200 dark:border-forest-700">
+              <div className="hidden sm:flex items-center gap-1 text-xs uppercase font-mono text-ink-muted bg-forest-100 dark:bg-forest-800 px-2 py-0.5 rounded border border-forest-200 dark:border-forest-700">
                 <span>ESC</span>
               </div>
             </div>
@@ -181,12 +181,12 @@ export default function GlobalSearchModal({
                   <p className="font-serif text-lg text-ink-primary">
                     {isEn ? 'Global Search Across Cẩm Cù House' : 'Tìm Kiếm Toàn Diện Hệ Thống Cẩm Cù House'}
                   </p>
-                  <p className="text-xs text-ink-muted max-w-sm mx-auto">
+                  <p className="text-sm text-ink-muted max-w-sm mx-auto">
                     {isEn
                       ? 'Type any drink name, avocado smoothie, acoustic weekend schedule, directions, or policies.'
                       : 'Nhập tên món đồ uống, nông sản bơ sáp, lịch acoustic cuối tuần, hướng dẫn đường đi hoặc chính sách.'}
                   </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2 pt-2 text-xs font-mono">
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-2 text-sm font-sans">
                     <span
                       onClick={() => setQuery('Cà phê muối')}
                       className="px-2.5 py-1 rounded-lg bg-forest-100 dark:bg-forest-800 text-accent-botanical cursor-pointer hover:bg-forest-200"
@@ -222,7 +222,7 @@ export default function GlobalSearchModal({
                       ? `No results found for "${query}".`
                       : `Không tìm thấy kết quả phù hợp với "${query}".`}
                   </p>
-                  <p className="text-xs">
+                  <p className="text-sm">
                     {isEn
                       ? 'Try searching with shorter keywords like "muoi", "bo", "tra", or "suoi".'
                       : 'Hãy thử tìm với các từ khóa ngắn hơn như "muối", "bơ", "trà", hoặc "suối".'}
@@ -235,7 +235,7 @@ export default function GlobalSearchModal({
                   {/* 1. Menu Items */}
                   {results.menu.length > 0 && (
                     <div className="space-y-2.5">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
+                      <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
                         <Coffee className="w-3.5 h-3.5" />
                         <span>{isEn ? `Menu Items (${results.menu.length})` : `Thực Đơn Đồ Uống (${results.menu.length})`}</span>
                       </div>
@@ -250,10 +250,10 @@ export default function GlobalSearchModal({
                               <p className="font-serif font-bold text-sm text-ink-primary">
                                 {isEn && m.nameEn ? m.nameEn : m.vietnameseTitle}
                               </p>
-                              <p className="text-[11px] text-ink-muted line-clamp-1">{m.description}</p>
+                              <p className="text-sm text-ink-muted line-clamp-1">{m.description}</p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className="font-mono text-xs font-bold text-accent-botanical whitespace-nowrap">
+                              <span className="font-sans text-sm font-bold text-accent-botanical whitespace-nowrap">
                                 {m.priceDisplay}
                               </span>
                             </div>
@@ -266,7 +266,7 @@ export default function GlobalSearchModal({
                   {/* 2. Events & Acoustic */}
                   {results.events.length > 0 && (
                     <div className="space-y-2.5">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
+                      <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
                         <Calendar className="w-3.5 h-3.5" />
                         <span>{isEn ? `Events & News (${results.events.length})` : `Tin Tức & Sự Kiện (${results.events.length})`}</span>
                       </div>
@@ -281,7 +281,7 @@ export default function GlobalSearchModal({
                               <p className="font-serif font-bold text-sm text-ink-primary">
                                 {isEn && e.titleEn ? e.titleEn : e.title}
                               </p>
-                              <p className="text-xs text-ink-muted">{e.subtitle}</p>
+                              <p className="text-sm text-ink-muted">{e.subtitle}</p>
                             </div>
                             <ArrowRight className="w-4 h-4 text-accent-botanical" />
                           </div>
@@ -293,7 +293,7 @@ export default function GlobalSearchModal({
                   {/* 3. FAQs */}
                   {results.faqs.length > 0 && (
                     <div className="space-y-2.5">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
+                      <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
                         <HelpCircle className="w-3.5 h-3.5" />
                         <span>{isEn ? `Guest FAQs (${results.faqs.length})` : `Câu Hỏi Thường Gặp (${results.faqs.length})`}</span>
                       </div>
@@ -307,7 +307,7 @@ export default function GlobalSearchModal({
                             <p className="font-serif font-bold text-sm text-ink-primary">
                               {isEn && f.questionEn ? f.questionEn : f.question}
                             </p>
-                            <p className="text-xs text-ink-muted line-clamp-2">{isEn && f.answerEn ? f.answerEn : f.answer}</p>
+                            <p className="text-sm text-ink-muted line-clamp-2">{isEn && f.answerEn ? f.answerEn : f.answer}</p>
                           </div>
                         ))}
                       </div>
@@ -317,7 +317,7 @@ export default function GlobalSearchModal({
                   {/* 4. Spatial Plates */}
                   {results.plates.length > 0 && (
                     <div className="space-y-2.5">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
+                      <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
                         <Camera className="w-3.5 h-3.5" />
                         <span>{isEn ? `Spatial Plates (${results.plates.length})` : `Góc Không Gian 30 Plates (${results.plates.length})`}</span>
                       </div>
@@ -329,7 +329,7 @@ export default function GlobalSearchModal({
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all flex items-center justify-between"
                           >
                             <div>
-                              <span className="text-[10px] font-mono font-bold text-accent-botanical block">
+                              <span className="text-sm font-sans font-bold text-accent-botanical block">
                                 {p.id} • {p.locationVi}
                               </span>
                               <p className="font-serif font-bold text-sm text-ink-primary">
@@ -346,7 +346,7 @@ export default function GlobalSearchModal({
                   {/* 5. Static Legal Pages */}
                   {results.pages.length > 0 && (
                     <div className="space-y-2.5">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
+                      <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
                         <FileText className="w-3.5 h-3.5" />
                         <span>{isEn ? `Policies & Legal Pages (${results.pages.length})` : `Trang Thông Tin & Chính Sách (${results.pages.length})`}</span>
                       </div>
@@ -371,7 +371,7 @@ export default function GlobalSearchModal({
             </div>
 
             {/* Modal Footer */}
-            <div className="px-5 py-3 border-t border-forest-200/80 dark:border-forest-700/80 bg-forest-50/60 dark:bg-forest-950/40 text-[11px] font-mono text-ink-muted flex items-center justify-between">
+            <div className="px-5 py-3 border-t border-forest-200/80 dark:border-forest-700/80 bg-forest-50/60 dark:bg-forest-950/40 text-sm font-sans text-ink-muted flex items-center justify-between">
               <span>Cẩm Cù House Enterprise Search</span>
               <span>Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng</span>
             </div>

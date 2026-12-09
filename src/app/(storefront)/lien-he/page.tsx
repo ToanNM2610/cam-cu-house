@@ -294,7 +294,7 @@ export default function LienHePage() {
         <h2 className="font-serif text-3xl font-bold text-ink-primary">
           {isEn ? 'Visit the Streamside Sanctuary' : 'Ghé Thăm Không Gian Quán'}
         </h2>
-        <p className="text-xs text-ink-muted leading-relaxed font-sans">
+        <p className="text-sm text-ink-muted leading-relaxed font-sans">
           {isEn
             ? 'Nestled in a peaceful green valley beside a fresh mountain stream in Dong Gia Nghia, Lam Dong (former Gia Nghia, Dak Nong).'
             : 'Quán tọa lạc tại vị trí yên tĩnh bên bờ suối mát tại Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ).'}
@@ -313,7 +313,7 @@ export default function LienHePage() {
               <p className="font-serif text-lg font-bold text-ink-primary leading-snug">
                 {address}
               </p>
-              <p className="text-xs text-ink-muted leading-relaxed font-sans">
+              <p className="text-sm text-ink-muted leading-relaxed font-sans">
                 {contactDirectionsNote}
               </p>
             </div>
@@ -331,18 +331,18 @@ export default function LienHePage() {
               <div className="space-y-2">
                 <a
                   href="tel:0382851688"
-                  className="p-3 bg-forest-50 dark:bg-forest-800/80 hover:bg-forest-100 rounded-xl border border-forest-200 dark:border-forest-700 text-xs transition-colors flex flex-col group block"
+                  className="p-3 bg-forest-50 dark:bg-forest-800/80 hover:bg-forest-100 rounded-xl border border-forest-200 dark:border-forest-700 text-sm transition-colors flex flex-col group"
                 >
-                  <span className="text-[10px] font-sans text-ink-muted">
+                  <span className="text-sm font-sans text-ink-muted">
                     {isEn ? 'Hotline 1 (Ms. Thuy Nhu):' : 'Hotline 1 (Ms. Thùy Như):'}
                   </span>
                   <span className="font-sans text-base font-bold text-accent-botanical group-hover:underline">0382 851 688</span>
                 </a>
                 <a
                   href="tel:0774659000"
-                  className="p-3 bg-forest-50 dark:bg-forest-800/80 hover:bg-forest-100 rounded-xl border border-forest-200 dark:border-forest-700 text-xs transition-colors flex flex-col group block"
+                  className="p-3 bg-forest-50 dark:bg-forest-800/80 hover:bg-forest-100 rounded-xl border border-forest-200 dark:border-forest-700 text-sm transition-colors flex flex-col group"
                 >
-                  <span className="text-[10px] font-sans text-ink-muted">
+                  <span className="text-sm font-sans text-ink-muted">
                     {isEn ? 'Hotline 2 (Guest Support):' : 'Hotline 2 (Hỗ trợ khách):'}
                   </span>
                   <span className="font-sans text-base font-bold text-accent-botanical group-hover:underline">0774 659 000</span>
@@ -360,7 +360,7 @@ export default function LienHePage() {
                 <Clock className="w-4 h-4 text-accent-botanical" />
                 <span>{isEn ? 'OPERATING HOURS (GMT+7)' : 'GIỜ MỞ CỬA ĐÓN KHÁCH'}</span>
               </div>
-              <div className="space-y-2 text-xs font-sans">
+              <div className="space-y-2 text-sm font-sans">
                 <div className="flex items-center justify-between p-2.5 bg-forest-50 dark:bg-forest-800/80 rounded-xl">
                   <span className="text-ink-muted">
                     {isEn ? 'Monday – Thursday:' : 'Thứ Hai – Thứ Năm:'}
@@ -373,7 +373,7 @@ export default function LienHePage() {
                   </span>
                   <span className="text-accent-botanical dark:text-emerald-300 font-bold">{friSunHours}</span>
                 </div>
-                <p className="text-xs font-serif italic text-accent-earth pt-1">
+                <p className="text-sm font-serif italic text-accent-earth pt-1">
                   {isEn ? '* Open late for evening night stream views & relaxing weekends by the stream.' : '* Mở muộn ngắm cảnh suối đêm & thư giãn cuối tuần bên bờ suối.'}
                 </p>
               </div>
@@ -393,10 +393,10 @@ export default function LienHePage() {
             <MessageSquare className="w-4 h-4 text-accent-botanical" />
             <span>{isEn ? 'DIRECT CONSULTATION FORM' : 'GỬI TIN NHẮN TƯ VẤN & HỖ TRỢ'}</span>
           </div>
-          <h3 className="font-serif text-2xl font-bold text-ink-primary">
+          <h2 className="font-serif text-2xl font-bold text-ink-primary">
             {isEn ? 'Leave Us a Message' : 'Để Lại Lời Nhắn Cho Cẩm Cù House'}
-          </h3>
-          <p className="text-xs text-ink-muted font-sans">
+          </h2>
+          <p className="text-sm text-ink-muted font-sans">
             {isEn
               ? 'Have questions about directions, our sanctuary space, or botanical drinks? Drop us a note.'
               : 'Bạn cần hỗ trợ chỉ đường, tìm hiểu không gian suối hoặc thông tin đồ uống? Hãy để lại lời nhắn bên dưới.'}
@@ -406,17 +406,17 @@ export default function LienHePage() {
         {submitSuccess ? (
           <div className="p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-2 animate-fadeIn">
             <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400 mx-auto" />
-            <h4 className="font-serif font-bold text-base text-emerald-900 dark:text-emerald-200">
+            <h3 className="font-serif font-bold text-base text-emerald-900 dark:text-emerald-200">
               {isEn ? 'Message sent successfully!' : 'Tin nhắn đã được gửi thành công!'}
-            </h4>
-            <p className="text-xs font-sans text-emerald-700 dark:text-emerald-300">
+            </h3>
+            <p className="text-sm font-sans text-emerald-700 dark:text-emerald-300">
               {isEn
                 ? 'Cẩm Cù House will get back to you shortly via your phone or email.'
                 : 'Ban quản lý Cẩm Cù House sẽ phản hồi lại bạn trong thời gian sớm nhất.'}
             </p>
             <button
               onClick={() => setSubmitSuccess(false)}
-              className="mt-2 text-xs font-sans text-accent-botanical underline hover:text-forest-800 font-semibold"
+              className="mt-2 text-sm font-sans text-accent-botanical underline hover:text-forest-800 font-semibold"
             >
               {isEn ? 'Send another message' : 'Gửi thêm tin nhắn khác'}
             </button>
@@ -425,7 +425,7 @@ export default function LienHePage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Quick Occasion Chips */}
             <div className="flex flex-wrap items-center gap-2 pb-1">
-              <span className="text-xs font-mono text-ink-muted mr-1">
+              <span className="text-sm font-sans text-ink-muted mr-1">
                 {isEn ? 'Quick select:' : 'Chọn nhanh:'}
               </span>
               {[
@@ -446,21 +446,21 @@ export default function LienHePage() {
                       );
                     }
                   }}
-                  className="px-3 py-1.5 rounded-[4px] bg-moss-soft hover:bg-accent-botanical hover:text-white border terroir-rule text-xs font-mono text-ink-primary transition-colors"
+                  className="px-3 py-1.5 rounded-[4px] bg-moss-soft hover:bg-accent-botanical hover:text-white border terroir-rule text-sm font-sans text-ink-primary transition-colors"
                 >
                   + {chip.label}
                 </button>
               ))}
             </div>
             {errorMessage && (
-              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 rounded-xl text-xs font-sans flex items-center gap-2">
+              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 rounded-xl text-sm font-sans flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
             {cooldownRemaining > 0 && (
-              <div className="p-3 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 rounded-xl text-xs font-sans flex items-center justify-between">
+              <div className="p-3 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 rounded-xl text-sm font-sans flex items-center justify-between">
                 <span className="flex items-center gap-1.5 font-medium">
                   <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 animate-pulse" />
                   <span>{isEn ? 'Anti-spam protection active:' : 'Hệ thống bảo vệ đang bật:'}</span>
@@ -477,7 +477,7 @@ export default function LienHePage() {
                   <label htmlFor="contact-full-name" className="block text-xs font-sans text-ink-muted uppercase tracking-wider font-semibold">
                     {isEn ? 'Full Name *' : 'Họ và tên *'}
                   </label>
-                  <span className={`text-[10px] font-sans ${fullName.length > 80 ? 'text-red-500 font-bold' : 'text-ink-muted'}`}>
+                  <span className={`text-sm font-sans ${fullName.length > 80 ? 'text-red-500 font-bold' : 'text-ink-muted'}`}>
                     {fullName.length}/80
                   </span>
                 </div>
@@ -490,7 +490,7 @@ export default function LienHePage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder={isEn ? 'e.g. David Nguyen' : 'Ví dụ: Nguyễn Văn An'}
-                  className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
+                  className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
                 />
               </div>
 
@@ -507,7 +507,7 @@ export default function LienHePage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="0382 851 688"
-                  className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
+                  className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
                 />
               </div>
             </div>
@@ -525,7 +525,7 @@ export default function LienHePage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="example@gmail.com"
-                  className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
+                  className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
                 />
               </div>
 
@@ -538,7 +538,7 @@ export default function LienHePage() {
                   name="subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-medium cursor-pointer font-sans"
+                  className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical font-medium cursor-pointer font-sans"
                 >
                   <option value="Tư vấn chung">{isEn ? 'General Inquiry' : 'Tư vấn chung'}</option>
                   <option value="Đặt BBQ">{isEn ? 'BBQ Reservation' : 'Đặt BBQ'}</option>
@@ -548,7 +548,7 @@ export default function LienHePage() {
             </div>
 
             {contactBbqCallout && (
-              <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 rounded-xl border border-amber-200/80 dark:border-amber-800/60 text-xs font-sans text-amber-900 dark:text-amber-200 flex items-center gap-2">
+              <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 rounded-xl border border-amber-200/80 dark:border-amber-800/60 text-sm font-sans text-amber-900 dark:text-amber-200 flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-accent-earth flex-shrink-0" />
                 <span>{contactBbqCallout}</span>
               </div>
@@ -560,7 +560,7 @@ export default function LienHePage() {
                   {isEn ? 'Your Message *' : 'Nội dung tin nhắn *'}
                 </label>
                 <span
-                  className={`text-[10px] font-sans ${
+                  className={`text-sm font-sans ${
                     message.length > 1200
                       ? 'text-red-500 font-bold'
                       : message.length > 0 && message.length < 10
@@ -584,7 +584,7 @@ export default function LienHePage() {
                     ? 'Let us know how we can assist you (minimum 10 characters)...'
                     : 'Nhập nội dung cần hỗ trợ, thời gian dự kiến ghé quán hoặc câu hỏi của bạn (tối thiểu 10 ký tự)...'
                 }
-                className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
+                className="w-full px-3.5 py-2.5 bg-forest-50 dark:bg-forest-950 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical font-sans"
               />
             </div>
 
@@ -598,7 +598,7 @@ export default function LienHePage() {
             </div>
 
             <div className="pt-1 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="text-xs font-sans text-ink-muted text-left">
+              <div className="text-sm font-sans text-ink-muted text-left">
                 {cooldownRemaining > 0 && (
                   <span className="text-amber-600 dark:text-amber-400 font-medium">
                     {isEn ? `Wait ${cooldownRemaining}s to submit again...` : `Đợi ${cooldownRemaining}s để gửi tiếp...`}
@@ -609,7 +609,7 @@ export default function LienHePage() {
               <MagneticButton
                 type="submit"
                 disabled={submitting || cooldownRemaining > 0 || !challengeState.isValid}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-accent-botanical hover:bg-forest-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-sans font-bold transition-all shadow-subtle active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-accent-botanical hover:bg-forest-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-sans font-bold transition-all shadow-subtle active:scale-95"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>
@@ -643,16 +643,16 @@ export default function LienHePage() {
               <Compass className="w-4 h-4 text-accent-botanical" />
               <span>{isEn ? 'LOCATION & GOOGLE MAPS' : 'VỊ TRÍ & BẢN ĐỒ GOOGLE MAPS'}</span>
             </div>
-            <h3 className="font-serif text-2xl font-bold text-ink-primary">
+            <h2 className="font-serif text-2xl font-bold text-ink-primary">
               {isEn ? 'Directions to Cẩm Cù House Streamside' : 'Chỉ Đường Đến Bờ Suối Cẩm Cù House'}
-            </h3>
+            </h2>
           </div>
 
           <a
             href={s.links.googleMaps}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-accent-botanical hover:bg-forest-800 text-white rounded-xl text-xs font-sans font-medium transition-all shadow-sm active:scale-95 whitespace-nowrap self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-accent-botanical hover:bg-forest-800 text-white rounded-xl text-sm font-sans font-medium transition-all shadow-sm active:scale-95 whitespace-nowrap self-start sm:self-auto"
           >
             <span>{isEn ? 'Open Google Maps' : 'Mở Google Maps'}</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -661,12 +661,12 @@ export default function LienHePage() {
 
         {/* Wayfinding Instructions */}
         <div className="space-y-4">
-          <h4 className="text-xs font-sans uppercase tracking-wider text-ink-primary font-bold">
+          <h3 className="text-xs font-sans uppercase tracking-wider text-ink-primary font-bold">
             {isEn ? '3 EASY STEPS TO REACH THE STREAMSIDE SANCTUARY:' : '3 BƯỚC ĐƠN GIẢN ĐỂ ĐẾN QUÁN:'}
-          </h4>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-ink-muted">
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-ink-muted">
             <div className="flex items-start gap-3 p-3.5 bg-forest-50/70 dark:bg-forest-800/60 rounded-2xl border border-forest-100 dark:border-forest-700">
-              <span className="w-6 h-6 rounded-full bg-accent-botanical text-white font-sans text-xs flex items-center justify-center flex-shrink-0 font-bold">
+              <span className="w-6 h-6 rounded-full bg-accent-botanical text-white font-sans text-sm flex items-center justify-center flex-shrink-0 font-bold">
                 1
               </span>
               <p className="leading-relaxed font-sans">
@@ -677,7 +677,7 @@ export default function LienHePage() {
             </div>
 
             <div className="flex items-start gap-3 p-3.5 bg-forest-50/70 dark:bg-forest-800/60 rounded-2xl border border-forest-100 dark:border-forest-700">
-              <span className="w-6 h-6 rounded-full bg-accent-botanical text-white font-sans text-xs flex items-center justify-center flex-shrink-0 font-bold">
+              <span className="w-6 h-6 rounded-full bg-accent-botanical text-white font-sans text-sm flex items-center justify-center flex-shrink-0 font-bold">
                 2
               </span>
               <p className="leading-relaxed font-sans">
@@ -688,13 +688,13 @@ export default function LienHePage() {
             </div>
 
             <div className="flex items-start gap-3 p-3.5 bg-forest-50/70 dark:bg-forest-800/60 rounded-2xl border border-forest-100 dark:border-forest-700">
-              <span className="w-6 h-6 rounded-full bg-accent-botanical text-white font-sans text-xs flex items-center justify-center flex-shrink-0 font-bold">
+              <span className="w-6 h-6 rounded-full bg-accent-botanical text-white font-sans text-sm flex items-center justify-center flex-shrink-0 font-bold">
                 3
               </span>
               <p className="leading-relaxed font-sans">
                 {isEn
-                  ? 'Follow the slope ~150m down to the stream to reach Cẩm Cù House. Spacious free parking available inside.'
-                  : 'Men theo con dốc khoảng 150m xuống sát bờ suối là cổng quán Cẩm Cù House, có bãi đỗ xe máy & ô tô rộng rãi miễn phí.'}
+                  ? 'Follow the slope ~50m down to the stream to reach Cẩm Cù House. Spacious free parking available inside.'
+                  : 'Men theo con dốc khoảng 50m xuống sát bờ suối là cổng quán Cẩm Cù House, có bãi đỗ xe máy & ô tô rộng rãi miễn phí.'}
               </p>
             </div>
           </div>
@@ -715,19 +715,19 @@ export default function LienHePage() {
 
           <div className="text-center space-y-3">
             <div className="space-y-1 max-w-xl mx-auto">
-              <h4 className="font-serif text-xl font-bold text-ink-primary flex items-center justify-center gap-2">
+              <h3 className="font-serif text-xl font-bold text-ink-primary flex items-center justify-center gap-2">
                 <MapPin className="w-5 h-5 text-accent-botanical dark:text-emerald-300 shrink-0" />
                 <span>
                   {isEn
                     ? 'Cẩm Cù House — Dong Gia Nghia, Lam Dong (Former Gia Nghia, Dak Nong)'
                     : 'Cẩm Cù House — Đông Gia Nghĩa, Lâm Đồng (Gia Nghĩa, Đắk Nông cũ)'}
                 </span>
-              </h4>
-              <p className="text-xs text-ink-muted font-sans">
+              </h3>
+              <p className="text-sm text-ink-muted font-sans">
                 {address}
               </p>
               {(c?.contactMapCaption || c?.contactMapCaptionEn) && (
-                <p className="text-xs font-mono text-ink-muted pt-1">
+                <p className="text-sm font-sans text-ink-muted pt-1">
                   {isEn ? (c?.contactMapCaptionEn || c?.contactMapCaption) : c?.contactMapCaption}
                 </p>
               )}
@@ -737,14 +737,14 @@ export default function LienHePage() {
                 href={s.links.googleMaps}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 bg-accent-botanical hover:bg-forest-800 text-white rounded-xl text-xs font-sans font-medium transition-all shadow-sm active:scale-95"
+                className="inline-flex items-center gap-2 px-5 py-3 bg-accent-botanical hover:bg-forest-800 text-white rounded-xl text-sm font-sans font-medium transition-all shadow-sm active:scale-95"
               >
                 <Compass className="w-4 h-4" />
                 <span>{isEn ? 'Get Directions on Google Maps' : 'Mở chỉ đường trên Google Maps'}</span>
               </a>
               <a
                 href="tel:0382851688"
-                className="inline-flex items-center gap-2 px-5 py-3 bg-white dark:bg-forest-900 hover:bg-forest-50 dark:hover:bg-forest-800 text-ink-primary rounded-xl text-xs font-sans font-medium border border-forest-200 dark:border-forest-700 transition-all shadow-subtle active:scale-95"
+                className="inline-flex items-center gap-2 px-5 py-3 bg-white dark:bg-forest-900 hover:bg-forest-50 dark:hover:bg-forest-800 text-ink-primary rounded-xl text-sm font-sans font-medium border border-forest-200 dark:border-forest-700 transition-all shadow-subtle active:scale-95"
               >
                 <Phone className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
                 <span>{isEn ? 'Call Hotline for Guidance' : 'Gọi Hotline chỉ đường'}</span>
@@ -786,10 +786,10 @@ export default function LienHePage() {
                 <Utensils className="w-3.5 h-3.5" />
                 <span>{isEn ? 'BOTANICAL MENU' : 'THỰC ĐƠN QUÁN'}</span>
               </span>
-              <h3 className="font-serif text-2xl font-bold text-ink-primary group-hover:text-accent-botanical transition-colors">
+              <h2 className="font-serif text-2xl font-bold text-ink-primary group-hover:text-accent-botanical transition-colors">
                 {isEn ? 'Explore 67-Item Menu' : 'Khám phá Thực đơn 67 món'}
-              </h3>
-              <p className="text-xs text-ink-muted font-sans">
+              </h2>
+              <p className="text-sm text-ink-muted font-sans">
                 {isEn ? 'Basalt salted coffee, herbal teas & avocado smoothie' : 'Cà phê muối bazan, trà thảo mộc & sinh tố bơ sáp'}
               </p>
             </div>
@@ -805,10 +805,10 @@ export default function LienHePage() {
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{isEn ? 'STREAMSIDE HAPPENINGS' : 'SỰ KIỆN BÊN SUỐI'}</span>
               </span>
-              <h3 className="font-serif text-2xl font-bold text-ink-primary group-hover:text-accent-botanical transition-colors">
+              <h2 className="font-serif text-2xl font-bold text-ink-primary group-hover:text-accent-botanical transition-colors">
                 {isEn ? 'Eco-Journal & Events' : 'Sự kiện & Bản tin sinh thái'}
-              </h3>
-              <p className="text-xs text-ink-muted font-sans">
+              </h2>
+              <p className="text-sm text-ink-muted font-sans">
                 {isEn ? 'Stay updated with seasonal harvests & happenings' : 'Cập nhật hoạt động nông sản và nhịp sống bên suối'}
               </p>
             </div>

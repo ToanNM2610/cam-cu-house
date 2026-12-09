@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isDatabaseReachable } from '@/lib/db-health';
 import { getSessionUser, requireModuleAuth } from '@/lib/auth';
 import { runAntiSpamGuard, commitSubmission } from '@/lib/antiSpam';
 
@@ -8,6 +9,18 @@ export const dynamic = 'force-dynamic';
 // GET /api/comments - returns approved comments for public, or all comments for admin
 export async function GET(request: NextRequest) {
   try {
+    if (!(await isDatabaseReachable())) {
+      return NextResponse.json(
+        {
+          success: true,
+          data: [],
+          dbConnected: false,
+          statusText: 'Chưa kết nối',
+        },
+        { status: 200 }
+      );
+    }
+
     const session = await getSessionUser(request);
     const isAdmin = Boolean(session);
 
@@ -16,10 +29,22 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json({ success: true, data: comments });
+    return NextResponse.json({
+      success: true,
+      data: comments,
+      dbConnected: true,
+    });
   } catch (error) {
-    console.error('GET /api/comments error:', error);
-    return NextResponse.json({ error: 'Failed to fetch comments' }, { status: 500 });
+    console.warn('GET /api/comments offline fallback:', (error as any)?.message || error);
+    return NextResponse.json(
+      {
+        success: true,
+        data: [],
+        dbConnected: false,
+        statusText: 'Chưa kết nối',
+      },
+      { status: 200 }
+    );
   }
 }
 

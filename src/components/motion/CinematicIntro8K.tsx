@@ -69,8 +69,8 @@ function CinematicIntro8KContent() {
       return;
     }
 
-    // 3. Only run on storefront home route
-    if (pathname !== '/') {
+    // 3. Only run on storefront home route (VI or EN)
+    if (pathname !== '/' && pathname !== '/en') {
       setIsEligible(false);
       return;
     }
@@ -521,15 +521,15 @@ function CinematicIntro8KContent() {
               animate={{ y: '0%' }}
               transition={{ duration: 0.65, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
               style={{ willChange: 'transform', color: accentBotanical }}
-              className="font-mono text-[10px] sm:text-[11px] tracking-[0.25em] uppercase font-bold"
+              className="font-mono text-xs tracking-[0.25em] uppercase font-bold"
             >
               {eyebrowText}
             </motion.div>
           </div>
 
-          {/* Main Headline Masked Kinetic Reveal */}
+          {/* Main Headline Masked Kinetic Reveal (non-h1 to avoid duplicate H1 in DOM) */}
           <div className="overflow-hidden py-1">
-            <motion.h1
+            <motion.div
               initial={{ y: '110%' }}
               animate={{ y: '0%' }}
               transition={{ duration: 0.75, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
@@ -540,7 +540,7 @@ function CinematicIntro8KContent() {
               className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight"
             >
               CẨM CÙ <span className="font-normal italic" style={{ color: accentBotanical }}>HOUSE</span>
-            </motion.h1>
+            </motion.div>
           </div>
 
           {/* Subtitle Reveal */}
@@ -550,7 +550,7 @@ function CinematicIntro8KContent() {
               animate={{ y: '0%', opacity: 1 }}
               transition={{ duration: 0.65, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
               style={{ willChange: 'transform, opacity' }}
-              className="text-xs sm:text-sm font-serif italic text-ink-muted leading-relaxed"
+              className="text-sm font-serif italic text-ink-muted leading-relaxed"
             >
               &ldquo;{subtitleText}&rdquo;
             </motion.p>
@@ -576,8 +576,8 @@ function CinematicIntro8KContent() {
           </div>
 
           {/* High-Precision Realtime Refresh Counter */}
-          <div className="flex items-center justify-between text-[11px] font-mono tracking-widest text-ink-muted px-0.5">
-            <span className="uppercase text-[9px] tracking-[0.2em]" style={{ color: accentBotanical }}>
+          <div className="flex items-center justify-between text-xs uppercase font-mono tracking-widest text-ink-muted px-0.5">
+            <span className="uppercase text-xs tracking-[0.2em]" style={{ color: accentBotanical }}>
               {isEn ? 'INITIALIZING SANCTUARY' : 'KHỞI TẠO KHÔNG GIAN'}
             </span>
             <span className="font-bold tabular-nums" style={{ color: textPrimary }}>
@@ -601,10 +601,10 @@ function CinematicIntro8KContent() {
           borderColor: hairlineStroke,
           backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
         }}
-        className="absolute bottom-6 right-6 z-20 px-3.5 py-1.5 rounded-full border text-[11px] font-mono tracking-wider hover:opacity-80 active:scale-95 transition-all flex items-center gap-1.5 bg-paper cursor-pointer shadow-xs"
+        className="absolute bottom-6 right-6 z-20 px-3.5 py-1.5 rounded-full border text-sm font-mono tracking-wider hover:opacity-80 active:scale-95 transition-all flex items-center gap-1.5 bg-paper cursor-pointer shadow-xs"
       >
         <span>{isEn ? 'Skip' : 'Bỏ qua'}</span>
-        <span className="text-[9px] px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono">
+        <span className="text-xs uppercase px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono">
           ESC
         </span>
       </motion.button>

@@ -132,8 +132,15 @@ export async function middleware(request: NextRequest) {
     (isLocalhost && host.startsWith("admin."));
 
   // Pass admin header and current pathname downstream so layouts and server components recognize host & route
+  const isInternalEnRewrite =
+    request.headers.get("x-camcu-rw-token") === SESSION_SECRET &&
+    request.headers.get("x-locale") === "en";
+
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-pathname", url.pathname);
+  if (!isInternalEnRewrite) {
+    requestHeaders.delete("x-camcu-rw-token");
+    requestHeaders.set("x-pathname", url.pathname);
+  }
   if (isAdminSubdomain) {
     requestHeaders.set("x-is-admin-host", "1");
   }
@@ -233,9 +240,23 @@ export async function middleware(request: NextRequest) {
         }
       }
 
-      // 1. Handle /en Subpath Routing
+      // 1. Handle /en Subpath Routing (or preserve internal rewrite hop)
       const isEnSubpath = url.pathname === "/en" || url.pathname.startsWith("/en/");
-      if (isEnSubpath) {
+      if (isInternalEnRewrite) {
+        response = NextResponse.next({
+          request: { headers: requestHeaders },
+        });
+        response.cookies.set("NEXT_LOCALE", "en", {
+          path: "/",
+          maxAge: 31536000,
+          sameSite: "lax",
+        });
+        response.cookies.set("camcu_locale", "en", {
+          path: "/",
+          maxAge: 31536000,
+          sameSite: "lax",
+        });
+      } else if (isEnSubpath) {
         const subpath = url.pathname.replace(/^\/en/, "") || "/";
         const enToViTargetMap: Record<string, string> = {
           "/": "/",
@@ -257,9 +278,13 @@ export async function middleware(request: NextRequest) {
         }
         const originalPathname = url.pathname;
         url.pathname = targetPath;
+        if (rawHost) {
+          url.host = rawHost;
+        }
 
         requestHeaders.set("x-locale", "en");
         requestHeaders.set("x-pathname", originalPathname);
+        requestHeaders.set("x-camcu-rw-token", SESSION_SECRET);
 
         response = NextResponse.rewrite(url, {
           request: { headers: requestHeaders },

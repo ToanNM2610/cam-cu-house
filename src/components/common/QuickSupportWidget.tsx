@@ -80,13 +80,13 @@ export default function QuickSupportWidget() {
               </button>
             </div>
 
-            <p className="text-xs text-ink-muted leading-relaxed font-sans">
+            <p className="text-sm text-ink-muted leading-relaxed font-sans">
               {isEn
                 ? 'Connect directly with our sanctuary baristas for directions, drink inquiries, or visit assistance.'
                 : 'Kết nối nhanh với quán để được hỗ trợ thông tin, hướng dẫn đường đi hoặc liên hệ trực tiếp.'}
             </p>
 
-            <div className="space-y-2 text-xs font-sans font-medium">
+            <div className="space-y-2 text-sm font-sans font-medium">
               {/* Hotlines (both strictly controlled by showHotline / enableHotline) */}
               {showHotline && (
                 <>

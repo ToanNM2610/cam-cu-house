@@ -65,18 +65,18 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-800">
         {/* Header Banner */}
         <div className="p-8 bg-gradient-to-br from-emerald-800 to-slate-900 text-white text-center space-y-2">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-white/20 flex items-center justify-center border border-white/20">
             <ShieldCheck className="w-8 h-8 text-emerald-400" />
           </div>
-          <h2 className="font-serif text-2xl font-bold tracking-tight">
+          <h1 className="font-serif text-2xl font-bold tracking-tight">
             CẨM CÙ HOUSE
-          </h2>
-          <p className="text-xs text-emerald-200/90 font-mono tracking-wide">
-            HỆ THỐNG QUẢN TRỊ CMS & PHÂN QUYỀN NHÂN VIÊN
+          </h1>
+          <p className="text-xs text-emerald-100 font-mono tracking-wide">
+            HỆ THỐNG QUẢN TRỊ CMS &amp; PHÂN QUYỀN NHÂN VIÊN
           </p>
         </div>
 
@@ -93,7 +93,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
           <div>
             <label
               htmlFor="admin-username"
-              className="block text-xs font-mono uppercase tracking-wider text-slate-500 mb-2 font-medium"
+              className="block text-xs font-mono uppercase tracking-wider text-slate-700 mb-2 font-medium"
             >
               Tên đăng nhập (Username):
             </label>
@@ -121,12 +121,12 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
           <div>
             <label
               htmlFor="admin-password"
-              className="block text-xs font-mono uppercase tracking-wider text-slate-500 mb-2 font-medium"
+              className="block text-xs font-mono uppercase tracking-wider text-slate-700 mb-2 font-medium"
             >
               Mật khẩu (Password):
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
               <input
                 id="admin-password"
                 name="password"
@@ -138,17 +138,17 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
                   setError('');
                 }}
                 placeholder="Nhập mật khẩu"
-                className="w-full pl-10 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-600 focus:bg-white transition-all"
+                className="w-full pl-10 pr-12 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-700 focus:bg-white transition-all"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 transition-colors"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition-colors"
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-slate-400" />}
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
@@ -186,7 +186,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-emerald-600 text-white font-medium rounded-xl hover:bg-emerald-700 transition-all text-sm flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full py-3.5 bg-emerald-800 text-white font-medium rounded-xl hover:bg-emerald-900 transition-all text-sm flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>
@@ -202,6 +202,6 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
           </button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

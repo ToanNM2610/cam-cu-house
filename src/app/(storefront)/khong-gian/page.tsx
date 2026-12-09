@@ -80,7 +80,7 @@ function PlateCard({
           <Maximize2 className="w-4 h-4 text-emerald-300" />
         </div>
 
-        <div className="absolute bottom-3 left-3 right-3 flex items-center gap-1.5 text-xs font-mono text-white z-10">
+        <div className="absolute bottom-3 left-3 right-3 flex items-center gap-1.5 text-sm font-sans text-white z-10">
           <MapPin className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0" />
           <span className="truncate">{location}</span>
         </div>
@@ -96,7 +96,7 @@ function PlateCard({
         <p className="text-sm text-ink-muted leading-relaxed line-clamp-3 font-sans">
           {description}
         </p>
-        <span className="text-xs font-mono text-accent-botanical dark:text-emerald-300 font-medium block pt-1 group-hover:underline">
+        <span className="text-sm font-sans text-accent-botanical dark:text-emerald-300 font-medium block pt-1 group-hover:underline">
           {isEn ? 'Enlarge Plate →' : 'Phóng to chi tiết →'}
         </span>
       </div>
@@ -307,13 +307,13 @@ export default function KhongGianPage() {
                 />
               </div>
               <div className="p-5 space-y-2">
-                <span className="text-[11px] font-sans text-accent-botanical font-semibold block">
+                <span className="text-sm font-sans text-accent-botanical font-semibold block">
                   {highlight}
                 </span>
                 <h3 className="font-serif text-lg font-bold text-ink-primary">
                   {name}
                 </h3>
-                <p className="text-xs text-ink-muted leading-relaxed font-sans">
+                <p className="text-sm text-ink-muted leading-relaxed font-sans">
                   {desc}
                 </p>
               </div>
@@ -345,7 +345,7 @@ export default function KhongGianPage() {
           <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-forest-900 p-1.5 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle">
             <button
               onClick={() => setSelectedChapter('all')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-sans font-medium transition-colors ${
+              className={`px-3.5 py-2 rounded-xl text-sm font-sans font-medium transition-colors ${
                 selectedChapter === 'all'
                   ? 'bg-accent-botanical text-white font-semibold'
                   : 'text-ink-muted hover:text-ink-primary'
@@ -359,7 +359,7 @@ export default function KhongGianPage() {
                 <button
                   key={ch.id}
                   onClick={() => setSelectedChapter(ch.id)}
-                  className={`px-3 py-2 rounded-xl text-xs font-sans font-medium transition-colors ${
+                  className={`px-3 py-2 rounded-xl text-sm font-sans font-medium transition-colors ${
                     isChActive
                       ? 'bg-accent-botanical text-white font-semibold'
                       : 'text-ink-muted hover:text-ink-primary'
@@ -375,7 +375,7 @@ export default function KhongGianPage() {
 
         {/* Active Chapter Overview Banner */}
         {selectedChapter !== 'all' && (
-          <div className="p-4 sm:p-5 bg-forest-50 dark:bg-forest-950 rounded-2xl border border-forest-200 dark:border-forest-700 text-xs text-ink-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 sm:p-5 bg-forest-50 dark:bg-forest-950 rounded-2xl border border-forest-200 dark:border-forest-700 text-sm text-ink-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <span className="font-sans font-bold text-accent-botanical uppercase">
                 {chapters.find((c) => c.id === selectedChapter)?.title}
@@ -384,7 +384,7 @@ export default function KhongGianPage() {
                 {chapters.find((c) => c.id === selectedChapter)?.desc}
               </p>
             </div>
-            <span className="font-sans text-ink-muted text-xs self-start sm:self-auto bg-white dark:bg-forest-900 px-3 py-1 rounded-lg border border-forest-200 dark:border-forest-700">
+            <span className="font-sans text-ink-muted text-sm self-start sm:self-auto bg-white dark:bg-forest-900 px-3 py-1 rounded-lg border border-forest-200 dark:border-forest-700">
               {chapters.find((c) => c.id === selectedChapter)?.range}
             </span>
           </div>
@@ -408,7 +408,7 @@ export default function KhongGianPage() {
         <Link
           href={isEn ? '/en/about' : '/gioi-thieu'}
           prefetch={true}
-          className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-xs font-sans font-bold hover:bg-forest-50 dark:hover:bg-forest-800 border border-forest-200 dark:border-forest-700 transition-colors shadow-subtle flex items-center gap-2"
+          className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-sm font-sans font-bold hover:bg-forest-50 dark:hover:bg-forest-800 border border-forest-200 dark:border-forest-700 transition-colors shadow-subtle flex items-center gap-2"
         >
           <BookOpen className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
           <span>{isEn ? 'Read Sanctuary Story & Origins' : 'Tìm hiểu Câu chuyện Cội Nguồn'}</span>
@@ -416,7 +416,7 @@ export default function KhongGianPage() {
         <Link
           href={isEn ? '/en/menu' : '/thuc-don'}
           prefetch={true}
-          className="px-6 py-3.5 bg-accent-botanical text-white rounded-xl text-xs font-sans font-bold hover:bg-forest-800 transition-colors shadow-subtle flex items-center gap-2"
+          className="px-6 py-3.5 bg-accent-botanical text-white rounded-xl text-sm font-sans font-bold hover:bg-forest-800 transition-colors shadow-subtle flex items-center gap-2"
         >
           <UtensilsCrossed className="w-4 h-4" />
           <span>{isEn ? 'Explore Botanical Menu (~67 Items)' : 'Khám phá Thực đơn (~67 món)'}</span>
@@ -425,7 +425,7 @@ export default function KhongGianPage() {
         <Link
           href={isEn ? '/en/contact' : '/lien-he'}
           prefetch={true}
-          className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-xs font-sans font-bold hover:bg-forest-50 dark:hover:bg-forest-800 border border-forest-200 dark:border-forest-700 transition-colors shadow-subtle flex items-center gap-2"
+          className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-sm font-sans font-bold hover:bg-forest-50 dark:hover:bg-forest-800 border border-forest-200 dark:border-forest-700 transition-colors shadow-subtle flex items-center gap-2"
         >
           <Compass className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
           <span>{isEn ? 'Get Directions on Google Maps' : 'Chỉ đường Google Maps đến quán'}</span>

@@ -94,10 +94,10 @@ export default function GalleryLightboxModal() {
           {/* Top Bar */}
           <div className="absolute top-4 left-4 right-4 flex items-center justify-between text-white z-20">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs bg-white/20 px-2.5 py-1 rounded-md">
+              <span className="font-mono text-xs uppercase bg-white/20 px-2.5 py-1 rounded-md">
                 {activeLightboxPlate.id}
               </span>
-              <span className="text-xs text-white/70 font-mono hidden sm:inline">
+              <span className="text-sm text-white/80 font-sans hidden sm:inline">
                 {chapterTitle}
               </span>
             </div>
@@ -153,7 +153,7 @@ export default function GalleryLightboxModal() {
                   <h3 className="font-serif text-2xl sm:text-3xl text-white font-bold leading-snug">
                     {title}
                   </h3>
-                  <div className="flex items-center justify-center gap-1.5 text-xs text-forest-300 font-mono">
+                  <div className="flex items-center justify-center gap-1.5 text-sm text-forest-300 font-sans">
                     <MapPin className="w-3.5 h-3.5" />
                     <span>{location}</span>
                   </div>
@@ -169,7 +169,7 @@ export default function GalleryLightboxModal() {
               <p className="text-sm text-forest-100 font-serif italic leading-relaxed">
                 &ldquo;{description}&rdquo;
               </p>
-              <div className="text-[11px] font-mono text-white/50 pt-1">
+              <div className="text-sm font-sans text-white/70 pt-1">
                 {isEn
                   ? `Frame ${currentIndex + 1} / ${plates.length} • ${location} • Cẩm Cù House Dak Nong`
                   : `Khung hình ${currentIndex + 1} / ${plates.length} • ${location} • Cẩm Cù House Đăk Nông`}

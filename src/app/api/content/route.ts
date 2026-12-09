@@ -1,30 +1,49 @@
 import { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { isDatabaseReachable } from '@/lib/db-health';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { requireModuleAuth } from '@/lib/auth';
 import { logAction } from '@/lib/logger';
+import { initialSiteContent } from '@/lib/seedData';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    if (!(await isDatabaseReachable())) {
+      return apiSuccess({
+        ...initialSiteContent,
+        source: 'fallback',
+        dbConnected: false,
+      });
+    }
+
     const content = await prisma.siteContent.findUnique({
       where: { id: 'default' },
     });
 
     if (!content) {
-      return apiError('Chưa có nội dung website', 404);
+      return apiSuccess({
+        ...initialSiteContent,
+        source: 'fallback',
+        dbConnected: false,
+      });
     }
 
     return apiSuccess({
       ...content,
       philosophyCards: content.philosophyCards ? JSON.parse(content.philosophyCards) : [],
       philosophyCardsEn: content.philosophyCardsEn ? JSON.parse(content.philosophyCardsEn) : [],
+      dbConnected: true,
     });
   } catch (error) {
-    console.error('Error fetching site content:', error);
-    return apiError('Lỗi lấy dữ liệu CMS nội dung', 500);
+    console.warn('GET /api/content offline fallback:', (error as any)?.message || error);
+    return apiSuccess({
+      ...initialSiteContent,
+      source: 'fallback',
+      dbConnected: false,
+    });
   }
 }
 

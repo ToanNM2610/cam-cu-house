@@ -176,16 +176,16 @@ const HumanChallengeBox = forwardRef<HumanChallengeBoxRef, HumanChallengeBoxProp
               </label>
 
               {loading ? (
-                <span className="inline-block px-2.5 py-1 rounded-md bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-xs font-mono text-ink-muted animate-pulse">
+                <span className="inline-block px-2.5 py-1 rounded-md bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-sm font-sans text-ink-muted animate-pulse">
                   {isEn ? 'Generating math challenge...' : 'Đang tạo câu hỏi...'}
                 </span>
               ) : error ? (
-                <span className="inline-flex items-center gap-1 text-xs font-mono text-red-500">
+                <span className="inline-flex items-center gap-1 text-sm font-sans text-red-500">
                   <AlertCircle className="w-3.5 h-3.5" />
                   <span>{error}</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 font-mono font-bold text-accent-botanical dark:text-emerald-300 text-xs shadow-sm">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 font-mono font-bold text-accent-botanical dark:text-emerald-300 text-sm shadow-sm">
                   {displayFormula}
                 </span>
               )}
@@ -206,7 +206,7 @@ const HumanChallengeBox = forwardRef<HumanChallengeBoxRef, HumanChallengeBoxProp
                 onChange={(e) => handleAnswerChange(e.target.value)}
                 placeholder={isEn ? 'Answer' : 'Đáp án'}
                 aria-label={isEn ? 'Math challenge answer' : 'Đáp án phép tính'}
-                className="w-20 px-2.5 py-1.5 text-center text-xs font-mono font-bold bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 rounded-lg text-ink-primary placeholder:text-ink-muted/50 focus:outline-none focus:border-accent-botanical focus:ring-1 focus:ring-accent-botanical disabled:opacity-50 transition-all"
+                className="w-20 px-2.5 py-1.5 text-center text-sm font-mono font-bold bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 rounded-lg text-ink-primary placeholder:text-ink-muted/50 focus:outline-none focus:border-accent-botanical focus:ring-1 focus:ring-accent-botanical disabled:opacity-50 transition-all"
               />
               {challengeAnswer.trim().length > 0 && (
                 <div className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-emerald-600 dark:text-emerald-400">

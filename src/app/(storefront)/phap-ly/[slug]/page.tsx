@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { isDatabaseReachable } from '@/lib/db-health';
 import { ArrowLeft, Shield, FileText, CheckCircle2 } from 'lucide-react';
 import FooterSection from '@/components/home/FooterSection';
 import type { Metadata } from 'next';
@@ -60,34 +61,36 @@ const LEGAL_FALLBACKS: Record<
 };
 
 async function findLegalRecord(slug: string) {
-  const legal = await prisma.legalPage.findUnique({ where: { slug } }).catch(() => null);
-  if (legal && legal.published) {
-    return {
-      slug: legal.slug,
-      titleVi: legal.titleVi,
-      titleEn: legal.titleEn,
-      contentVi: legal.contentVi,
-      contentEn: legal.contentEn,
-      seoTitleVi: legal.seoTitleVi,
-      seoTitleEn: legal.seoTitleEn,
-      seoDescVi: legal.seoDescVi,
-      seoDescEn: legal.seoDescEn,
-    };
-  }
+  if (await isDatabaseReachable()) {
+    const legal = await prisma.legalPage.findUnique({ where: { slug } }).catch(() => null);
+    if (legal && legal.published) {
+      return {
+        slug: legal.slug,
+        titleVi: legal.titleVi,
+        titleEn: legal.titleEn,
+        contentVi: legal.contentVi,
+        contentEn: legal.contentEn,
+        seoTitleVi: legal.seoTitleVi,
+        seoTitleEn: legal.seoTitleEn,
+        seoDescVi: legal.seoDescVi,
+        seoDescEn: legal.seoDescEn,
+      };
+    }
 
-  const staticFallback = await prisma.staticPage.findUnique({ where: { slug } }).catch(() => null);
-  if (staticFallback && staticFallback.published) {
-    return {
-      slug: staticFallback.slug,
-      titleVi: staticFallback.title,
-      titleEn: staticFallback.titleEn || staticFallback.title,
-      contentVi: staticFallback.content,
-      contentEn: staticFallback.contentEn || staticFallback.content,
-      seoTitleVi: staticFallback.metaTitle,
-      seoTitleEn: staticFallback.metaTitle,
-      seoDescVi: staticFallback.metaDescription,
-      seoDescEn: staticFallback.metaDescription,
-    };
+    const staticFallback = await prisma.staticPage.findUnique({ where: { slug } }).catch(() => null);
+    if (staticFallback && staticFallback.published) {
+      return {
+        slug: staticFallback.slug,
+        titleVi: staticFallback.title,
+        titleEn: staticFallback.titleEn || staticFallback.title,
+        contentVi: staticFallback.content,
+        contentEn: staticFallback.contentEn || staticFallback.content,
+        seoTitleVi: staticFallback.metaTitle,
+        seoTitleEn: staticFallback.metaTitle,
+        seoDescVi: staticFallback.metaDescription,
+        seoDescEn: staticFallback.metaDescription,
+      };
+    }
   }
 
   const builtIn = LEGAL_FALLBACKS[slug];
@@ -175,7 +178,7 @@ export default async function LegalDocumentPage({ params }: LegalPageProps) {
             {title}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-ink-muted pt-1">
+          <div className="flex flex-wrap items-center gap-3 text-sm font-sans text-ink-muted pt-1">
             <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{isEn ? 'Active Policy' : 'Chính sách hiện hành'}</span>

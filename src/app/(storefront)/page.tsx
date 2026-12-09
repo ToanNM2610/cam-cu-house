@@ -69,7 +69,7 @@ function BestSellerCard({ item, isEn }: { item: MenuItem; isEn: boolean }) {
             {name}
           </h3>
           {highlight && (
-            <span className="text-[11px] font-mono uppercase tracking-wider text-accent-earth bg-moss-soft px-2 py-0.5 rounded-[4px] border terroir-rule font-semibold inline-flex items-center gap-1">
+            <span className="text-xs font-mono uppercase tracking-wider text-accent-earth bg-moss-soft px-2 py-0.5 rounded-[4px] border terroir-rule font-semibold inline-flex items-center gap-1">
               <Sparkles className="w-2.5 h-2.5" />
               {highlight}
             </span>
@@ -82,7 +82,7 @@ function BestSellerCard({ item, isEn }: { item: MenuItem; isEn: boolean }) {
       </div>
 
       {note && (
-        <p className="text-xs font-serif italic text-accent-earth mt-1">
+        <p className="text-sm font-serif italic text-accent-earth mt-1">
           {note}
         </p>
       )}
@@ -91,7 +91,7 @@ function BestSellerCard({ item, isEn }: { item: MenuItem; isEn: boolean }) {
         {desc}
       </p>
 
-      <div className="mt-2 flex items-center justify-between text-xs font-mono text-ink-muted">
+      <div className="mt-2 flex items-center justify-between text-sm font-sans text-ink-muted">
         <span>{categoryLabel}</span>
         <span className="text-accent-botanical dark:text-emerald-300 font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
           <span>{isEn ? 'Tasting ledger' : 'Xem thực đơn'}</span>
@@ -103,30 +103,10 @@ function BestSellerCard({ item, isEn }: { item: MenuItem; isEn: boolean }) {
 }
 
 export default function HomePage() {
-  const { data, content, language } = useApp();
+  const { data, content, language, comments } = useApp();
   const c = content || data.content;
   const s = data.settings;
   const isEn = language === 'en';
-
-  // Approved reviews & dynamic recommendation metrics
-  const [comments, setComments] = React.useState<GuestComment[]>([]);
-  React.useEffect(() => {
-    let isMounted = true;
-    async function loadComments() {
-      try {
-        const res = await fetch('/api/comments');
-        if (res.ok) {
-          const json = await res.json();
-          const list: GuestComment[] = Array.isArray(json) ? json : json.data || [];
-          if (isMounted) setComments(list);
-        }
-      } catch {}
-    }
-    loadComments();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   const approvedComments = React.useMemo(() => {
     return (comments || []).filter((cm) => cm.status === 'APPROVED');
@@ -219,7 +199,7 @@ export default function HomePage() {
           {/* Top Status & Recommendation Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-forest-200/60 dark:border-forest-700/40 mb-8 lg:mb-12">
             <OpenStatusBadge />
-            <div className="flex items-center gap-2.5 text-xs font-sans text-ink-muted">
+            <div className="flex items-center gap-2.5 text-sm font-sans text-ink-muted">
               {approvedCount > 0 && (
                 <>
                   <span className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 shadow-subtle">
@@ -271,7 +251,7 @@ export default function HomePage() {
                 <p className="font-serif text-xl sm:text-2xl text-accent-earth italic leading-relaxed">
                   &ldquo;{heroTagline}&rdquo;
                 </p>
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-sans text-ink-muted pt-0.5">
+                <div className="flex items-center gap-2 text-sm font-sans text-ink-muted pt-0.5">
                   <MapPin className="w-3.5 h-3.5 text-accent-botanical dark:text-emerald-300 flex-shrink-0" />
                   <span>{heroAddress}</span>
                 </div>
@@ -318,11 +298,11 @@ export default function HomePage() {
                     loading="eager"
                   />
                   <div className="absolute inset-x-3 bottom-3 p-3.5 rounded-[4px] bg-black/65 backdrop-blur-md border border-white/15 text-white">
-                    <div className="flex items-center justify-between text-xs font-mono text-emerald-300 mb-1">
+                    <div className="flex items-center justify-between text-xs uppercase font-mono text-emerald-300 mb-1">
                       <span>FIG. 01</span>
                       <span>GIA NGHĨA · 600M</span>
                     </div>
-                    <p className="text-xs font-sans text-white/95 leading-snug">
+                    <p className="text-sm font-sans text-white/95 leading-snug">
                       {isEn ? (c?.heroCaptionEn || 'Streamside Sanctuary, Dong Gia Nghia') : (c?.heroCaption || 'Không gian bên suối đá, Đông Gia Nghĩa')}
                     </p>
                   </div>
@@ -332,7 +312,7 @@ export default function HomePage() {
           </div>
 
           {/* Bottom Quick Feature Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-8 mt-10 border-t border-forest-200 dark:border-forest-700 text-xs font-sans text-ink-muted">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-8 mt-10 border-t border-forest-200 dark:border-forest-700 text-sm font-sans text-ink-muted">
             <div className="p-3 bg-white dark:bg-forest-900 rounded-xl border border-forest-200 dark:border-forest-700">
               <span className="block text-ink-primary font-bold text-base font-serif">
                 {isEn ? '18 Stream Tables' : '18 Bàn View Suối'}
@@ -402,7 +382,7 @@ export default function HomePage() {
           <p className="text-base text-accent-earth font-serif italic">
             {philosophyLead}
           </p>
-          <p className="text-xs sm:text-sm text-ink-muted leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-ink-muted leading-relaxed max-w-2xl mx-auto">
             {philosophyStory}
           </p>
         </div>
@@ -463,14 +443,14 @@ export default function HomePage() {
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
               {isEn ? (c?.menuTitleEn || 'Authentic Dak Nong Flavors') : (c?.menuTitle || 'Hương Vị Đặc Trưng Đăk Nông')}
             </h2>
-            <p className="text-xs sm:text-sm text-ink-muted font-sans">
+            <p className="text-sm text-ink-muted font-sans">
               {isEn ? (c?.menuSubtitleEn || 'Top favorite handcrafted drinks recommended by guests at Cẩm Cù House.') : (c?.menuSubtitle || 'Những món đồ uống được thực khách yêu thích và đề xuất nhiều nhất tại Cẩm Cù House.')}
             </p>
           </div>
 
           <Link
             href={isEn ? '/en/menu' : '/thuc-don'}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-sm font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
           >
             <span>{isEn ? 'View all 67 items' : 'Xem toàn bộ 67 món'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -500,14 +480,14 @@ export default function HomePage() {
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
               {isEn ? (c?.spaceTitleEn || 'Photographic Sanctuary Plates') : (c?.spaceTitle || 'Không Gian Suối Mát & Hoa Cẩm Cù')}
             </h2>
-            <p className="text-xs sm:text-sm text-ink-muted font-sans">
+            <p className="text-sm text-ink-muted font-sans">
               {isEn ? (c?.spaceSubtitleEn || 'Visual documentation of our 4 streamside zones.') : (c?.spaceSubtitle || 'Trải nghiệm không gian suối mát rượi, bàn ghế gỗ mộc và giàn hoa lan Cẩm Cù tinh khôi.')}
             </p>
           </div>
 
           <Link
             href={isEn ? '/en/space' : '/khong-gian'}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-sm font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
           >
             <span>{isEn ? 'View all 30 plates' : 'Xem toàn bộ 30 bản khắc'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -533,12 +513,12 @@ export default function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                       />
-                      <div className="absolute top-3 left-3 bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-[4px] text-xs font-mono font-bold text-white border border-white/15">
+                      <div className="absolute top-3 left-3 bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-[4px] text-xs uppercase font-mono font-bold text-white border border-white/15">
                         {plate.id}
                       </div>
                     </div>
                     <div className="p-4 space-y-1">
-                      <div className="text-xs font-mono text-accent-earth flex items-center gap-1">
+                      <div className="text-sm font-sans text-accent-earth flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-accent-botanical shrink-0" />
                         <span>{location}</span>
                       </div>
@@ -575,14 +555,14 @@ export default function HomePage() {
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
               {isEn ? (c?.reviewsTitleEn || 'Voices From Beside The Stream') : (c?.reviewsTitle || 'Những Lời Chia Sẻ Ấm Áp Bên Suối')}
             </h2>
-            <p className="text-xs sm:text-sm text-ink-muted font-sans">
+            <p className="text-sm text-ink-muted font-sans">
               {isEn ? (c?.reviewsSubtitleEn || 'Verified guest reviews from travelers and locals visiting Cẩm Cù House.') : (c?.reviewsSubtitle || 'Đánh giá chân thực từ thực khách địa phương và du khách gần xa khi ghé thăm quán.')}
             </p>
           </div>
 
           <Link
             href={isEn ? '/en/reviews' : '/khach-hang'}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-xs font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-100 dark:bg-forest-900 text-accent-botanical dark:text-emerald-300 text-sm font-sans font-medium hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors self-start md:self-auto"
           >
             <span>{isEn ? 'View all reviews & stories' : 'Xem toàn bộ cảm nhận & dấu ấn'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -606,7 +586,7 @@ export default function HomePage() {
           <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
             {isEn ? (c?.newsTitleEn || 'Happenings & Seasonal Programs') : (c?.newsTitle || 'Hoạt Động & Sự Kiện Theo Mùa')}
           </h2>
-          <p className="text-xs sm:text-sm text-ink-muted font-sans">
+          <p className="text-sm text-ink-muted font-sans">
             {isEn ? (c?.newsSubtitleEn || 'Stay updated with peaceful happenings and warm gatherings by the stream.') : (c?.newsSubtitle || 'Cập nhật lịch hoạt động và những chương trình ấm cúng tại quán.')}
           </p>
         </div>
@@ -633,12 +613,12 @@ export default function HomePage() {
                   )}
 
                   <div className="p-6 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-sans uppercase font-bold text-accent-botanical bg-forest-100 dark:bg-forest-800 px-2.5 py-1 rounded-full">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-sans uppercase font-bold text-accent-botanical bg-forest-100 dark:bg-forest-800 px-2.5 py-1 rounded-full">
                         {evBadge}
                       </span>
-                      <span className="text-xs font-sans text-ink-muted flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-accent-botanical" />
+                      <span className="text-sm font-sans text-ink-muted flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-accent-botanical" />
                         {evSchedule}
                       </span>
                     </div>
@@ -648,18 +628,18 @@ export default function HomePage() {
                     </h3>
 
                     {evSubtitle && (
-                      <p className="text-xs font-sans text-accent-earth font-semibold">
+                      <p className="text-sm font-sans text-accent-earth font-semibold">
                         {evSubtitle}
                       </p>
                     )}
 
-                    <p className="text-xs text-ink-muted leading-relaxed font-sans">
+                    <p className="text-sm text-ink-muted leading-relaxed font-sans">
                       {evDesc}
                     </p>
                   </div>
 
                   <div className="p-6 pt-0">
-                    <div className="pt-4 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between text-xs">
+                    <div className="pt-4 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between text-sm">
                       <span className="font-sans text-ink-muted">
                         {isEn ? 'Cẩm Cù House • Beside Stream' : 'Cẩm Cù House • Bên bờ suối'}
                       </span>
@@ -667,7 +647,7 @@ export default function HomePage() {
                         href="tel:0382851688"
                         className="text-accent-botanical dark:text-emerald-300 font-medium hover:underline flex items-center gap-1 font-sans"
                       >
-                        <Phone className="w-3 h-3" />
+                        <Phone className="w-3.5 h-3.5" />
                         <span>0382 851 688</span>
                       </a>
                     </div>
@@ -682,7 +662,7 @@ export default function HomePage() {
         <div className="mt-10 text-center">
           <Link
             href={isEn ? '/en/news' : '/su-kien'}
-            className="inline-flex items-center gap-2 px-6 py-3.5 bg-white dark:bg-forest-900 border border-forest-300 dark:border-forest-700 text-ink-primary hover:border-accent-botanical hover:text-accent-botanical rounded-xl text-xs font-sans font-semibold transition-all shadow-subtle active:scale-95"
+            className="inline-flex items-center gap-2 px-6 py-3.5 bg-white dark:bg-forest-900 border border-forest-300 dark:border-forest-700 text-ink-primary hover:border-accent-botanical hover:text-accent-botanical rounded-xl text-sm font-sans font-semibold transition-all shadow-subtle active:scale-95"
           >
             <Sparkles className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
             <span>{isEn ? 'View all events & happenings by the stream' : 'Xem tất cả sự kiện & hoạt động bên suối'}</span>

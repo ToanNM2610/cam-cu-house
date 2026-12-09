@@ -211,10 +211,24 @@ const parentGroups: ParentNavGroup[] = [
 // Fallback cast for AdminCMSHome with activeSubPage prop
 const CMSHome = AdminCMSHome as React.ComponentType<{ activeSubPage?: string }>;
 
-export default function AdminPageClient({ initialTab = 'dashboard' }: { initialTab?: AdminTab }) {
-  const [checkingAuth, setCheckingAuth] = useState(true);
-  const [currentUser, setCurrentUser] = useState<AdminUserSafe | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab === 'home-cms' ? 'page-home' : initialTab);
+export default function AdminPageClient({
+  initialTab = 'dashboard',
+  initialUser = null,
+  authPrechecked = false,
+}: {
+  initialTab?: AdminTab;
+  initialUser?: AdminUserSafe | null;
+  authPrechecked?: boolean;
+}) {
+  const [checkingAuth, setCheckingAuth] = useState(!authPrechecked);
+  const [currentUser, setCurrentUser] = useState<AdminUserSafe | null>(initialUser);
+  const [activeTab, setActiveTab] = useState<AdminTab>(
+    initialUser && initialTab === 'dashboard'
+      ? (getDefaultTabForRole(initialUser.role) as AdminTab)
+      : initialTab === 'home-cms'
+      ? 'page-home'
+      : initialTab
+  );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [vnTime, setVnTime] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -358,8 +372,12 @@ export default function AdminPageClient({ initialTab = 'dashboard' }: { initialT
     return () => clearInterval(interval);
   }, []);
 
-  // Check existing session on load
+  // Check existing session on load (skip client /api/auth/me call when SSR already verified cookie state)
   useEffect(() => {
+    if (authPrechecked) {
+      setCheckingAuth(false);
+      return;
+    }
     const verifySession = async () => {
       try {
         const res = await fetch('/api/auth/me', { cache: 'no-store', credentials: 'include' });
@@ -380,7 +398,7 @@ export default function AdminPageClient({ initialTab = 'dashboard' }: { initialT
       }
     };
     verifySession();
-  }, [initialTab]);
+  }, [initialTab, authPrechecked]);
 
   const handleLogout = async () => {
     try {

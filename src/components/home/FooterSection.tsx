@@ -8,39 +8,15 @@ import { useApp } from '@/context/AppContext';
 
 export default function FooterSection() {
   const pathname = usePathname();
-  const { data, language, content } = useApp();
+  const { data, language, content, comments } = useApp();
 
-  const [approvedCount, setApprovedCount] = React.useState<number | null>(null);
-  const [recommendedCount, setRecommendedCount] = React.useState<number>(0);
-  const [recommendedPercent, setRecommendedPercent] = React.useState<number>(100);
-
-  React.useEffect(() => {
-    let isMounted = true;
-    async function fetchStats() {
-      try {
-        const res = await fetch('/api/comments');
-        if (res.ok) {
-          const json = await res.json();
-          const list: any[] = Array.isArray(json) ? json : json.data || [];
-          const approved = list.filter((c) => c.status === 'APPROVED');
-          if (isMounted) {
-            setApprovedCount(approved.length);
-            if (approved.length > 0) {
-              const rec = approved.filter((c) => (c.rating ?? 5) >= 4).length;
-              setRecommendedCount(rec);
-              setRecommendedPercent(Math.round((rec / approved.length) * 100));
-            }
-          }
-        }
-      } catch {
-        if (isMounted) setApprovedCount(0);
-      }
-    }
-    fetchStats();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const approvedComments = React.useMemo(
+    () => (comments || []).filter((c) => c.status === 'APPROVED'),
+    [comments]
+  );
+  const approvedCount = approvedComments.length;
+  const recommendedCount = approvedComments.filter((c) => (c.rating ?? 5) >= 4).length;
+  const recommendedPercent = approvedCount > 0 ? Math.round((recommendedCount / approvedCount) * 100) : 0;
 
   const [isAdminHost, setIsAdminHost] = React.useState(false);
 
@@ -80,12 +56,12 @@ export default function FooterSection() {
                 CẨM CÙ <span className="font-normal italic text-emerald-300">HOUSE</span>
               </span>
             </Link>
-            <p className="text-xs text-forest-200/90 leading-relaxed font-serif italic max-w-sm">
+            <p className="text-sm text-forest-200/90 leading-relaxed font-serif italic max-w-sm">
               &ldquo;{tagline}&rdquo;
             </p>
             {/* Real verified social proof badge: cleanly hidden if approved review count === 0 */}
-            {approvedCount !== null && approvedCount > 0 && (
-              <div className="inline-flex items-center gap-1.5 p-3 bg-white/5 rounded-xl border border-white/10 text-xs font-mono text-emerald-400">
+            {approvedCount > 0 && (
+              <div className="inline-flex items-center gap-1.5 p-3 bg-white/5 rounded-xl border border-white/10 text-sm font-sans text-emerald-400">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>
                   {isEn
@@ -102,7 +78,7 @@ export default function FooterSection() {
                   href={s.links.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-mono transition-colors"
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-sans transition-colors"
                 >
                   Facebook
                 </a>
@@ -112,7 +88,7 @@ export default function FooterSection() {
                   href={s.links.tiktok}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-mono transition-colors"
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-sans transition-colors"
                 >
                   TikTok
                 </a>
@@ -122,7 +98,7 @@ export default function FooterSection() {
                   href={s.links.youtube}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-mono transition-colors"
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-sans transition-colors"
                 >
                   YouTube
                 </a>
@@ -132,7 +108,7 @@ export default function FooterSection() {
                   href={s.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-mono transition-colors"
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-sans transition-colors"
                 >
                   WhatsApp
                 </a>
@@ -142,7 +118,7 @@ export default function FooterSection() {
                   href={s.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-mono transition-colors"
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-sans transition-colors"
                 >
                   Instagram
                 </a>
@@ -152,10 +128,10 @@ export default function FooterSection() {
 
           {/* 7 Quick Navigation Corporate Pages (2 cols) */}
           <div className="lg:col-span-2 space-y-4">
-            <h4 className="text-xs font-sans uppercase tracking-wider text-emerald-400 font-semibold">
+            <h2 className="text-xs font-sans uppercase tracking-wider text-emerald-400 font-semibold">
               {isEn ? 'CORPORATE PAGES' : 'TRANG DOANH NGHIỆP'}
-            </h4>
-            <ul className="space-y-2.5 text-xs font-sans">
+            </h2>
+            <ul className="space-y-2.5 text-sm font-sans">
               <li>
                 <Link href={isEn ? '/en' : '/'} className="text-forest-200/80 hover:text-white transition-colors">
                   {isEn ? 'Home' : 'Trang chủ'}
@@ -208,10 +184,10 @@ export default function FooterSection() {
 
           {/* Contact & Hotlines (3 cols) */}
           <div className="lg:col-span-3 space-y-4">
-            <h4 className="text-xs font-sans uppercase tracking-wider text-emerald-400 font-semibold">
+            <h2 className="text-xs font-sans uppercase tracking-wider text-emerald-400 font-semibold">
               {isEn ? 'DIRECT CONTACT' : 'LIÊN HỆ TRỰC TIẾP'}
-            </h4>
-            <div className="space-y-3 text-xs leading-relaxed">
+            </h2>
+            <div className="space-y-3 text-sm leading-relaxed">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
                 <span>{address}</span>
@@ -273,7 +249,7 @@ export default function FooterSection() {
                   href={s.links.googleMaps}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700/50 hover:bg-emerald-700 text-white rounded-xl text-xs font-medium transition-all border border-emerald-500/30"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700/50 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-all border border-emerald-500/30"
                 >
                   <Compass className="w-3.5 h-3.5" />
                   <span>{isEn ? 'Google Maps Directions' : 'Google Maps chỉ đường'}</span>
@@ -285,10 +261,10 @@ export default function FooterSection() {
 
           {/* Operating Hours (3 cols) */}
           <div className="lg:col-span-3 space-y-4">
-            <h4 className="text-xs font-sans uppercase tracking-wider text-emerald-400 font-semibold">
+            <h2 className="text-xs font-sans uppercase tracking-wider text-emerald-400 font-semibold">
               {isEn ? 'OPERATING HOURS (GMT+7)' : 'GIỜ ĐÓN KHÁCH (GMT+7)'}
-            </h4>
-            <div className="space-y-2.5 text-xs font-sans">
+            </h2>
+            <div className="space-y-2.5 text-sm font-sans">
               <div className="p-2.5 bg-white/5 rounded-xl border border-white/10 space-y-1">
                 <span className="text-forest-200 block">
                   {isEn ? 'Monday – Thursday:' : 'Thứ Hai – Thứ Năm:'}
@@ -300,7 +276,7 @@ export default function FooterSection() {
                   {isEn ? 'Friday – Sunday:' : 'Thứ Sáu – Chủ Nhật:'}
                 </span>
                 <span className="text-emerald-300 font-bold">{friSunHours}</span>
-                <span className="text-xs text-forest-200 block">
+                <span className="text-sm text-forest-200 block">
                   {isEn ? '(Late stream view & serene nights)' : '(Mở muộn ngắm suối đêm yên bình)'}
                 </span>
               </div>
@@ -309,13 +285,13 @@ export default function FooterSection() {
         </div>
 
         {/* Legal Bottom Bar */}
-        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-mono text-forest-200">
+        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm font-sans text-forest-200">
           <div>
             © {new Date().getFullYear()} Cẩm Cù House. {isEn ? 'All rights reserved.' : 'Tất cả quyền được bảo lưu.'}
           </div>
 
           {/* Legal Policy Links */}
-          <div className="flex flex-wrap items-center justify-center md:justify-end gap-3 sm:gap-4 text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-3 sm:gap-4 text-sm font-sans">
             <Link
               href={`${legalPrefix}/chinh-sach-bao-mat`}
               className="hover:text-emerald-300 underline transition-colors"

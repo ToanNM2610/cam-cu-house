@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { prisma } from './prisma';
+import { isDatabaseReachable } from './db-health';
 
 const VI_TO_EN_ROUTE_MAP: Record<string, string> = {
   '/': '',
@@ -57,7 +58,13 @@ export async function getPageSeoMetadata(
   if (!locale) {
     try {
       const headersList = headers();
-      locale = (headersList.get('x-locale') || 'vi') as 'vi' | 'en';
+      const pathname = headersList.get('x-pathname') || '';
+      const headerLocale = headersList.get('x-locale');
+      if (pathname === '/en' || pathname.startsWith('/en/') || headerLocale === 'en') {
+        locale = 'en';
+      } else {
+        locale = 'vi';
+      }
     } catch {
       locale = 'vi';
     }
@@ -85,49 +92,51 @@ export async function getPageSeoMetadata(
   const enCanonical = `https://camcuhouse.online/en${enSubpath}`;
   const currentCanonical = isEn ? enCanonical : viCanonical;
 
-  try {
-    const seo = await prisma.pageSeo.findUnique({
-      where: { route },
-    });
+  if (await isDatabaseReachable()) {
+    try {
+      const seo = await prisma.pageSeo.findUnique({
+        where: { route },
+      });
 
-    if (seo) {
-      const resolvedTitle = isEn
-        ? seo.metaTitleEn || seo.metaTitleVi || defaultTitle
-        : seo.metaTitleVi || defaultTitle;
-      const resolvedDesc = isEn
-        ? seo.metaDescEn || seo.metaDescVi || defaultDesc
-        : seo.metaDescVi || defaultDesc;
+      if (seo) {
+        const resolvedTitle = isEn
+          ? seo.metaTitleEn || seo.metaTitleVi || defaultTitle
+          : seo.metaTitleVi || defaultTitle;
+        const resolvedDesc = isEn
+          ? seo.metaDescEn || seo.metaDescVi || defaultDesc
+          : seo.metaDescVi || defaultDesc;
 
-      return {
-        ...defaultMeta,
-        title: resolvedTitle,
-        description: resolvedDesc,
-        alternates: {
-          canonical: currentCanonical,
-          languages: {
-            'vi-VN': viCanonical,
-            'en-US': enCanonical,
-            'x-default': viCanonical,
-          },
-        },
-        openGraph: {
+        return {
+          ...defaultMeta,
           title: resolvedTitle,
           description: resolvedDesc,
-          url: currentCanonical,
-          siteName: 'Cẩm Cù House',
-          locale: isEn ? 'en_US' : 'vi_VN',
-          type: 'website',
-          images: seo.ogImage
-            ? [{ url: seo.ogImage }]
-            : [{ url: 'https://camcuhouse.online/uploads/gallery/fig-01.jpg' }],
-        },
-        robots: seo.noIndex
-          ? { index: false, follow: false }
-          : { index: true, follow: true },
-      };
+          alternates: {
+            canonical: currentCanonical,
+            languages: {
+              'vi-VN': viCanonical,
+              'en-US': enCanonical,
+              'x-default': viCanonical,
+            },
+          },
+          openGraph: {
+            title: resolvedTitle,
+            description: resolvedDesc,
+            url: currentCanonical,
+            siteName: 'Cẩm Cù House',
+            locale: isEn ? 'en_US' : 'vi_VN',
+            type: 'website',
+            images: seo.ogImage
+              ? [{ url: seo.ogImage }]
+              : [{ url: 'https://camcuhouse.online/uploads/gallery/fig-01.jpg' }],
+          },
+          robots: seo.noIndex
+            ? { index: false, follow: false }
+            : { index: true, follow: true },
+        };
+      }
+    } catch (err) {
+      console.warn(`[SEO] Live PageSeo lookup fallback for ${route}:`, err);
     }
-  } catch (err) {
-    console.warn(`[SEO] Live PageSeo lookup fallback for ${route}:`, err);
   }
 
   return {

@@ -1,4 +1,7 @@
 import AdminPageClient from "@/components/admin/AdminPageClient";
+import { getSessionUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Search Console | Cẩm Cù Admin",
@@ -8,6 +11,7 @@ export const metadata = {
   },
 };
 
-export default function AdminSearchConsolePage() {
-  return <AdminPageClient initialTab="searchConsole" />;
+export default async function AdminSearchConsolePage() {
+  const initialUser = await getSessionUser().catch(() => null);
+  return <AdminPageClient initialTab="searchConsole" initialUser={initialUser} authPrechecked />;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { DatabaseSchema, SpatialPlate, SiteContent } from '@/types';
+import { DatabaseSchema, SpatialPlate, SiteContent, GuestComment } from '@/types';
 import { initialDbData } from '@/lib/seedData';
 
 export type Language = 'vi' | 'en';
@@ -12,6 +12,12 @@ interface AppContextType {
   content: SiteContent;
   isLoading: boolean;
   refreshData: () => Promise<void>;
+
+  // Shared Guest Comments (single deduplicated fetch across storefront)
+  comments: GuestComment[];
+  commentsLoading: boolean;
+  commentsConnected: boolean;
+  refreshComments: () => Promise<void>;
 
   // Bilingual Engine
   language: Language;
@@ -54,6 +60,9 @@ export function AppProvider({
 }) {
   const [data, setData] = useState<DatabaseSchema>(initialDbData);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [comments, setComments] = useState<GuestComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState<boolean>(true);
+  const [commentsConnected, setCommentsConnected] = useState<boolean>(true);
 
   // Language & Theme State
   const [language, setLanguageState] = useState<Language>(initialLanguage);
@@ -162,8 +171,21 @@ export function AppProvider({
     setTheme(nextTheme);
   };
 
-  // Fetch / Sync Data
+  // Fetch / Sync Data (skip storefront polling on /admin)
+  const isAdminRoute = () => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.pathname.startsWith('/admin') ||
+      window.location.hostname.startsWith('admin.') ||
+      window.location.host.startsWith('admin.')
+    );
+  };
+
   const fetchData = useCallback(async () => {
+    if (isAdminRoute()) {
+      setIsLoading(false);
+      return;
+    }
     try {
       const res = await fetch('/api/bootstrap', { cache: 'no-store' });
       if (res.ok) {
@@ -177,17 +199,41 @@ export function AppProvider({
     }
   }, []);
 
+  const fetchComments = useCallback(async () => {
+    if (isAdminRoute()) {
+      setCommentsLoading(false);
+      return;
+    }
+    try {
+      const res = await fetch('/api/comments', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        const list: GuestComment[] = Array.isArray(json) ? json : json.data || [];
+        setComments(list);
+        setCommentsConnected(json?.dbConnected !== false);
+      } else {
+        setCommentsConnected(false);
+      }
+    } catch {
+      setCommentsConnected(false);
+    } finally {
+      setCommentsLoading(false);
+    }
+  }, []);
+
   // Real-time zero-delay BroadcastChannel sync + single initial fetch on mount
   useEffect(() => {
     fetchData();
+    fetchComments();
 
     let channel: BroadcastChannel | null = null;
-    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+    if (!isAdminRoute() && typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       try {
         channel = new BroadcastChannel('camcu_cms_sync');
         channel.onmessage = (event) => {
           if (event.data?.type === 'CMS_UPDATED' || event.data === 'sync' || event.data?.action) {
             fetchData();
+            fetchComments();
           }
         };
       } catch (err) {
@@ -200,7 +246,7 @@ export function AppProvider({
         channel.close();
       }
     };
-  }, [fetchData]);
+  }, [fetchData, fetchComments]);
 
   const openLightbox = (plate: SpatialPlate) => setActiveLightboxPlate(plate);
   const closeLightbox = () => setActiveLightboxPlate(null);
@@ -215,6 +261,10 @@ export function AppProvider({
         content: data.content,
         isLoading,
         refreshData: fetchData,
+        comments,
+        commentsLoading,
+        commentsConnected,
+        refreshComments: fetchComments,
         language,
         setLanguage,
         theme,

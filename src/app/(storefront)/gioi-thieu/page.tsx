@@ -109,14 +109,14 @@ export default function GioiThieuPage() {
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <Link
               href={isEn ? '/en/space' : '/khong-gian'}
-              className="px-6 py-3 bg-accent-botanical text-white rounded-xl text-xs font-sans font-semibold hover:bg-forest-800 transition-all shadow-subtle flex items-center gap-2"
+              className="px-6 py-3 bg-accent-botanical text-white rounded-xl text-sm font-sans font-semibold hover:bg-forest-800 transition-all shadow-subtle flex items-center gap-2"
             >
               <span>{isEn ? 'Explore Spatial Gallery (30 Plates)' : 'Xem bộ sưu tập 30 góc không gian'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link
               href={isEn ? '/en/menu' : '/thuc-don'}
-              className="px-6 py-3 bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-primary rounded-xl text-xs font-sans font-semibold hover:bg-forest-50 dark:hover:bg-forest-800 transition-all shadow-subtle"
+              className="px-6 py-3 bg-white dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-primary rounded-xl text-sm font-sans font-semibold hover:bg-forest-50 dark:hover:bg-forest-800 transition-all shadow-subtle"
             >
               <span>{isEn ? 'View Menu (~67 Items)' : 'Thực đơn 67 món'}</span>
             </Link>
@@ -141,7 +141,7 @@ export default function GioiThieuPage() {
           <p className="terroir-dropcap text-sm sm:text-base text-ink-muted leading-relaxed whitespace-pre-line font-sans">
             {brandStoryContent}
           </p>
-          <div className="p-5 bg-moss-soft rounded-[6px] border terroir-rule text-xs sm:text-sm font-sans text-ink-muted leading-relaxed">
+          <div className="p-5 bg-moss-soft rounded-[6px] border terroir-rule text-sm font-sans text-ink-muted leading-relaxed">
             <span className="font-bold text-ink-primary block mb-1 font-serif">
               {isEn ? 'Cẩm Cù Philosophy:' : 'Triết lý Cẩm Cù:'}
             </span>
@@ -171,7 +171,7 @@ export default function GioiThieuPage() {
                 <h3 className="font-serif text-xl font-bold text-ink-primary">
                   {isEn ? 'Natural Mountain Stream' : 'Con Suối Tự Nhiên'}
                 </h3>
-                <p className="text-xs text-ink-muted leading-relaxed font-sans">
+                <p className="text-sm text-ink-muted leading-relaxed font-sans">
                   {isEn
                     ? 'Pure transparent freshwater cascading over basalt river boulders, delivering year-round coolness 3–4°C lower than city streets.'
                     : 'Mặt nước trong vắt len qua những ghềnh đá cuội tự nhiên, mang lại luồng gió mát lành quanh năm, nhiệt độ luôn thấp hơn phố xá 3–4°C.'}
@@ -188,7 +188,7 @@ export default function GioiThieuPage() {
                 <h3 className="font-serif text-xl font-bold text-ink-primary">
                   {isEn ? 'Dak Nong Basalt Coffee' : 'Cà Phê Bazan Đăk Nông'}
                 </h3>
-                <p className="text-xs text-ink-muted leading-relaxed font-sans">
+                <p className="text-sm text-ink-muted leading-relaxed font-sans">
                   {isEn
                     ? 'Native Robusta beans nourished by mineral-rich volcanic red soil, traditionally wood-roasted to preserve intense botanical depth.'
                     : 'Hạt Robusta bản địa sinh trưởng trên đất đỏ núi lửa bazan giàu khoáng chất, được rang củi mộc theo bí quyết truyền thống đậm đà và sâu lắng.'}
@@ -205,7 +205,7 @@ export default function GioiThieuPage() {
                 <h3 className="font-serif text-xl font-bold text-ink-primary">
                   {isEn ? 'Pure Botanical Tonics' : 'Thảo Mộc Xanh Sạch'}
                 </h3>
-                <p className="text-xs text-ink-muted leading-relaxed font-sans">
+                <p className="text-sm text-ink-muted leading-relaxed font-sans">
                   {isEn
                     ? 'Home garden remedies of male papaya blossoms with forest honey, fresh highland ginger, and cold-pressed kale to detoxify and revive.'
                     : 'Những bài thuốc dân gian từ hoa đu đủ đực chưng mật ong rừng, gừng tươi, cải Kale hữu cơ thanh lọc cơ thể và nuôi dưỡng sức khỏe an lành.'}
@@ -220,7 +220,7 @@ export default function GioiThieuPage() {
               <ShieldCheck className="w-4 h-4" />
               <span>{visionTitle}</span>
             </span>
-            <p className="text-xs sm:text-sm text-ink-muted leading-relaxed font-sans">
+            <p className="text-sm text-ink-muted leading-relaxed font-sans">
               {visionDesc}
             </p>
           </div>
@@ -251,7 +251,7 @@ export default function GioiThieuPage() {
             <h3 className="font-serif text-lg font-bold text-ink-primary">
               {isEn && com.titleEn ? com.titleEn : com.titleVi}
             </h3>
-            <p className="text-xs text-ink-muted leading-relaxed font-sans">
+            <p className="text-sm text-ink-muted leading-relaxed font-sans">
               {isEn && com.descEn ? com.descEn : com.descVi}
             </p>
           </div>
@@ -291,14 +291,14 @@ export default function GioiThieuPage() {
 
           return (
             <div key={ms.id || idx} className="flex gap-4 p-5 bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle items-start">
-              <span className="px-3 py-1 bg-accent-botanical text-white rounded-lg text-xs font-sans font-bold shrink-0">
+              <span className="px-3 py-1 bg-accent-botanical text-white rounded-lg text-sm font-sans font-bold shrink-0">
                 {msDate}
               </span>
               <div className="space-y-1">
                 <h3 className="font-serif text-base font-bold text-ink-primary">
                   {msTitle}
                 </h3>
-                <p className="text-xs text-ink-muted leading-relaxed font-sans">
+                <p className="text-sm text-ink-muted leading-relaxed font-sans">
                   {msSummary}
                 </p>
               </div>
@@ -320,7 +320,7 @@ export default function GioiThieuPage() {
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
           {isEn ? 'Our Dedicated Team' : 'Đội Ngũ Tâm Huyết Bên Suối'}
         </h2>
-        <p className="text-xs sm:text-sm text-ink-muted leading-relaxed font-sans">
+        <p className="text-sm text-ink-muted leading-relaxed font-sans">
           {isEn
             ? 'Those who nurture the porcelain wax vines every morning, hand-roast each coffee batch, and bring heartfelt hospitality to your table.'
             : 'Những con người ngày ngày chăm chút từng nhành hoa cẩm cù, tự tay rang củi từng mẻ hạt bazan và gửi gắm sự ân cần vào từng tách đồ uống.'}
@@ -347,12 +347,12 @@ export default function GioiThieuPage() {
                   </div>
                   <div>
                     <h3 className="font-serif text-xl font-bold text-ink-primary">{name}</h3>
-                    <p className="text-xs font-sans text-accent-botanical font-semibold mt-0.5">{role}</p>
+                    <p className="text-sm font-sans text-accent-botanical font-semibold mt-0.5">{role}</p>
                   </div>
-                  <p className="text-xs text-ink-muted leading-relaxed font-sans">{bio}</p>
+                  <p className="text-sm text-ink-muted leading-relaxed font-sans">{bio}</p>
                 </div>
 
-                <div className="pt-3 border-t border-forest-100 dark:border-forest-800 flex items-center gap-1.5 text-xs font-sans text-ink-muted">
+                <div className="pt-3 border-t border-forest-100 dark:border-forest-800 flex items-center gap-1.5 text-sm font-sans text-ink-muted">
                   <CheckCircle2 className="w-3.5 h-3.5 text-accent-botanical dark:text-emerald-300" />
                   <span>{isEn ? 'Sanctuary Artisan' : 'Nghệ nhân Cẩm Cù'}</span>
                 </div>

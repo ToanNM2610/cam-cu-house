@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { Star, MessageSquarePlus, ArrowRight } from "lucide-react";
 import { GuestComment } from "@/types";
+import { useApp } from "@/context/AppContext";
 
 export interface CustomerReviewsSectionProps {
   comments?: GuestComment[];
@@ -68,7 +69,7 @@ function ReviewCard({
             {comment.visitDate || (lang === "VN" ? "Ghé thăm gần đây" : "Recent visit")}
           </p>
         </div>
-        <span className="text-mono-label text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+        <span className="text-mono-label text-xs uppercase text-emerald-700 dark:text-emerald-400 font-semibold">
           {lang === "VN" ? "Xác thực" : "Verified"}
         </span>
       </div>
@@ -80,34 +81,9 @@ export default function CustomerReviewsSection({
   comments: initialComments,
   lang = "VN",
 }: CustomerReviewsSectionProps) {
-  const [comments, setComments] = useState<GuestComment[]>(initialComments || []);
-  const [loading, setLoading] = useState<boolean>(!initialComments);
-
-  useEffect(() => {
-    if (initialComments) {
-      setComments(initialComments);
-      return;
-    }
-    let isMounted = true;
-    async function fetchReviews() {
-      try {
-        const res = await fetch("/api/comments");
-        if (res.ok) {
-          const json = await res.json();
-          const list: GuestComment[] = Array.isArray(json) ? json : json.data || [];
-          if (isMounted) setComments(list);
-        }
-      } catch (err) {
-        console.error("Failed to fetch customer reviews:", err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    }
-    fetchReviews();
-    return () => {
-      isMounted = false;
-    };
-  }, [initialComments]);
+  const { comments: ctxComments, commentsLoading } = useApp();
+  const comments = initialComments ?? ctxComments;
+  const loading = !initialComments && commentsLoading;
 
   // Only render real approved reviews (status === "APPROVED")
   const approved = (comments || []).filter((c) => c.status === "APPROVED");
@@ -158,7 +134,7 @@ export default function CustomerReviewsSection({
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/khach-hang#feedback-form"
+              href={lang === "EN" ? "/en/reviews#feedback-form" : "/khach-hang#feedback-form"}
               className="btn-outline chamfer-14 inline-flex items-center gap-2"
             >
               <MessageSquarePlus className="w-4 h-4 text-[var(--ember)]" />
@@ -185,7 +161,7 @@ export default function CustomerReviewsSection({
 
         {/* Dynamic Reviews Container */}
         {loading ? (
-          <div className="mt-12 py-12 text-center text-xs font-mono text-[var(--ink-muted)]">
+          <div className="mt-12 py-12 text-center text-sm font-sans text-[var(--ink-muted)]">
             {lang === "VN" ? "Đang tải đánh giá thực khách..." : "Loading customer reviews..."}
           </div>
         ) : approvedCount === 0 ? (
@@ -200,7 +176,7 @@ export default function CustomerReviewsSection({
                   ? "Chưa có đánh giá nào từ thực khách — Hãy là người đầu tiên chia sẻ trải nghiệm thực tế của bạn bên dưới!"
                   : "No reviews from guests yet — Be the first to share your authentic experience below!"}
               </p>
-              <p className="text-xs sm:text-sm text-[var(--ink-muted)] max-w-md mx-auto">
+              <p className="text-sm text-[var(--ink-muted)] max-w-md mx-auto">
                 {lang === "VN"
                   ? "Mỗi lời đóng góp chân thực từ bạn giúp Cẩm Cù House hoàn thiện không gian sinh thái bên bờ suối."
                   : "Every genuine thought from our guests helps nurture our streamside botanical sanctuary."}
@@ -208,8 +184,8 @@ export default function CustomerReviewsSection({
             </div>
             <div className="pt-2">
               <Link
-                href="/khach-hang#feedback-form"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--ember)] text-white font-mono text-xs font-bold hover:opacity-90 transition-opacity"
+                href={lang === "EN" ? "/en/reviews#feedback-form" : "/khach-hang#feedback-form"}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--ember)] text-white font-sans text-sm font-bold hover:opacity-90 transition-opacity"
               >
                 <span>{lang === "VN" ? "Chia sẻ trải nghiệm ngay" : "Share Your Experience"}</span>
                 <ArrowRight className="w-3.5 h-3.5" />

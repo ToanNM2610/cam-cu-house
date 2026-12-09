@@ -8,6 +8,7 @@ import { NavigationDirectionProvider } from '@/context/NavigationDirectionContex
 import { getPublicIntegrations } from '@/lib/integrations';
 import { getPageSeoMetadata } from '@/lib/seo';
 import { prisma } from '@/lib/prisma';
+import { isDatabaseReachable } from '@/lib/db-health';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -53,7 +54,14 @@ export default async function RootLayout({
     isAdminHeader ||
     pathname.startsWith('/admin');
 
-  const locale = (headersList.get('x-locale') || 'vi') as 'vi' | 'en';
+  const rawLocale = headersList.get('x-locale');
+  const locale = (
+    pathname === '/en' || pathname.startsWith('/en/')
+      ? 'en'
+      : rawLocale === 'en'
+      ? 'en'
+      : 'vi'
+  ) as 'vi' | 'en';
   const isEn = locale === 'en';
 
   let gscToken = '';
@@ -61,20 +69,25 @@ export default async function RootLayout({
 
   if (!isAdmin) {
     try {
+      const dbReady = await isDatabaseReachable();
       const [publicIntegrations, siteSettings, storeSettings] = await Promise.all([
-        getPublicIntegrations().catch(() => null),
-        prisma.siteSettings
-          .findUnique({
-            where: { id: 'default' },
-            select: { ga4MeasurementId: true, gscVerificationCode: true },
-          })
-          .catch(() => null),
-        prisma.storeSettings
-          .findUnique({
-            where: { id: 'default' },
-            select: { gaMeasurementId: true, gtmContainerId: true, gscVerification: true },
-          })
-          .catch(() => null),
+        dbReady ? getPublicIntegrations().catch(() => null) : Promise.resolve(null),
+        dbReady
+          ? prisma.siteSettings
+              .findUnique({
+                where: { id: 'default' },
+                select: { ga4MeasurementId: true, gscVerificationCode: true },
+              })
+              .catch(() => null)
+          : Promise.resolve(null),
+        dbReady
+          ? prisma.storeSettings
+              .findUnique({
+                where: { id: 'default' },
+                select: { gaMeasurementId: true, gtmContainerId: true, gscVerification: true },
+              })
+              .catch(() => null)
+          : Promise.resolve(null),
       ]);
 
       gscToken = (
@@ -159,13 +172,6 @@ export default async function RootLayout({
       className={`scroll-smooth font-sans ${lora.variable} ${newsreader.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable}`}
     >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         {!isAdmin && (
           <>
             {/* Google Search Console HTML Verification Tag */}

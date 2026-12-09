@@ -1,4 +1,7 @@
 import AdminPageClient from "@/components/admin/AdminPageClient";
+import { getSessionUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Tích hợp & Khóa | Cẩm Cù Admin",
@@ -8,6 +11,7 @@ export const metadata = {
   },
 };
 
-export default function AdminIntegrationsPage() {
-  return <AdminPageClient initialTab="integrations" />;
+export default async function AdminIntegrationsPage() {
+  const initialUser = await getSessionUser().catch(() => null);
+  return <AdminPageClient initialTab="integrations" initialUser={initialUser} authPrechecked />;
 }

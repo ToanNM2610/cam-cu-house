@@ -51,19 +51,19 @@ function MenuItemCard({
                   {name}
                 </h3>
                 {highlight && (
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-accent-earth bg-moss-soft border terroir-rule px-2 py-0.5 rounded-[4px] font-semibold inline-flex items-center gap-1">
+                  <span className="text-xs font-mono uppercase tracking-wider text-accent-earth bg-moss-soft border terroir-rule px-2 py-0.5 rounded-[4px] font-semibold inline-flex items-center gap-1">
                     <Sparkles className="w-2.5 h-2.5" />
                     {highlight}
                   </span>
                 )}
                 {!isAvailable && (
-                  <span className="text-[11px] font-mono uppercase text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950/60 px-2 py-0.5 rounded-[4px] font-bold">
+                  <span className="text-xs font-mono uppercase text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950/60 px-2 py-0.5 rounded-[4px] font-bold">
                     {isEn ? 'Sold Out' : 'Tạm hết món'}
                   </span>
                 )}
               </div>
               {note && (
-                <p className="text-xs font-serif italic text-accent-earth mt-1">
+                <p className="text-sm font-serif italic text-accent-earth mt-1">
                   {note}
                 </p>
               )}
@@ -80,7 +80,7 @@ function MenuItemCard({
                       <span className="font-mono text-base font-bold text-accent-earth">
                         {currencyMode === 'usd' ? `$${saleUsdPrice}` : `${item.salePriceVnd.toLocaleString('vi-VN')}₫`}
                       </span>
-                      <span className="font-mono text-xs text-ink-muted line-through">
+                      <span className="font-mono text-sm text-ink-muted line-through">
                         {currencyMode === 'usd' ? `$${usdPrice}` : `${item.price.toLocaleString('vi-VN')}₫`}
                       </span>
                     </div>
@@ -92,7 +92,7 @@ function MenuItemCard({
                 </>
               )}
               {showPrices && isEn && currencyMode === 'vnd' && (
-                <span className="block text-[11px] font-mono text-ink-muted">
+                <span className="block text-xs uppercase font-mono text-ink-muted">
                   ~ ${usdPrice} USD
                 </span>
               )}
@@ -106,7 +106,7 @@ function MenuItemCard({
 
           {/* Terroir / Origin & Tasting Notes Spec Line (Text-Only) */}
           {(item.originRegion || item.tastingNotes || item.servingSize) && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-mono text-ink-muted">
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm font-sans text-ink-muted">
               {item.originRegion && (
                 <span className="px-2 py-0.5 rounded-[4px] bg-moss-soft border terroir-rule text-accent-earth font-medium">
                   {item.originRegion}
@@ -118,7 +118,7 @@ function MenuItemCard({
                 </span>
               )}
               {item.servingSize && (
-                <span className="text-xs font-mono text-ink-muted">
+                <span className="text-sm font-sans text-ink-muted">
                   · {item.servingSize}
                 </span>
               )}
@@ -128,7 +128,7 @@ function MenuItemCard({
           {/* Available Variant Labels */}
           {variants && variants.length > 0 && (
             <div className="pt-2.5 border-t terroir-rule flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-mono text-ink-muted mr-1">
+              <span className="text-sm font-sans text-ink-muted mr-1">
                 {isEn ? 'Options:' : 'Tùy chọn:'}
               </span>
               {variants.map((v) => {
@@ -140,7 +140,7 @@ function MenuItemCard({
                 return (
                   <span
                     key={v.id}
-                    className="px-2 py-0.5 rounded-[4px] bg-moss-soft text-ink-primary text-xs font-mono border terroir-rule"
+                    className="px-2.5 py-0.5 rounded-[4px] bg-moss-soft text-ink-primary text-sm font-sans border terroir-rule"
                   >
                     {vName} {showPrices && (currencyMode === 'usd' ? `• $${(v.price / (usdRate || 25000)).toFixed(2)}` : `• ${v.price.toLocaleString('vi-VN')}₫`)}
                   </span>
@@ -272,7 +272,7 @@ export default function MenuSection() {
                   setActiveCategory(cat.id as CategoryId);
                   setSelectedMood('all');
                 }}
-                className={`relative flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
                   isActive
                     ? 'text-white shadow-sm font-semibold'
                     : 'bg-white dark:bg-forest-900 text-ink-muted hover:text-ink-primary border border-forest-200 dark:border-forest-700 hover:border-forest-300'
@@ -287,7 +287,7 @@ export default function MenuSection() {
                 )}
                 <Icon className="w-3.5 h-3.5 relative z-10" />
                 <span className="relative z-10 font-sans">{cat.label}</span>
-                <span className={`relative z-10 text-xs font-sans font-medium ${isActive ? 'text-white/90' : 'text-ink-muted'}`}>
+                <span className={`relative z-10 text-sm font-sans font-medium ${isActive ? 'text-white/90' : 'text-ink-muted'}`}>
                   ({count})
                 </span>
               </button>
@@ -308,12 +308,12 @@ export default function MenuSection() {
             placeholder={isEn ? 'Search item name, ingredients (avocado, kale, salt...)...' : 'Tìm theo tên món, nguyên liệu (bơ sáp, cải kale, muối...)'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-forest-900 rounded-xl border border-forest-200 dark:border-forest-700 text-xs text-ink-primary focus:outline-none focus:border-accent-botanical shadow-subtle font-sans"
+            className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-forest-900 rounded-xl border border-forest-200 dark:border-forest-700 text-sm text-ink-primary focus:outline-none focus:border-accent-botanical shadow-subtle font-sans"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-2.5 text-xs text-ink-muted hover:text-ink-primary font-sans"
+              className="absolute right-3 top-2.5 text-sm text-ink-muted hover:text-ink-primary font-sans"
             >
               {isEn ? 'Clear' : 'Xóa'}
             </button>
@@ -327,7 +327,7 @@ export default function MenuSection() {
               <button
                 key={mood.id}
                 onClick={() => setSelectedMood(mood.id as any)}
-                className={`relative px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors font-sans ${
+                className={`relative px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors font-sans ${
                   isMoodActive
                     ? 'text-white dark:text-white font-semibold'
                     : 'bg-white dark:bg-forest-900 text-ink-muted hover:text-ink-primary border border-forest-200 dark:border-forest-700'
@@ -364,6 +364,16 @@ export default function MenuSection() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Category H2 Heading (strict H1 -> H2 -> H3 hierarchy) */}
+      <div className="flex items-baseline justify-between mb-6 pb-3 border-b terroir-rule">
+        <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
+          {categories.find((cat) => cat.id === activeCategory)?.label || (isEn ? 'Menu Offerings' : 'Danh Sách Món')}
+        </h2>
+        <span className="text-sm font-sans text-ink-muted">
+          {isEn ? `${filteredItems.length} items` : `${filteredItems.length} món`}
+        </span>
       </div>
 
       {/* Menu Item Grid */}
@@ -404,7 +414,7 @@ export default function MenuSection() {
 
   // 3. Dietary Note
   const renderDietaryNote = () => (
-    <div key="dietaryNote" className="mt-10 p-5 rounded-2xl bg-forest-50/60 dark:bg-forest-950/30 border border-forest-200/60 dark:border-forest-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-sans text-ink-muted">
+    <div key="dietaryNote" className="mt-10 p-5 rounded-2xl bg-forest-50/60 dark:bg-forest-950/30 border border-forest-200/60 dark:border-forest-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm font-sans text-ink-muted">
       <div className="flex items-center gap-2">
         <Info className="w-4 h-4 text-accent-botanical shrink-0" />
         <span>{dietaryNote}</span>
@@ -424,10 +434,10 @@ export default function MenuSection() {
             <Clock className="w-3.5 h-3.5" />
             <span>{isEn ? 'CALL AHEAD FOR TAKEAWAY & BBQ' : 'GỌI MÓN MANG VỀ & ĐẶT TIỆC BBQ'}</span>
           </div>
-          <h3 className="font-serif text-2xl font-bold text-ink-primary">
+          <h2 className="font-serif text-2xl font-bold text-ink-primary">
             {isEn ? (c?.menuBbqBannerTitleEn || 'Enjoy Streamside BBQ & Coffee') : (c?.menuBbqBannerTitle || 'Thưởng Thức Tiệc BBQ & Cà Phê Suối')}
-          </h3>
-          <p className="text-xs sm:text-sm text-ink-muted leading-relaxed font-sans">
+          </h2>
+          <p className="text-sm text-ink-muted leading-relaxed font-sans">
             {isEn ? (c?.menuBbqBannerDescEn || 'Pre-order your streamside BBQ set or takeaway items 1 day in advance.') : (c?.menuBbqBannerDesc || menuNotice)}
           </p>
         </div>

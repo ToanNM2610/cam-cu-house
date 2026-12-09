@@ -332,7 +332,7 @@ export function StreamMarquee120({
             <span className="hover:text-accent-botanical transition-colors duration-200">
               {item}
             </span>
-            <span className="text-accent-botanical/60 text-[9px] font-bold">◆</span>
+            <span aria-hidden="true" className="text-accent-botanical/60 text-xs font-bold">◆</span>
           </span>
         ))}
       </motion.div>

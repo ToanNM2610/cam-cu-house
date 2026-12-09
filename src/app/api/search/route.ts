@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { initialDbData } from '@/lib/seedData';
 
 export const dynamic = 'force-dynamic';
 
@@ -187,12 +188,13 @@ export async function GET(request: NextRequest) {
         : Promise.resolve([]),
     ]);
 
-    const matchedMenu = menuItems
-      .filter((m) =>
+    const sourceMenu = menuItems.length > 0 ? menuItems : initialDbData.menu;
+    const matchedMenu = sourceMenu
+      .filter((m: any) =>
         matches([m.name, m.nameVi, m.vietnameseTitle, m.nameEn, m.description, m.descVi, m.descriptionEn, m.descEn])
       )
       .slice(0, 6)
-      .map((m) => ({
+      .map((m: any) => ({
         id: m.id,
         name: m.name || m.nameVi,
         nameEn: m.nameEn || undefined,
@@ -216,16 +218,19 @@ export async function GET(request: NextRequest) {
             description: p.contentVi,
             badge: p.badgeVi || 'Tin tức',
           }))
-        : legacyEvents;
+        : legacyEvents.length > 0
+        ? legacyEvents
+        : initialDbData.events.filter((e) => e.active);
 
     const matchedEvents = canonicalEvents
       .filter((e) => matches([e.title, e.titleEn, e.subtitle, e.description]))
       .slice(0, 4);
 
-    const matchedFaqs = faqs
-      .filter((f) => matches([f.questionVi || f.question, f.questionEn, f.answerVi || f.answer, f.answerEn]))
+    const sourceFaqs = faqs.length > 0 ? faqs : (initialDbData.faqs || []);
+    const matchedFaqs = sourceFaqs
+      .filter((f: any) => matches([f.questionVi || f.question, f.questionEn, f.answerVi || f.answer, f.answerEn]))
       .slice(0, 4)
-      .map((f) => ({
+      .map((f: any) => ({
         id: f.id,
         question: f.questionVi || f.question,
         questionEn: f.questionEn || undefined,
@@ -243,13 +248,15 @@ export async function GET(request: NextRequest) {
             titleEn: lp.titleEn || undefined,
             content: lp.contentVi,
           }))
-        : staticPages.map((sp) => ({
+        : staticPages.length > 0
+        ? staticPages.map((sp) => ({
             id: sp.id,
             slug: sp.slug,
             title: sp.title,
             titleEn: sp.titleEn || undefined,
             content: sp.content,
-          }));
+          }))
+        : (initialDbData.staticPages || []);
 
     const matchedPages = canonicalPages
       .filter((p) => matches([p.title, p.titleEn, p.content]))
@@ -265,7 +272,9 @@ export async function GET(request: NextRequest) {
             locationVi: gp.zoneTag || 'Bờ suối',
             descriptionVi: gp.captionVi,
           }))
-        : legacyFigures;
+        : legacyFigures.length > 0
+        ? legacyFigures
+        : initialDbData.spatialPlates;
 
     const matchedPlates = canonicalPlates
       .filter((pl) => matches([pl.id, pl.titleVi, pl.titleEn, pl.locationVi, pl.descriptionVi]))
