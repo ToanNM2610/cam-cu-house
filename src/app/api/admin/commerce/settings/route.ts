@@ -12,7 +12,32 @@ export async function GET(req: NextRequest) {
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {
-    let cs = await prisma.commerceSettings.findUnique({ where: { id: 'commerce-settings' } }).catch(() => null);
+    const [csRes, siteRes, storeRes] = await Promise.all([
+      prisma.commerceSettings.findUnique({ where: { id: 'commerce-settings' } }).catch(() => null),
+      prisma.siteSettings
+        .findUnique({
+          where: { id: 'default' },
+          select: {
+            zaloUrl: true,
+            messengerUrl: true,
+            whatsappUrl: true,
+          },
+        })
+        .catch(() => null),
+      prisma.storeSettings
+        .findUnique({
+          where: { id: 'default' },
+          select: {
+            zaloUrl: true,
+            messengerUrl: true,
+            whatsappUrl: true,
+            announcement: true,
+            announcementEn: true,
+          },
+        })
+        .catch(() => null),
+    ]);
+    let cs = csRes;
     if (!cs) {
       cs = await prisma.commerceSettings.create({
         data: {
@@ -32,6 +57,11 @@ export async function GET(req: NextRequest) {
     return apiSuccess({
       ...cs,
       webhookSecret: cs.webhookSecret ? '********' : '',
+      zaloUrl: siteRes?.zaloUrl || storeRes?.zaloUrl || 'https://zalo.me/0382851688',
+      messengerUrl: siteRes?.messengerUrl || storeRes?.messengerUrl || '',
+      whatsappUrl: siteRes?.whatsappUrl || storeRes?.whatsappUrl || '',
+      announcement: storeRes?.announcement ?? '',
+      announcementEn: storeRes?.announcementEn ?? '',
     });
   } catch (error) {
     console.error('Error loading commerce settings:', error);
@@ -88,22 +118,48 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
-    // Keep SiteSettings dual-mode flags in sync cleanly
+    // Keep SiteSettings & StoreSettings dual-mode flags & support/announcement fields in sync cleanly
+    const siteUpdateData: Record<string, unknown> = {
+      commerceEnabled: updated.commerceEnabled,
+      enableCustomerPortal: updated.enableCustomerPortal,
+      enableNewsletter: updated.enableNewsletter,
+      enableSupportWidget: updated.enableQuickSupportWidget,
+      enableHotline: updated.enableSupportHotline,
+      enableZalo: updated.enableSupportZalo,
+      enableMessenger: updated.enableSupportMessenger,
+      enableWhatsApp: updated.enableSupportWhatsApp,
+    };
+    const storeUpdateData: Record<string, unknown> = {};
+    if (typeof body.zaloUrl === 'string') {
+      siteUpdateData.zaloUrl = body.zaloUrl.trim();
+      storeUpdateData.zaloUrl = body.zaloUrl.trim();
+    }
+    if (typeof body.messengerUrl === 'string') {
+      siteUpdateData.messengerUrl = body.messengerUrl.trim();
+      storeUpdateData.messengerUrl = body.messengerUrl.trim();
+    }
+    if (typeof body.whatsappUrl === 'string') {
+      siteUpdateData.whatsappUrl = body.whatsappUrl.trim();
+      storeUpdateData.whatsappUrl = body.whatsappUrl.trim();
+    }
+    if (typeof body.announcement === 'string') storeUpdateData.announcement = body.announcement.trim();
+    if (typeof body.announcementEn === 'string') storeUpdateData.announcementEn = body.announcementEn.trim();
+
     await prisma.siteSettings
       .update({
         where: { id: 'default' },
-        data: {
-          commerceEnabled: updated.commerceEnabled,
-          enableCustomerPortal: updated.enableCustomerPortal,
-          enableNewsletter: updated.enableNewsletter,
-          enableSupportWidget: updated.enableQuickSupportWidget,
-          enableHotline: updated.enableSupportHotline,
-          enableZalo: updated.enableSupportZalo,
-          enableMessenger: updated.enableSupportMessenger,
-          enableWhatsApp: updated.enableSupportWhatsApp,
-        },
+        data: siteUpdateData,
       })
       .catch(() => {});
+
+    if (Object.keys(storeUpdateData).length > 0) {
+      await prisma.storeSettings
+        .update({
+          where: { id: 'default' },
+          data: storeUpdateData,
+        })
+        .catch(() => {});
+    }
 
     await recordAuditLog({
       action: 'DUAL_MODE_SETTINGS_UPDATE',

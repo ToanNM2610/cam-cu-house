@@ -58,6 +58,14 @@ const LEGAL_FALLBACKS: Record<
     contentEn:
       '## Protecting Our Mountain Stream\nGuests are kindly requested to keep the grounds pristine and avoid littering near our natural stream.\n\n### Safety by the Water\nParents are advised to keep a close eye on young children on wooden bridges and stream rocks.',
   },
+  'noi-quy-khong-gian': {
+    titleVi: 'Nội Quy Không Gian Sinh Thái',
+    titleEn: 'Eco-Sanctuary Guidelines',
+    contentVi:
+      '## Bảo tồn hệ sinh thái bờ suối Hẻm 437 Hùng Vương\nCẩm Cù House là không gian sinh thái mộc giữa thung lũng suối đá. Quý khách vui lòng không bẻ cành hoa cẩm cù, không xả rác xuống dòng suối và hạn chế loa ngoài công suất lớn để giữ sự yên bình cho mọi bàn xung quanh.\n\n### Thú cưng, An toàn & Tiệc BBQ\nQuý khách mang theo thú cưng vui lòng có dây dắt; phụ huynh để mắt trẻ nhỏ khi đi qua cầu gỗ, ghềnh đá; các nhóm đặt tiệc BBQ tối (Thứ 6 – Chủ Nhật) vui lòng liên hệ trước qua Hotline 0382 851 688.',
+    contentEn:
+      '## Preserving Our Streamside Sanctuary\nCẩm Cù House is a tranquil natural retreat beside a flowing brook. Please refrain from picking wax plant blossoms, littering into the stream, or playing loud external speakers so every guest enjoys peaceful surroundings.\n\n### Pets, Safety & BBQ Gatherings\nKeep pets on a leash, supervise young children near stream rocks and wooden walkways, and reserve Friday–Sunday BBQ tables in advance via Hotline 0382 851 688.',
+  },
 };
 
 async function findLegalRecord(slug: string) {

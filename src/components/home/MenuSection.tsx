@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, Sparkles, Coffee, Leaf, Citrus, Sun, Flame, Utensils, Phone, Clock, Info, ShoppingBag } from 'lucide-react';
+import { Search, Sparkles, Coffee, Leaf, Citrus, Sun, Flame, Utensils, Phone, Clock, Info, ShoppingBag, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '@/context/AppContext';
 import { CategoryId, MenuItem } from '@/types';
@@ -16,6 +16,9 @@ function MenuItemCard({
   showPrices = true,
   currencyMode = 'vnd',
   commerceEnabled = false,
+  onSelectDish,
+  onAddToCart,
+  justAdded = false,
 }: {
   item: MenuItem;
   isEn: boolean;
@@ -23,6 +26,9 @@ function MenuItemCard({
   showPrices?: boolean;
   currencyMode?: 'vnd' | 'usd';
   commerceEnabled?: boolean;
+  onSelectDish?: (item: MenuItem) => void;
+  onAddToCart?: (item: MenuItem) => void;
+  justAdded?: boolean;
 }) {
   const isAvailable = item.inStock !== false && (item as any).isAvailable !== false;
   const name = isEn && item.nameEn ? item.nameEn : (item.vietnameseTitle || (item as any).nameVi || item.name);
@@ -51,7 +57,13 @@ function MenuItemCard({
             <div className="flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-serif text-lg sm:text-xl font-bold text-ink-primary tracking-tight">
-                  {name}
+                  <button
+                    type="button"
+                    onClick={() => onSelectDish?.(item)}
+                    className="text-left hover:text-accent-botanical transition-colors focus:outline-none focus-visible:underline"
+                  >
+                    {name}
+                  </button>
                 </h3>
                 {highlight && (
                   <span className="text-xs font-mono uppercase tracking-wider text-accent-earth bg-moss-soft border terroir-rule px-2 py-0.5 rounded-[4px] font-semibold inline-flex items-center gap-1">
@@ -153,27 +165,83 @@ function MenuItemCard({
           )}
         </div>
 
-        {commerceEnabled && isAvailable && (
-          <div className="mt-4 pt-3 border-t terroir-rule flex justify-end">
-            <Link
-              href="/thanh-toan"
+        <div className="mt-4 pt-3 border-t terroir-rule flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => onSelectDish?.(item)}
+            className="text-sm font-sans font-medium text-accent-botanical hover:underline"
+          >
+            {isEn ? 'Tasting details' : 'Chi tiết món'}
+          </button>
+
+          {commerceEnabled && isAvailable && (
+            <button
+              type="button"
+              onClick={() => onAddToCart?.(item)}
               className="px-3.5 py-2 rounded-lg bg-accent-botanical text-white text-xs font-mono font-bold inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>{isEn ? '+ Add to Order' : '+ Thêm vào giỏ'}</span>
-            </Link>
-          </div>
-        )}
+              {justAdded ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
+              <span>
+                {justAdded
+                  ? isEn
+                    ? 'Added'
+                    : 'Đã thêm ✓'
+                  : isEn
+                  ? '+ Add to Order'
+                  : '+ Thêm vào giỏ'}
+              </span>
+            </button>
+          )}
+        </div>
       </div>
     </InteractiveTiltCard>
   );
 }
 
 export default function MenuSection() {
-  const { data, content, language } = useApp();
+  const { data, content, language, addToCart, cartCount, cartSubtotal } = useApp();
   const c = content || data.content;
   const isEn = language === 'en';
   const commerceEnabled = Boolean(data.commerceSettings?.commerceEnabled ?? data.settings?.commerceEnabled ?? false);
+  const [selectedDish, setSelectedDish] = useState<MenuItem | null>(null);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [addedId, setAddedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedVariantIdx(0);
+  }, [selectedDish?.id]);
+
+  useEffect(() => {
+    if (!selectedDish) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedDish(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedDish]);
+
+  const handleQuickAdd = (dish: MenuItem, variantIndex?: number) => {
+    const vList = isEn && dish.variantsEn && dish.variantsEn.length > 0 ? dish.variantsEn : dish.variants;
+    const chosenVariant =
+      vList && vList.length > 0 ? vList[Math.max(0, Math.min(vList.length - 1, variantIndex ?? 0))] : undefined;
+    const basePrice =
+      dish.salePriceVnd && dish.salePriceVnd < dish.price ? dish.salePriceVnd : dish.price;
+    const unitPrice = chosenVariant ? chosenVariant.price : basePrice;
+    addToCart(
+      {
+        menuItemId: dish.id,
+        nameVi: dish.vietnameseTitle || (dish as any).nameVi || dish.name,
+        nameEn: dish.nameEn,
+        variantName: chosenVariant?.name,
+        unitPrice,
+      },
+      1
+    );
+    setAddedId(dish.id);
+    window.setTimeout(() => {
+      setAddedId((curr) => (curr === dish.id ? null : curr));
+    }, 1500);
+  };
 
   const menuEyebrow = isEn && c?.menuEyebrowEn ? c.menuEyebrowEn : (c?.menuEyebrow || 'EDITORIAL TEXT-ONLY MENU • 100% CẨM CÙ HOUSE');
   const menuTitle = isEn && c?.menuTitleEn ? c.menuTitleEn : (c?.menuTitle || (isEn ? 'Botanical Eco-Menu' : 'Thực Đơn Sinh Thái'));
@@ -411,6 +479,9 @@ export default function MenuSection() {
                 showPrices={showPrices}
                 currencyMode={currencyMode}
                 commerceEnabled={commerceEnabled}
+                onSelectDish={(dish) => setSelectedDish(dish)}
+                onAddToCart={(dish) => handleQuickAdd(dish)}
+                justAdded={addedId === item.id}
               />
             </motion.div>
           ))}
@@ -496,6 +567,168 @@ export default function MenuSection() {
             return null;
         }
       })}
+
+      {/* Editorial Text-Only Dish Detail Modal (Zero <img> tags) */}
+      {selectedDish && (() => {
+        const dName =
+          isEn && selectedDish.nameEn
+            ? selectedDish.nameEn
+            : selectedDish.vietnameseTitle || (selectedDish as any).nameVi || selectedDish.name;
+        const dDesc =
+          isEn && selectedDish.descriptionEn
+            ? selectedDish.descriptionEn
+            : selectedDish.description || (selectedDish as any).descVi;
+        const dNote = isEn && selectedDish.editorialNoteEn ? selectedDish.editorialNoteEn : selectedDish.editorialNote;
+        const dVariants =
+          isEn && selectedDish.variantsEn && selectedDish.variantsEn.length > 0
+            ? selectedDish.variantsEn
+            : selectedDish.variants;
+        const activeVariant =
+          dVariants && dVariants.length > 0
+            ? dVariants[Math.max(0, Math.min(dVariants.length - 1, selectedVariantIdx))]
+            : undefined;
+        const displayPrice = activeVariant
+          ? activeVariant.price
+          : selectedDish.salePriceVnd && selectedDish.salePriceVnd < selectedDish.price
+          ? selectedDish.salePriceVnd
+          : selectedDish.price;
+        const dAvailable = selectedDish.inStock !== false && (selectedDish as any).isAvailable !== false;
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={dName}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+            onClick={() => setSelectedDish(null)}
+          >
+            <div
+              className="w-full max-w-xl bg-paper dark:bg-forest-900 text-ink-primary rounded-2xl border terroir-rule shadow-2xl p-6 sm:p-8 space-y-5 relative"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedDish(null)}
+                aria-label={isEn ? 'Close dish details' : 'Đóng chi tiết món'}
+                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-moss-soft border terroir-rule flex items-center justify-center hover:text-accent-botanical"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="pr-10 space-y-1.5 border-b terroir-rule pb-4">
+                <div className="text-xs font-mono uppercase tracking-widest text-accent-earth font-bold">
+                  {selectedDish.categoryId} • {isEn ? 'EDITORIAL TASTING NOTE' : 'HỒ SƠ HƯƠNG VỊ BẢN ĐỊA'}
+                </div>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold">{dName}</h2>
+                {dNote && <p className="text-sm font-serif italic text-accent-earth">{dNote}</p>}
+              </div>
+
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                {showPrices && (
+                  <div className="font-mono text-2xl font-bold text-accent-botanical">
+                    {currencyMode === 'usd'
+                      ? `$${(displayPrice / (data.settings.usdExchangeRate || 25000)).toFixed(2)} USD`
+                      : `${displayPrice.toLocaleString('vi-VN')}₫`}
+                  </div>
+                )}
+                {!dAvailable && (
+                  <span className="text-xs font-mono uppercase px-2.5 py-1 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 font-bold">
+                    {isEn ? 'Sold Out' : 'Tạm hết món'}
+                  </span>
+                )}
+              </div>
+
+              <p className="text-sm text-ink-muted leading-relaxed font-sans">{dDesc}</p>
+
+              {(selectedDish.originRegion || selectedDish.tastingNotes || selectedDish.servingSize) && (
+                <div className="flex flex-wrap gap-2 text-sm">
+                  {selectedDish.originRegion && (
+                    <span className="px-3 py-1 rounded-lg bg-moss-soft border terroir-rule text-accent-earth font-medium">
+                      {selectedDish.originRegion}
+                    </span>
+                  )}
+                  {selectedDish.tastingNotes && (
+                    <span className="px-3 py-1 rounded-lg bg-moss-soft border terroir-rule">
+                      {selectedDish.tastingNotes}
+                    </span>
+                  )}
+                  {selectedDish.servingSize && (
+                    <span className="px-3 py-1 rounded-lg bg-moss-soft border terroir-rule">
+                      {selectedDish.servingSize}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {dVariants && dVariants.length > 0 && (
+                <div className="space-y-2 pt-2 border-t terroir-rule">
+                  <div className="text-xs font-mono uppercase tracking-wider text-ink-muted font-bold">
+                    {isEn ? 'Choose Option' : 'Chọn biến thể'}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {dVariants.map((v, idx) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setSelectedVariantIdx(idx)}
+                        className={`px-3 py-1.5 rounded-lg text-sm font-sans border transition-colors ${
+                          selectedVariantIdx === idx
+                            ? 'bg-accent-botanical text-white border-accent-botanical font-semibold'
+                            : 'bg-moss-soft terroir-rule text-ink-primary'
+                        }`}
+                      >
+                        {v.name} {showPrices && `• ${v.price.toLocaleString('vi-VN')}₫`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-3 border-t terroir-rule flex flex-wrap justify-end gap-3">
+                {commerceEnabled && dAvailable ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleQuickAdd(selectedDish, selectedVariantIdx);
+                      setSelectedDish(null);
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-2"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>{isEn ? 'Add to Order' : 'Thêm vào giỏ hàng'}</span>
+                  </button>
+                ) : (
+                  <a
+                    href="tel:0382851688"
+                    className="px-5 py-2.5 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-2"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>{isEn ? 'Call Barista: +84 382 851 688' : 'Gọi Quầy Pha Chế: 0382 851 688'}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Sticky Cart Summary Bar when E-Commerce Mode is ON */}
+      {commerceEnabled && cartCount > 0 && (
+        <div className="fixed bottom-20 lg:bottom-6 left-4 sm:left-6 z-40">
+          <Link
+            href="/thanh-toan"
+            className="px-4 py-3 rounded-2xl bg-accent-botanical text-white shadow-2xl inline-flex items-center gap-3 text-sm font-semibold hover:opacity-95 transition-opacity"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>
+              {isEn ? `${cartCount} items` : `${cartCount} món`} · {cartSubtotal.toLocaleString('vi-VN')}₫
+            </span>
+            <span className="px-2 py-0.5 rounded-lg bg-white/20 text-xs font-mono uppercase">
+              {isEn ? 'Checkout →' : 'Thanh toán →'}
+            </span>
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

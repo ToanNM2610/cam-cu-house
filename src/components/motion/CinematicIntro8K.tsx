@@ -18,6 +18,9 @@ function CinematicIntro8KContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isPreview = searchParams?.get('previewIntro') === '1';
+  const isQrSkip = Boolean(
+    searchParams?.get('qr') || searchParams?.get('table') || searchParams?.get('skipIntro') === '1'
+  );
 
   const { data, language, theme, enableAnimations } = useApp();
   const s = data.settings;
@@ -60,6 +63,13 @@ function CinematicIntro8KContent() {
       (typeof window !== 'undefined' && window.location.hostname.startsWith('admin.'))
     ) {
       setIsEligible(false);
+      return;
+    }
+
+    // 1.5 Auto-skip when arriving from QR code at table or explicit skip param
+    if (isQrSkip && !isPreview) {
+      setIsEligible(false);
+      setIsUnmounted(true);
       return;
     }
 
@@ -106,7 +116,7 @@ function CinematicIntro8KContent() {
     }
 
     setIsEligible(true);
-  }, [pathname, isPreview, s.enableIntro, s.introFrequency, enableAnimations]);
+  }, [pathname, isPreview, isQrSkip, s.enableIntro, s.introFrequency, enableAnimations]);
 
   // Scroll lock while intro is visible
   useEffect(() => {

@@ -8,11 +8,20 @@ import {
   hashPassword,
 } from '@/lib/auth';
 import { ensureDatabaseSeeded } from '@/lib/ensure-seed';
-import { verifyTotpCode } from '@/lib/totp';
 import { recordAuditLog } from '@/lib/audit';
 import { isPostgresUrl, resolveDatabaseUrl } from '@/lib/db-env.mjs';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+const loginAttemptsMap = new Map<string, { count: number; lockedUntil: number }>();
+
+function getClientIp(req: NextRequest): string {
+  const fwd = req.headers.get('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim();
+  return req.headers.get('x-real-ip') || 'unknown';
+}
 
 async function ensureAuthTablesAdditive() {
   const ddl = [
@@ -36,13 +45,25 @@ async function ensureAuthTablesAdditive() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { username, password, totpCode } = body;
+    const { username, password } = body;
 
     if (!username || !password) {
       return apiError('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu', 400);
     }
 
     const cleanUsername = String(username).trim();
+    const attemptKey = `${getClientIp(req)}::${cleanUsername.toLowerCase()}`;
+    const existingAttempt = loginAttemptsMap.get(attemptKey);
+    if (existingAttempt && existingAttempt.lockedUntil > Date.now()) {
+      const remainingMin = Math.max(1, Math.ceil((existingAttempt.lockedUntil - Date.now()) / 60000));
+      return apiError(
+        `Đăng nhập sai quá 5 lần. Tài khoản tạm khóa ${remainingMin} phút.`,
+        429
+      );
+    }
+    if (existingAttempt && existingAttempt.lockedUntil > 0 && existingAttempt.lockedUntil <= Date.now()) {
+      loginAttemptsMap.delete(attemptKey);
+    }
 
     try {
       await ensureDatabaseSeeded();
@@ -107,6 +128,19 @@ export async function POST(req: NextRequest) {
     }
 
     if (!user) {
+      const prev = loginAttemptsMap.get(attemptKey) || { count: 0, lockedUntil: 0 };
+      const nextCount = prev.count + 1;
+      const lockedUntil = nextCount >= MAX_FAILED_ATTEMPTS ? Date.now() + LOCKOUT_DURATION_MS : 0;
+      loginAttemptsMap.set(attemptKey, { count: nextCount, lockedUntil });
+      if (lockedUntil > 0) {
+        await recordAuditLog({
+          action: 'LOGIN_LOCKED',
+          module: 'AUTH',
+          details: `Locked out 15m after 5 failures for unknown username: ${cleanUsername}`,
+          req,
+        });
+        return apiError('Đăng nhập sai quá 5 lần. Tài khoản tạm khóa 15 phút.', 429);
+      }
       await recordAuditLog({
         action: 'LOGIN_FAILED',
         module: 'AUTH',
@@ -118,6 +152,21 @@ export async function POST(req: NextRequest) {
 
     const isMatch = verifyPassword(String(password), user.passwordHash);
     if (!isMatch) {
+      const prev = loginAttemptsMap.get(attemptKey) || { count: 0, lockedUntil: 0 };
+      const nextCount = prev.count + 1;
+      const lockedUntil = nextCount >= MAX_FAILED_ATTEMPTS ? Date.now() + LOCKOUT_DURATION_MS : 0;
+      loginAttemptsMap.set(attemptKey, { count: nextCount, lockedUntil });
+      if (lockedUntil > 0) {
+        await recordAuditLog({
+          action: 'LOGIN_LOCKED',
+          module: 'AUTH',
+          recordId: user.id,
+          details: `Locked out 15m after 5 failed password attempts for ${user.username}`,
+          user,
+          req,
+        });
+        return apiError('Đăng nhập sai quá 5 lần. Tài khoản tạm khóa 15 phút.', 429);
+      }
       await recordAuditLog({
         action: 'LOGIN_FAILED',
         module: 'AUTH',
@@ -133,55 +182,7 @@ export async function POST(req: NextRequest) {
       return apiError('Tài khoản này đã bị khóa', 403);
     }
 
-    // 2FA TOTP Verification if enabled on AdminUser
-    if (user.totpEnabled && user.totpSecret) {
-      const cleanCode = String(totpCode || '').trim();
-      if (!cleanCode) {
-        return NextResponse.json({
-          success: false,
-          require2FA: true,
-          message: 'Vui lòng nhập mã xác thực 2 lớp (2FA TOTP).',
-        });
-      }
-
-      let isTotpValid = verifyTotpCode(user.totpSecret, cleanCode);
-
-      // Check one-time recovery codes if TOTP didn't match
-      if (!isTotpValid) {
-        try {
-          const recRow = await prisma.adminUser.findUnique({
-            where: { id: user.id },
-            select: { totpRecoveryCodes: true },
-          });
-          if (recRow?.totpRecoveryCodes) {
-            const codes: string[] = JSON.parse(recRow.totpRecoveryCodes);
-            const idx = codes.findIndex((c) => c.toUpperCase() === cleanCode.toUpperCase());
-            if (idx !== -1) {
-              isTotpValid = true;
-              codes.splice(idx, 1);
-              await prisma.adminUser.update({
-                where: { id: user.id },
-                data: { totpRecoveryCodes: JSON.stringify(codes) },
-              });
-            }
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      if (!isTotpValid) {
-        await recordAuditLog({
-          action: 'LOGIN_2FA_FAILED',
-          module: 'AUTH',
-          recordId: user.id,
-          details: `Invalid 2FA code for ${user.username}`,
-          user,
-          req,
-        });
-        return apiError('Mã xác thực 2FA không hợp lệ hoặc đã hết hạn', 401);
-      }
-    }
+    loginAttemptsMap.delete(attemptKey);
 
     const { token } = await createPersistedAdminSession(user, req);
     const cookieOptions = getSessionCookieOptions();

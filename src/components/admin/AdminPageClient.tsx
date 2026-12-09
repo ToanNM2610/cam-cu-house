@@ -32,7 +32,11 @@ import {
   Tag,
   ToggleRight,
   Lock,
+  Bell,
+  Sun,
+  Moon,
 } from 'lucide-react';
+import { useApp } from '@/context/AppContext';
 import AdminLogin from '@/components/admin/AdminLogin';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 import AdminErrorBoundary from '@/components/admin/AdminErrorBoundary';
@@ -202,7 +206,7 @@ const parentGroups: ParentNavGroup[] = [
       { id: 'dual-mode-settings', label: 'Chế độ Kép & VietQR', icon: ToggleRight, allowedRoles: ['SUPER_ADMIN'] },
       { id: 'settings', label: 'Cài đặt Quán & Chân trang', icon: Settings, allowedRoles: ['SUPER_ADMIN', 'MARKETING_CONTENT', 'EDITOR'] },
       { id: 'users', label: 'Phân quyền RBAC 5 vai trò', icon: Users, allowedRoles: ['SUPER_ADMIN'] },
-      { id: 'security-audit', label: 'Bảo mật 2FA, Phiên & Audit', icon: Lock, allowedRoles: ['SUPER_ADMIN', 'MARKETING_CONTENT', 'SALES_CSKH', 'WAREHOUSE_OPS', 'ACCOUNTANT', 'EDITOR'] },
+      { id: 'security-audit', label: 'Bảo mật, Phiên & Nhật ký Audit', icon: Lock, allowedRoles: ['SUPER_ADMIN', 'MARKETING_CONTENT', 'SALES_CSKH', 'WAREHOUSE_OPS', 'ACCOUNTANT', 'EDITOR'] },
       { id: 'ops', label: 'Sao lưu DB, Cache & Logs', icon: Cpu, allowedRoles: ['SUPER_ADMIN'] },
     ],
   },
@@ -220,6 +224,7 @@ export default function AdminPageClient({
   initialUser?: AdminUserSafe | null;
   authPrechecked?: boolean;
 }) {
+  const { theme, toggleTheme } = useApp();
   const [checkingAuth, setCheckingAuth] = useState(!authPrechecked);
   const [currentUser, setCurrentUser] = useState<AdminUserSafe | null>(initialUser);
   const [activeTab, setActiveTab] = useState<AdminTab>(
@@ -596,6 +601,31 @@ export default function AdminPageClient({
             <span>VN {vnTime || '07:00:00'}</span>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setActiveTab(pendingOrdersCount > 0 ? 'orders-cms' : 'interactions-inbox')}
+            title={`Thông báo mới (${unreadInquiries + pendingOrdersCount})`}
+            aria-label={`Thông báo mới (${unreadInquiries + pendingOrdersCount})`}
+            className="relative p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+          >
+            <Bell className="w-4 h-4" />
+            {unreadInquiries + pendingOrdersCount > 0 && (
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] leading-none font-mono font-bold">
+                {unreadInquiries + pendingOrdersCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+            aria-label={theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-emerald-300" />}
+          </button>
+
           <a
             href="https://camcuhouse.online"
             target="_blank"
@@ -836,7 +866,7 @@ export default function AdminPageClient({
               </AdminErrorBoundary>
             )}
             {activeTab === 'security-audit' && (
-              <AdminErrorBoundary moduleName="Bảo mật 2FA, Phiên & Audit Log">
+              <AdminErrorBoundary moduleName="Bảo mật, Phiên & Nhật ký Audit">
                 <AdminSecurityAuditManager isSuperAdmin={currentUser.role === 'SUPER_ADMIN'} />
               </AdminErrorBoundary>
             )}

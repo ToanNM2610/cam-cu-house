@@ -530,6 +530,14 @@ export default function KhachHangPage() {
                 </span>
               </MagneticButton>
             </div>
+            <div className="pt-2 flex items-center gap-2 text-sm text-ink-muted">
+              <ShieldCheck className="w-4 h-4 text-accent-botanical shrink-0" />
+              <span>
+                {isEn
+                  ? 'Form protected against spam · Zero third-party ads'
+                  : 'Biểu mẫu được bảo vệ chống spam · Không quảng cáo bên thứ ba'}
+              </span>
+            </div>
           </form>
         )}
       </div>

@@ -7,6 +7,16 @@ import { initialDbData } from '@/lib/seedData';
 export type Language = 'vi' | 'en';
 export type Theme = 'light' | 'dark';
 
+export interface CartItem {
+  key: string; // `${menuItemId}::${variantName || ''}`
+  menuItemId: string;
+  nameVi: string;
+  nameEn?: string;
+  variantName?: string;
+  unitPrice: number;
+  quantity: number;
+}
+
 interface AppContextType {
   data: DatabaseSchema;
   content: SiteContent;
@@ -18,6 +28,15 @@ interface AppContextType {
   commentsLoading: boolean;
   commentsConnected: boolean;
   refreshComments: () => Promise<void>;
+
+  // Cart State (persisted in localStorage, only surfaced when commerceEnabled=true)
+  cart: CartItem[];
+  cartCount: number;
+  cartSubtotal: number;
+  addToCart: (item: Omit<CartItem, 'key' | 'quantity'>, qty?: number) => void;
+  updateCartQty: (key: string, quantity: number) => void;
+  removeFromCart: (key: string) => void;
+  clearCart: () => void;
 
   // Bilingual Engine
   language: Language;
@@ -70,6 +89,68 @@ export function AppProvider({
 
   // Lightbox modal state
   const [activeLightboxPlate, setActiveLightboxPlate] = useState<SpatialPlate | null>(null);
+
+  // Cart state persisted in localStorage
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('camcu_cart_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setCart(parsed.filter((x) => x && typeof x.menuItemId === 'string' && Number(x.quantity) > 0));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    } finally {
+      setCartHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      localStorage.setItem('camcu_cart_v1', JSON.stringify(cart));
+    } catch {
+      // ignore storage errors
+    }
+  }, [cart, cartHydrated]);
+
+  const addToCart = useCallback((item: Omit<CartItem, 'key' | 'quantity'>, qty = 1) => {
+    const safeQty = Math.max(1, Math.min(50, Math.round(qty) || 1));
+    const key = `${item.menuItemId}::${item.variantName || ''}`;
+    setCart((prev) => {
+      const existing = prev.find((c) => c.key === key);
+      if (existing) {
+        return prev.map((c) =>
+          c.key === key ? { ...c, quantity: Math.min(50, c.quantity + safeQty) } : c
+        );
+      }
+      return [...prev, { ...item, key, quantity: safeQty }];
+    });
+  }, []);
+
+  const updateCartQty = useCallback((key: string, quantity: number) => {
+    const nextQty = Math.round(Number(quantity) || 0);
+    setCart((prev) => {
+      if (nextQty <= 0) return prev.filter((c) => c.key !== key);
+      return prev.map((c) => (c.key === key ? { ...c, quantity: Math.min(50, nextQty) } : c));
+    });
+  }, []);
+
+  const removeFromCart = useCallback((key: string) => {
+    setCart((prev) => prev.filter((c) => c.key !== key));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setCart([]);
+  }, []);
+
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartSubtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   // URL / Server x-locale (initialLanguage) takes precedence over stale localStorage on initial load
   useEffect(() => {
@@ -265,6 +346,13 @@ export function AppProvider({
         commentsLoading,
         commentsConnected,
         refreshComments: fetchComments,
+        cart,
+        cartCount,
+        cartSubtotal,
+        addToCart,
+        updateCartQty,
+        removeFromCart,
+        clearCart,
         language,
         setLanguage,
         theme,

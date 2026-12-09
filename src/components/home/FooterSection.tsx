@@ -293,6 +293,13 @@ export default function FooterSection() {
           {/* Legal Policy Links */}
           <div className="flex flex-wrap items-center justify-center md:justify-end gap-3 sm:gap-4 text-sm font-sans">
             <Link
+              href={`${legalPrefix}/noi-quy-khong-gian`}
+              className="hover:text-emerald-300 underline transition-colors"
+            >
+              {isEn ? 'Eco-Sanctuary Rules' : 'Nội quy không gian sinh thái'}
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link
               href={`${legalPrefix}/chinh-sach-bao-mat`}
               className="hover:text-emerald-300 underline transition-colors"
             >

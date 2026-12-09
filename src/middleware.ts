@@ -314,6 +314,7 @@ export async function middleware(request: NextRequest) {
 
           if (prefersEnglish) {
             const redirectUrl = new URL("/en", request.url);
+            redirectUrl.search = request.nextUrl.search;
             const foreignRedirect = NextResponse.redirect(redirectUrl, 307);
             foreignRedirect.cookies.set("NEXT_LOCALE", "en", {
               path: "/",

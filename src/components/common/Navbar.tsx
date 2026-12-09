@@ -13,7 +13,7 @@ import OpenStatusBadge from '@/components/common/OpenStatusBadge';
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { language, setLanguage, theme, toggleTheme, content, data } = useApp();
+  const { language, setLanguage, theme, toggleTheme, content, data, cartCount } = useApp();
   const commerceEnabled = Boolean(data.commerceSettings?.commerceEnabled ?? data.settings?.commerceEnabled ?? false);
   const enableCustomerPortal = Boolean(data.commerceSettings?.enableCustomerPortal ?? data.settings?.enableCustomerPortal ?? false);
   const [scrolled, setScrolled] = useState(false);
@@ -315,6 +315,11 @@ export default function Navbar() {
               >
                 <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
                 <span>{language === 'en' ? 'Order' : 'Đặt món'}</span>
+                {cartCount > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-white text-accent-botanical text-[11px] leading-none font-bold">
+                    {cartCount}
+                  </span>
+                )}
               </Link>
             )}
 
@@ -398,6 +403,11 @@ export default function Navbar() {
                   >
                     <ShoppingBag className="w-4 h-4" />
                     <span>{language === 'en' ? 'Order & Checkout' : 'Đặt món'}</span>
+                    {cartCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-white text-accent-botanical text-xs leading-none font-mono font-bold">
+                        {cartCount}
+                      </span>
+                    )}
                   </Link>
                 )}
               </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShieldCheck, User, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Loader2, KeyRound } from 'lucide-react';
+import { ShieldCheck, User, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 import { AdminUserSafe } from '@/types';
 
 interface AdminLoginProps {
@@ -11,8 +11,6 @@ interface AdminLoginProps {
 export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [totpCode, setTotpCode] = useState('');
-  const [require2FA, setRequire2FA] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,10 +19,6 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
     e.preventDefault();
     if (!username.trim() || !password) {
       setError('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
-      return;
-    }
-    if (require2FA && !totpCode.trim()) {
-      setError('Vui lòng nhập mã xác thực 2FA (6 số hoặc mã dự phòng).');
       return;
     }
 
@@ -39,17 +33,10 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
         body: JSON.stringify({
           username: username.trim(),
           password,
-          totpCode: require2FA ? totpCode.trim() : undefined,
         }),
       });
 
       const json = await res.json();
-
-      if (json.require2FA) {
-        setRequire2FA(true);
-        setError('');
-        return;
-      }
 
       if (!res.ok || !json.success) {
         setError(json.error || 'Sai tên đăng nhập hoặc mật khẩu');
@@ -153,35 +140,6 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
             </div>
           </div>
 
-          {require2FA && (
-            <div>
-              <label
-                htmlFor="admin-totp"
-                className="block text-xs font-mono uppercase tracking-wider text-emerald-700 mb-2 font-bold"
-              >
-                Mã Xác Thực 2 Lớp (2FA TOTP):
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-emerald-600 absolute left-3.5 top-3.5" />
-                <input
-                  id="admin-totp"
-                  name="totpCode"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  value={totpCode}
-                  onChange={(e) => {
-                    setTotpCode(e.target.value);
-                    setError('');
-                  }}
-                  placeholder="Nhập 6 chữ số hoặc mã khôi phục"
-                  className="w-full pl-10 pr-4 py-3 bg-emerald-50 border border-emerald-300 rounded-xl text-sm font-mono font-semibold focus:outline-none focus:border-emerald-600 transition-all"
-                  required
-                />
-              </div>
-            </div>
-          )}
-
           {/* Submit button */}
           <button
             type="submit"
@@ -195,11 +153,15 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
               </>
             ) : (
               <>
-                <span>{require2FA ? 'Xác nhận 2FA & Đăng nhập' : 'Đăng nhập Bảng Điều Khiển'}</span>
+                <span>Đăng nhập Bảng Điều Khiển</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>
+
+          <p className="text-center text-sm text-slate-600">
+            Đăng nhập 1 bước bảo mật · Tự khóa 15 phút nếu sai quá 5 lần
+          </p>
         </form>
       </div>
     </main>

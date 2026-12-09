@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Navbar from '@/components/common/Navbar';
+import AnnouncementBar from '@/components/home/AnnouncementBar';
 import CinematicIntro8K from '@/components/motion/CinematicIntro8K';
 import GalleryLightboxModal from '@/components/modals/GalleryLightboxModal';
 import QuickSupportWidget from '@/components/common/QuickSupportWidget';
@@ -133,6 +134,7 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
         <CinematicIntro8K />
       </Suspense>
       <Navbar />
+      <AnnouncementBar />
       {children}
       {/* Global Interactive Modals & Quick Chat */}
       <GalleryLightboxModal />

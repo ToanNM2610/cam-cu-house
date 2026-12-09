@@ -25,6 +25,11 @@ export default function AdminDualModeSettings() {
     enableSupportZalo: true,
     enableSupportMessenger: false,
     enableSupportWhatsApp: false,
+    zaloUrl: 'https://zalo.me/0382851688',
+    messengerUrl: '',
+    whatsappUrl: '',
+    announcement: '',
+    announcementEn: '',
     webhookSecret: '',
   });
   const [loading, setLoading] = useState(true);
@@ -163,6 +168,60 @@ export default function AdminDualModeSettings() {
           <Toggle field="enableSupportZalo" label="Hiện Zalo Chat" />
           <Toggle field="enableSupportMessenger" label="Hiện Facebook Messenger" />
           <Toggle field="enableSupportWhatsApp" label="Hiện WhatsApp" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-2 border-t border-slate-100">
+          <div>
+            <label className="block font-mono text-slate-600 mb-1">Liên kết Zalo</label>
+            <input
+              type="url"
+              value={form.zaloUrl || ''}
+              onChange={(e) => setForm((p: any) => ({ ...p, zaloUrl: e.target.value }))}
+              placeholder="https://zalo.me/0382851688"
+              className="w-full px-3 py-2 border rounded-xl font-mono"
+            />
+          </div>
+          <div>
+            <label className="block font-mono text-slate-600 mb-1">Liên kết Messenger</label>
+            <input
+              type="url"
+              value={form.messengerUrl || ''}
+              onChange={(e) => setForm((p: any) => ({ ...p, messengerUrl: e.target.value }))}
+              placeholder="https://m.me/..."
+              className="w-full px-3 py-2 border rounded-xl font-mono"
+            />
+          </div>
+          <div>
+            <label className="block font-mono text-slate-600 mb-1">Liên kết WhatsApp</label>
+            <input
+              type="url"
+              value={form.whatsappUrl || ''}
+              onChange={(e) => setForm((p: any) => ({ ...p, whatsappUrl: e.target.value }))}
+              placeholder="https://wa.me/84..."
+              className="w-full px-3 py-2 border rounded-xl font-mono"
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2 border-t border-slate-100">
+          <div>
+            <label className="block font-mono text-slate-600 mb-1">Thông báo khẩn đầu trang (VI — để trống để ẩn)</label>
+            <input
+              type="text"
+              value={form.announcement || ''}
+              onChange={(e) => setForm((p: any) => ({ ...p, announcement: e.target.value }))}
+              placeholder="Ví dụ: Đêm nhạc Acoustic bờ suối Thứ 7 (19:30 – 21:30)"
+              className="w-full px-3 py-2 border rounded-xl"
+            />
+          </div>
+          <div>
+            <label className="block font-mono text-slate-600 mb-1">Top Announcement Banner (EN)</label>
+            <input
+              type="text"
+              value={form.announcementEn || ''}
+              onChange={(e) => setForm((p: any) => ({ ...p, announcementEn: e.target.value }))}
+              placeholder="e.g. Streamside Acoustic Night this Saturday (19:30 - 21:30)"
+              className="w-full px-3 py-2 border rounded-xl"
+            />
+          </div>
         </div>
       </div>
 
