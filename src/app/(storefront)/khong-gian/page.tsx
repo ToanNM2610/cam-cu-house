@@ -21,10 +21,12 @@ function PlateCard({
   plate,
   onOpen,
   isEn,
+  aspectClass = 'aspect-[4/5] sm:aspect-[3/2]',
 }: {
   plate: SpatialPlate;
   onOpen: () => void;
   isEn: boolean;
+  aspectClass?: string;
 }) {
   const figNum = plate.id.replace(/[^0-9]/g, '').padStart(2, '0');
   const defaultUrl = plate.imageUrl || `/uploads/gallery/fig-${figNum || '01'}.jpg`;
@@ -60,7 +62,7 @@ function PlateCard({
       onClick={onOpen}
       className="group relative bg-white dark:bg-forest-900 rounded-[6px] border terroir-rule overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow duration-200 cursor-pointer flex flex-col justify-between h-full"
     >
-      <div className="relative w-full aspect-[4/5] sm:aspect-[3/2] overflow-hidden bg-moss-soft border-b terroir-rule">
+      <div className={`relative w-full ${aspectClass} overflow-hidden bg-moss-soft border-b terroir-rule`}>
         <img
           src={imgSrc}
           alt={title}
@@ -222,7 +224,9 @@ export default function KhongGianPage() {
     },
   ];
 
-  const zones = c?.spaceZones || defaultSpaceZones;
+  const zones = Array.isArray(c?.spaceZones) && c.spaceZones.length > 0 ? c.spaceZones : defaultSpaceZones;
+  const zonesLayout = c?.sectionLayouts?.['space-zones'] || 'alternating';
+  const galleryLayout = c?.sectionLayouts?.['space-gallery'] || 'masonry';
 
   // Universal Section Order & Visibility Resolution
   const defaultSpaceOrder = ['header', 'zones', 'gallery', 'cta'];
@@ -291,36 +295,79 @@ export default function KhongGianPage() {
         </h2>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {zones.map((zone: any, idx: number) => {
-          const name = isEn && zone.nameEn ? zone.nameEn : zone.nameVi;
-          const desc = isEn && zone.descEn ? zone.descEn : zone.descVi;
-          const highlight = isEn && zone.highlightEn ? zone.highlightEn : zone.highlightVi;
+      {zonesLayout === 'alternating' ? (
+        <div className="space-y-8">
+          {zones.map((zone: any, idx: number) => {
+            const name = isEn && zone.nameEn ? zone.nameEn : zone.nameVi;
+            const desc = isEn && zone.descEn ? zone.descEn : zone.descVi;
+            const highlight = isEn && zone.highlightEn ? zone.highlightEn : zone.highlightVi;
+            const isReversed = idx % 2 === 1;
 
-          return (
-            <div key={zone.id || idx} className="bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 overflow-hidden shadow-subtle flex flex-col justify-between">
-              <div className="relative aspect-[16/10] overflow-hidden bg-forest-100 dark:bg-forest-800">
-                <img
-                  src={zone.imageUrl || `/uploads/gallery/fig-${String(idx * 7 + 1).padStart(2, '0')}.jpg`}
-                  alt={name}
-                  className="w-full h-full object-cover"
-                />
+            return (
+              <div
+                key={zone.id || idx}
+                className="bg-white dark:bg-forest-900 rounded-3xl border border-forest-200 dark:border-forest-700 overflow-hidden shadow-subtle grid grid-cols-1 lg:grid-cols-12 items-stretch"
+              >
+                <div className={`relative aspect-[16/10] lg:aspect-auto lg:min-h-[260px] lg:col-span-6 overflow-hidden bg-forest-100 dark:bg-forest-800 ${isReversed ? 'lg:order-2' : 'lg:order-1'}`}>
+                  <img
+                    src={zone.imageUrl || `/uploads/gallery/fig-${String(idx * 7 + 1).padStart(2, '0')}.jpg`}
+                    alt={name}
+                    onError={(e) => {
+                      e.currentTarget.src = '/uploads/gallery/fig-01.jpg';
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className={`p-6 sm:p-10 lg:col-span-6 flex flex-col justify-center space-y-3 ${isReversed ? 'lg:order-1' : 'lg:order-2'}`}>
+                  <span className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold">
+                    0{idx + 1} · {highlight}
+                  </span>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
+                    {name}
+                  </h3>
+                  <p className="text-sm sm:text-base text-ink-muted leading-relaxed font-sans">
+                    {desc}
+                  </p>
+                </div>
               </div>
-              <div className="p-5 space-y-2">
-                <span className="text-sm font-sans text-accent-botanical font-semibold block">
-                  {highlight}
-                </span>
-                <h3 className="font-serif text-lg font-bold text-ink-primary">
-                  {name}
-                </h3>
-                <p className="text-sm text-ink-muted leading-relaxed font-sans">
-                  {desc}
-                </p>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {zones.map((zone: any, idx: number) => {
+            const name = isEn && zone.nameEn ? zone.nameEn : zone.nameVi;
+            const desc = isEn && zone.descEn ? zone.descEn : zone.descVi;
+            const highlight = isEn && zone.highlightEn ? zone.highlightEn : zone.highlightVi;
+
+            return (
+              <div key={zone.id || idx} className="bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 overflow-hidden shadow-subtle flex flex-col justify-between">
+                <div className="relative aspect-[16/10] overflow-hidden bg-forest-100 dark:bg-forest-800">
+                  <img
+                    src={zone.imageUrl || `/uploads/gallery/fig-${String(idx * 7 + 1).padStart(2, '0')}.jpg`}
+                    alt={name}
+                    onError={(e) => {
+                      e.currentTarget.src = '/uploads/gallery/fig-01.jpg';
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="p-6 space-y-2">
+                  <span className="text-sm font-sans text-accent-botanical font-semibold block">
+                    {highlight}
+                  </span>
+                  <h3 className="font-serif text-xl font-bold text-ink-primary">
+                    {name}
+                  </h3>
+                  <p className="text-sm text-ink-muted leading-relaxed font-sans">
+                    {desc}
+                  </p>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 
@@ -391,17 +438,33 @@ export default function KhongGianPage() {
         )}
       </div>
 
-      {/* Grid of Plates */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-        {filteredPlates.map((plate) => (
-          <PlateCard
-            key={plate.id}
-            plate={plate}
-            onOpen={() => openLightbox(plate)}
-            isEn={isEn}
-          />
-        ))}
-      </div>
+      {/* Grid / Masonry of Plates */}
+      {galleryLayout === 'grid-3' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          {filteredPlates.map((plate) => (
+            <PlateCard
+              key={plate.id}
+              plate={plate}
+              onOpen={() => openLightbox(plate)}
+              isEn={isEn}
+              aspectClass="aspect-[3/2]"
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 sm:gap-8 space-y-6 sm:space-y-8">
+          {filteredPlates.map((plate, idx) => (
+            <div key={plate.id} className="break-inside-avoid">
+              <PlateCard
+                plate={plate}
+                onOpen={() => openLightbox(plate)}
+                isEn={isEn}
+                aspectClass={idx % 3 === 0 ? 'aspect-[4/5]' : idx % 3 === 1 ? 'aspect-[4/3]' : 'aspect-[3/4]'}
+              />
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Quick Navigation CTAs */}
       <div className="mt-16 text-center flex flex-wrap items-center justify-center gap-4">

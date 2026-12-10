@@ -325,7 +325,11 @@ export default function KhachHangPage() {
           </p>
         </div>
       ) : (
-        <ReviewShowcase3 comments={comments} settings={s} />
+        <ReviewShowcase3
+          comments={comments}
+          settings={s}
+          layoutVariant={c?.sectionLayouts?.['reviews-reviewsList'] === '3-cols' ? '3-cols' : '2-cols'}
+        />
       )}
     </section>
   );
@@ -357,8 +361,8 @@ export default function KhachHangPage() {
             </h3>
             <p className="text-sm font-sans text-emerald-700 dark:text-emerald-300">
               {isEn
-                ? 'Your feedback has been received and will be displayed after editorial review.'
-                : 'Cảm nhận của bạn đã được gửi thành công và sẽ hiển thị trên website sau khi được kiểm duyệt.'}
+                ? (c?.reviewsThankYouEn || 'Your feedback has been received and will be displayed after editorial review.')
+                : (c?.reviewsThankYou || 'Cảm nhận của bạn đã được gửi thành công và sẽ hiển thị trên website sau khi được kiểm duyệt.')}
             </p>
             <button
               onClick={() => setSubmitSuccess(false)}

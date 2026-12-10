@@ -499,6 +499,30 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
   const [visionTitleEn, setVisionTitleEn] = useState(c?.visionTitleEn || 'Ecological Vision & Mission');
   const [visionDesc, setVisionDesc] = useState(c?.visionDesc || 'Trở thành điểm hẹn sinh thái biểu trưng của Đông Gia Nghĩa, Lâm Đồng — nơi gìn giữ vẻ đẹp nguyên bản của dòng suối rừng và tôn vinh nông sản thảo mộc tự nhiên.');
   const [visionDescEn, setVisionDescEn] = useState(c?.visionDescEn || 'To be the premier ecological destination of Dong Gia Nghia, Lam Dong — preserving the pristine beauty of natural forest streams and celebrating wholesome organic botanicals.');
+  const [aboutCommitments, setAboutCommitments] = useState<Array<{ titleVi: string; titleEn: string; descVi: string; descEn: string }>>(
+    Array.isArray(c?.aboutCommitments) && c.aboutCommitments.length > 0
+      ? c.aboutCommitments
+      : [
+          {
+            titleVi: 'Bảo Tồn Dòng Suối Tự Nhiên',
+            titleEn: 'Preserving Natural Forest Streams',
+            descVi: 'Không can thiệp bê tông hóa dòng chảy, giữ trọn ghềnh đá và hệ sinh thái suối rừng.',
+            descEn: 'Zero concrete alteration to waterbeds, preserving volcanic rocks and aquatic habitats.',
+          },
+          {
+            titleVi: '100% Cà Phê Mộc Bazan',
+            titleEn: '100% Pure Wood-Roasted Coffee',
+            descVi: 'Chỉ sử dụng hạt cà phê Robusta chín mọng rang củi mộc, không tẩm ướp phụ gia.',
+            descEn: 'Only sun-ripened Robusta beans traditionally roasted with forest wood, zero artificial flavors.',
+          },
+          {
+            titleVi: 'Nông Sản Xanh Địa Phương',
+            titleEn: 'Fresh Highland Farm Produce',
+            descVi: 'Ưu tiên kết nối nông hộ Đắk Nông với nguồn thảo mộc, bơ sáp và trái cây tươi mỗi ngày.',
+            descEn: 'Direct partnerships with local farmers for fresh botanical herbs and seasonal highland fruits.',
+          },
+        ]
+  );
 
   // ---------------- Page 3: Khong gian (/khong-gian) ----------------
   const [spaceEyebrow, setSpaceEyebrow] = useState(c?.spaceEyebrow || 'BỘ SƯU TẬP KHÔNG GIAN • BẢN KHẮC THỊ GIÁC');
@@ -511,6 +535,58 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
   const [spaceIntroEn, setSpaceIntroEn] = useState(c?.spaceIntroEn || 'Explore all curated visual plates of Cẩm Cù House organized across 4 chapters: The Wax Flower Path, Beside the Cool Stream, Wholesome Pure Flavors, and Twilight.');
   const [spaceHeroBanner, setSpaceHeroBanner] = useState(c?.spaceHeroBanner || '/uploads/gallery/fig-01.jpg');
   const [showSpaceFilterBar, setShowSpaceFilterBar] = useState<boolean>(c?.showSpaceFilterBar ?? true);
+  const [spaceZones, setSpaceZones] = useState<Array<{ id: string; nameVi: string; nameEn: string; descVi: string; descEn: string; highlightVi: string; highlightEn: string; imageUrl: string }>>(
+    Array.isArray(c?.spaceZones) && c.spaceZones.length > 0
+      ? c.spaceZones
+      : [
+          {
+            id: 'zone-stream',
+            nameVi: 'Khu Bờ Suối Mát Lạnh',
+            nameEn: 'Streamside Sanctuary',
+            descVi: 'Bàn ghế mộc đặt sát bờ suối róc rách, rợp bóng vòm cây rừng và hoa lan Cẩm Cù.',
+            descEn: 'Rustic tables right by the flowing mountain brook under lush rainforest canopies.',
+            highlightVi: 'Mát rượi quanh năm • View suối tự nhiên',
+            highlightEn: 'Year-round cool breeze • Natural waterfall views',
+            imageUrl: '/uploads/gallery/fig-01.jpg',
+          },
+          {
+            id: 'zone-woodhouse',
+            nameVi: 'Nhà Gỗ Mộc Mạc & Hiên Sưởi',
+            nameEn: 'Rustic Wooden Lodge & Hearth',
+            descVi: 'Không gian ấm cúng với kiến trúc gỗ tái chế, lò sưởi củi và ánh đèn vàng lắng đọng.',
+            descEn: 'Warm timber architecture with wood-fired hearth and cozy golden ambient lighting.',
+            highlightVi: 'Ấm cúng • Thích hợp họp mặt & đọc sách',
+            highlightEn: 'Cozy retreat • Ideal for reading & group chats',
+            imageUrl: '/uploads/gallery/fig-10.jpg',
+          },
+          {
+            id: 'zone-bbq',
+            nameVi: 'Sân Vườn BBQ Bên Bờ Suối',
+            nameEn: 'Streamside BBQ Garden Terrace',
+            descVi: 'Khu tiệc ngoài trời thoáng đãng dành cho các buổi tiệc nướng BBQ cuối tuần.',
+            descEn: 'Open-air outdoor garden designed for relaxing weekend BBQ gatherings.',
+            highlightVi: 'Rộng rãi • Nhận tiệc đặt trước',
+            highlightEn: 'Spacious • Advance reservations available',
+            imageUrl: '/uploads/gallery/fig-24.jpg',
+          },
+          {
+            id: 'zone-tea',
+            nameVi: 'Góc Thưởng Trà Tĩnh Lặng',
+            nameEn: 'Quiet Tea & Mindfulness Corner',
+            descVi: 'Góc nhỏ tĩnh lặng dưới giàn lan Cẩm Cù để nhâm nhi tách trà thảo mộc ấm lành.',
+            descEn: 'Serene nook under wax flower trellises to savor fragrant botanical herbal teas.',
+            highlightVi: 'Yên tĩnh • Hương hoa thoang thoảng',
+            highlightEn: 'Tranquil ambiance • Subtle floral aroma',
+            imageUrl: '/uploads/gallery/fig-15.jpg',
+          },
+        ]
+  );
+  const [spaceCtaTitle, setSpaceCtaTitle] = useState(c?.spaceCtaTitle || 'Bạn Muốn Ghé Thăm Theo Đoàn Hoặc Chụp Ảnh Bên Suối?');
+  const [spaceCtaTitleEn, setSpaceCtaTitleEn] = useState(c?.spaceCtaTitleEn || 'Planning a Group Visit or Streamside Photoshoot?');
+  const [spaceCtaDesc, setSpaceCtaDesc] = useState(c?.spaceCtaDesc || 'Không gian mở tự nhiên sẵn sàng chào đón bạn. Hãy liên hệ Hotline để quán chuẩn bị chu đáo nhất.');
+  const [spaceCtaDescEn, setSpaceCtaDescEn] = useState(c?.spaceCtaDescEn || 'Our natural open sanctuary is ready to welcome you. Contact our hotline for the best preparation.');
+  const [spaceCtaBtnText, setSpaceCtaBtnText] = useState(c?.spaceCtaBtnText || 'Liên Hệ Hotline 038 285 1688');
+  const [spaceCtaBtnTextEn, setSpaceCtaBtnTextEn] = useState(c?.spaceCtaBtnTextEn || 'Call Hotline 038 285 1688');
 
   // ---------------- Page 4: Thuc don (/thuc-don) ----------------
   const [menuEyebrow, setMenuEyebrow] = useState(c?.menuEyebrow || 'THỰC ĐƠN THẢO MỘC & CÀ PHÊ RANG MỘC');
@@ -524,18 +600,30 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
   const [menuNotice, setMenuNotice] = useState(c?.menuNotice || 'Phục vụ tại bàn sát suối • Không sử dụng phẩm màu hay hương liệu nhân tạo • Thảo mộc tươi hái mỗi sáng');
   const [menuNoticeEn, setMenuNoticeEn] = useState(c?.menuNoticeEn || 'Served right beside the stream • Zero artificial flavors or coloring • Fresh herbs harvested every morning');
   const [menuShowPrices, setMenuShowPrices] = useState<boolean>(c?.menuShowPrices ?? true);
+  const [menuDietaryNote, setMenuDietaryNote] = useState(c?.menuDietaryNote || '100% Cà phê rang mộc tự nhiên • Nông sản địa phương Gia Nghĩa • Thảo mộc hái tươi mỗi sáng');
+  const [menuDietaryNoteEn, setMenuDietaryNoteEn] = useState(c?.menuDietaryNoteEn || '100% Wood-roasted organic coffee • Local Gia Nghia farm produce • Fresh herbs harvested every morning');
+  const [menuCurrencyNote, setMenuCurrencyNote] = useState(c?.menuCurrencyNote || 'Đơn vị tính: VNĐ (Đã bao gồm VAT). Hỗ trợ thanh toán tiền mặt & chuyển khoản VietQR.');
+  const [menuCurrencyNoteEn, setMenuCurrencyNoteEn] = useState(c?.menuCurrencyNoteEn || 'Currency: VND (VAT included). Cash & VietQR bank transfer accepted.');
+  const [menuBbqBannerTitle, setMenuBbqBannerTitle] = useState(c?.menuBbqBannerTitle || 'Thưởng Thức Tiệc BBQ & Cà Phê Suối');
+  const [menuBbqBannerTitleEn, setMenuBbqBannerTitleEn] = useState(c?.menuBbqBannerTitleEn || 'Enjoy Streamside BBQ & Coffee');
+  const [menuBbqBannerDesc, setMenuBbqBannerDesc] = useState(c?.menuBbqBannerDesc || 'Quý khách có thể gọi điện thoại trực tiếp trước 15–20 phút để quán chuẩn bị chu đáo thức uống và đặt tiệc BBQ bờ suối.');
+  const [menuBbqBannerDescEn, setMenuBbqBannerDescEn] = useState(c?.menuBbqBannerDescEn || 'Pre-order your streamside BBQ set or takeaway items by calling our hotline.');
+  const [menuBbqBannerBtnText, setMenuBbqBannerBtnText] = useState(c?.menuBbqBannerBtnText || 'Gọi Hotline 038 285 1688');
+  const [menuBbqBannerBtnTextEn, setMenuBbqBannerBtnTextEn] = useState(c?.menuBbqBannerBtnTextEn || 'Call Hotline 038 285 1688');
 
   // ---------------- Page 5: Khach hang (/khach-hang) ----------------
   const [reviewsEyebrow, setReviewsEyebrow] = useState(c?.reviewsEyebrow || 'CẢM NHẬN & ĐÁNH GIÁ THỰC TẾ');
   const [reviewsEyebrowEn, setReviewsEyebrowEn] = useState(c?.reviewsEyebrowEn || 'GENUINE GUEST REVIEWS & STORIES');
   const [reviewsTitle, setReviewsTitle] = useState(c?.reviewsTitle || 'Những Lời Gửi Gắm Bên Dòng Suối');
   const [reviewsTitleEn, setReviewsTitleEn] = useState(c?.reviewsTitleEn || 'Heartfelt Words Beside the Stream');
-  const [reviewsSubtitle, setReviewsSubtitle] = useState(c?.reviewsSubtitle || '100% Đề xuất từ những vị khách quý ghé thăm Cẩm Cù House');
-  const [reviewsSubtitleEn, setReviewsSubtitleEn] = useState(c?.reviewsSubtitleEn || '100% Recommended by genuine guests visiting Cẩm Cù House');
+  const [reviewsSubtitle, setReviewsSubtitle] = useState(c?.reviewsSubtitle || 'Những chia sẻ chân thực từ thực khách ghé thăm Cẩm Cù House');
+  const [reviewsSubtitleEn, setReviewsSubtitleEn] = useState(c?.reviewsSubtitleEn || 'Authentic feedback from guests visiting Cẩm Cù House');
   const [reviewsIntro, setReviewsIntro] = useState(c?.reviewsIntro || 'Mỗi tách cà phê, mỗi buổi chiều ngồi nghe tiếng suối là một kỷ niệm đẹp. Chúng tôi trân trọng từng chia sẻ và góp ý chân tình của bạn.');
   const [reviewsIntroEn, setReviewsIntroEn] = useState(c?.reviewsIntroEn || 'Every cup of coffee, every peaceful afternoon listening to the gentle brook is a cherished memory. We treasure every heartfelt guest review.');
   const [reviewsPrompt, setReviewsPrompt] = useState(c?.reviewsPrompt || 'Bạn đã ghé thăm Cẩm Cù House? Hãy để lại cảm nhận của bạn để chúng tôi phục vụ ngày một chu đáo hơn!');
   const [reviewsPromptEn, setReviewsPromptEn] = useState(c?.reviewsPromptEn || 'Have you visited Cẩm Cù House? Please leave your review so we can welcome you even better!');
+  const [reviewsThankYou, setReviewsThankYou] = useState(c?.reviewsThankYou || 'Cảm nhận của bạn đã được gửi thành công và sẽ hiển thị trên website sau khi được kiểm duyệt.');
+  const [reviewsThankYouEn, setReviewsThankYouEn] = useState(c?.reviewsThankYouEn || 'Your feedback has been received and will be displayed after editorial review.');
 
   // ---------------- Page 6: Tin tuc & FAQ (/su-kien) ----------------
   const [newsEyebrow, setNewsEyebrow] = useState(c?.newsEyebrow || 'BẢN TIN SINH THÁI & GIẢI ĐÁP');
@@ -546,6 +634,8 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
   const [newsSubtitleEn, setNewsSubtitleEn] = useState(c?.newsSubtitleEn || 'Updates on streamside happenings and helpful guide notes for your visit');
   const [newsIntro, setNewsIntro] = useState(c?.newsIntro || 'Xem lịch trình các hoạt động âm nhạc, mùa vụ hoa nở và câu trả lời cho các thắc mắc về đường đi, thực đơn, bãi đỗ xe.');
   const [newsIntroEn, setNewsIntroEn] = useState(c?.newsIntroEn || 'Check schedules for music sessions, seasonal blooms, and clear answers regarding parking, menu, and directions.');
+  const [newsContactPrompt, setNewsContactPrompt] = useState(c?.newsContactPrompt || 'Dành một buổi chiều thảnh thơi bên ghềnh đá suối mát, thưởng thức tách cà phê muối rang mộc và lắng nghe tiếng suối reo giữa lòng Gia Nghĩa.');
+  const [newsContactPromptEn, setNewsContactPromptEn] = useState(c?.newsContactPromptEn || 'Join us for a relaxing afternoon beside the waterfall rocks, savor wood-roasted coffee, and immerse yourself in mountain greenery.');
   const [showNewsEvents, setShowNewsEvents] = useState<boolean>(c?.showNewsEvents ?? true);
   const [showNewsFaq, setShowNewsFaq] = useState<boolean>(c?.showNewsFaq ?? true);
 
@@ -562,6 +652,9 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
   const [contactBbqCalloutEn, setContactBbqCalloutEn] = useState(c?.contactBbqCalloutEn || 'Streamside BBQ & Group gatherings: Please contact our Hotline at least 1 day in advance for optimal preparation.');
   const [contactDirectionsNote, setContactDirectionsNote] = useState(c?.contactDirectionsNote || 'Từ đường Hùng Vương rẽ vào Hẻm 437, đi thẳng 50m xuống dốc có biển chỉ dẫn gỗ Cẩm Cù House. Có bãi đỗ xe ô tô và xe máy rộng rãi.');
   const [contactDirectionsNoteEn, setContactDirectionsNoteEn] = useState(c?.contactDirectionsNoteEn || 'From Hung Vuong street turn into Alley 437, drive 50m down the shaded slope following wooden signs. Spacious parking available for cars and motorcycles.');
+  const [contactMapCaption, setContactMapCaption] = useState(c?.contactMapCaption || 'Tọa độ 11.99° N, 107.69° E • Có bãi đỗ xe ô tô 16 chỗ tận sân quán.');
+  const [contactMapCaptionEn, setContactMapCaptionEn] = useState(c?.contactMapCaptionEn || 'Coordinates 11.99° N, 107.69° E • Spacious free parking for cars and coaches.');
+  const [contactMapEmbedUrl, setContactMapEmbedUrl] = useState(c?.contactMapEmbedUrl || 'https://maps.google.com/maps?q=11.99,107.69&z=15&output=embed');
 
   // Upload state & refs
   const [uploadingField, setUploadingField] = useState<string | null>(null);
@@ -650,6 +743,7 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
     if (c.visionTitleEn !== undefined) setVisionTitleEn(c.visionTitleEn || '');
     if (c.visionDesc !== undefined) setVisionDesc(c.visionDesc || '');
     if (c.visionDescEn !== undefined) setVisionDescEn(c.visionDescEn || '');
+    if (Array.isArray(c.aboutCommitments) && c.aboutCommitments.length > 0) setAboutCommitments(c.aboutCommitments);
 
     if (c.spaceEyebrow !== undefined) setSpaceEyebrow(c.spaceEyebrow || '');
     if (c.spaceEyebrowEn !== undefined) setSpaceEyebrowEn(c.spaceEyebrowEn || '');
@@ -659,8 +753,15 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
     if (c.spaceSubtitleEn !== undefined) setSpaceSubtitleEn(c.spaceSubtitleEn || '');
     if (c.spaceIntro !== undefined) setSpaceIntro(c.spaceIntro || '');
     if (c.spaceIntroEn !== undefined) setSpaceIntroEn(c.spaceIntroEn || '');
-    if (c.spaceHeroBanner !== undefined) setSpaceHeroBanner(c.spaceHeroBanner || '/uploads/gallery/fig-01.jpg');
+    if (c.spaceHeroBanner !== undefined) setSpaceHeroBanner(c.spaceHeroBanner || '');
     setShowSpaceFilterBar(c.showSpaceFilterBar ?? true);
+    if (Array.isArray(c.spaceZones) && c.spaceZones.length > 0) setSpaceZones(c.spaceZones);
+    if (c.spaceCtaTitle !== undefined) setSpaceCtaTitle(c.spaceCtaTitle || '');
+    if (c.spaceCtaTitleEn !== undefined) setSpaceCtaTitleEn(c.spaceCtaTitleEn || '');
+    if (c.spaceCtaDesc !== undefined) setSpaceCtaDesc(c.spaceCtaDesc || '');
+    if (c.spaceCtaDescEn !== undefined) setSpaceCtaDescEn(c.spaceCtaDescEn || '');
+    if (c.spaceCtaBtnText !== undefined) setSpaceCtaBtnText(c.spaceCtaBtnText || '');
+    if (c.spaceCtaBtnTextEn !== undefined) setSpaceCtaBtnTextEn(c.spaceCtaBtnTextEn || '');
 
     if (c.menuEyebrow !== undefined) setMenuEyebrow(c.menuEyebrow || '');
     if (c.menuEyebrowEn !== undefined) setMenuEyebrowEn(c.menuEyebrowEn || '');
@@ -673,6 +774,16 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
     if (c.menuNotice !== undefined) setMenuNotice(c.menuNotice || '');
     if (c.menuNoticeEn !== undefined) setMenuNoticeEn(c.menuNoticeEn || '');
     setMenuShowPrices(c.menuShowPrices ?? true);
+    if (c.menuDietaryNote !== undefined) setMenuDietaryNote(c.menuDietaryNote || '');
+    if (c.menuDietaryNoteEn !== undefined) setMenuDietaryNoteEn(c.menuDietaryNoteEn || '');
+    if (c.menuCurrencyNote !== undefined) setMenuCurrencyNote(c.menuCurrencyNote || '');
+    if (c.menuCurrencyNoteEn !== undefined) setMenuCurrencyNoteEn(c.menuCurrencyNoteEn || '');
+    if (c.menuBbqBannerTitle !== undefined) setMenuBbqBannerTitle(c.menuBbqBannerTitle || '');
+    if (c.menuBbqBannerTitleEn !== undefined) setMenuBbqBannerTitleEn(c.menuBbqBannerTitleEn || '');
+    if (c.menuBbqBannerDesc !== undefined) setMenuBbqBannerDesc(c.menuBbqBannerDesc || '');
+    if (c.menuBbqBannerDescEn !== undefined) setMenuBbqBannerDescEn(c.menuBbqBannerDescEn || '');
+    if (c.menuBbqBannerBtnText !== undefined) setMenuBbqBannerBtnText(c.menuBbqBannerBtnText || '');
+    if (c.menuBbqBannerBtnTextEn !== undefined) setMenuBbqBannerBtnTextEn(c.menuBbqBannerBtnTextEn || '');
 
     if (c.reviewsEyebrow !== undefined) setReviewsEyebrow(c.reviewsEyebrow || '');
     if (c.reviewsEyebrowEn !== undefined) setReviewsEyebrowEn(c.reviewsEyebrowEn || '');
@@ -684,6 +795,8 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
     if (c.reviewsIntroEn !== undefined) setReviewsIntroEn(c.reviewsIntroEn || '');
     if (c.reviewsPrompt !== undefined) setReviewsPrompt(c.reviewsPrompt || '');
     if (c.reviewsPromptEn !== undefined) setReviewsPromptEn(c.reviewsPromptEn || '');
+    if (c.reviewsThankYou !== undefined) setReviewsThankYou(c.reviewsThankYou || '');
+    if (c.reviewsThankYouEn !== undefined) setReviewsThankYouEn(c.reviewsThankYouEn || '');
 
     if (c.newsEyebrow !== undefined) setNewsEyebrow(c.newsEyebrow || '');
     if (c.newsEyebrowEn !== undefined) setNewsEyebrowEn(c.newsEyebrowEn || '');
@@ -693,6 +806,8 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
     if (c.newsSubtitleEn !== undefined) setNewsSubtitleEn(c.newsSubtitleEn || '');
     if (c.newsIntro !== undefined) setNewsIntro(c.newsIntro || '');
     if (c.newsIntroEn !== undefined) setNewsIntroEn(c.newsIntroEn || '');
+    if (c.newsContactPrompt !== undefined) setNewsContactPrompt(c.newsContactPrompt || '');
+    if (c.newsContactPromptEn !== undefined) setNewsContactPromptEn(c.newsContactPromptEn || '');
     setShowNewsEvents(c.showNewsEvents ?? true);
     setShowNewsFaq(c.showNewsFaq ?? true);
 
@@ -708,6 +823,9 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
     if (c.contactBbqCalloutEn !== undefined) setContactBbqCalloutEn(c.contactBbqCalloutEn || '');
     if (c.contactDirectionsNote !== undefined) setContactDirectionsNote(c.contactDirectionsNote || '');
     if (c.contactDirectionsNoteEn !== undefined) setContactDirectionsNoteEn(c.contactDirectionsNoteEn || '');
+    if (c.contactMapCaption !== undefined) setContactMapCaption(c.contactMapCaption || '');
+    if (c.contactMapCaptionEn !== undefined) setContactMapCaptionEn(c.contactMapCaptionEn || '');
+    if (c.contactMapEmbedUrl !== undefined) setContactMapEmbedUrl(c.contactMapEmbedUrl || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c, data.lastUpdated]);
 
@@ -858,6 +976,7 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           visionTitleEn,
           visionDesc,
           visionDescEn,
+          aboutCommitments,
 
           // Page 3
           spaceEyebrow,
@@ -870,6 +989,14 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           spaceIntroEn,
           spaceHeroBanner,
           showSpaceFilterBar,
+          spaceZones,
+          spaceCtaTitle,
+          spaceCtaTitleEn,
+          spaceCtaDesc,
+          spaceCtaDescEn,
+          spaceCtaBtnText,
+          spaceCtaBtnTextEn,
+          showSpaceCta: isSectionEnabled('space-cta'),
 
           // Page 4
           menuEyebrow,
@@ -883,6 +1010,17 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           menuNotice,
           menuNoticeEn,
           menuShowPrices,
+          menuDietaryNote,
+          menuDietaryNoteEn,
+          menuCurrencyNote,
+          menuCurrencyNoteEn,
+          menuBbqBannerTitle,
+          menuBbqBannerTitleEn,
+          menuBbqBannerDesc,
+          menuBbqBannerDescEn,
+          menuBbqBannerBtnText,
+          menuBbqBannerBtnTextEn,
+          showMenuBbqBanner: isSectionEnabled('menu-bbqBanner'),
 
           // Page 5
           reviewsEyebrow,
@@ -895,6 +1033,8 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           reviewsIntroEn,
           reviewsPrompt,
           reviewsPromptEn,
+          reviewsThankYou,
+          reviewsThankYouEn,
 
           // Page 6
           newsEyebrow,
@@ -905,6 +1045,8 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           newsSubtitleEn,
           newsIntro,
           newsIntroEn,
+          newsContactPrompt,
+          newsContactPromptEn,
           showNewsEvents,
           showNewsFaq,
 
@@ -921,6 +1063,10 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           contactBbqCalloutEn,
           contactDirectionsNote,
           contactDirectionsNoteEn,
+          contactQuickInfoLayout: sectionLayouts['contact-quickInfo'] || '3-cols',
+          contactMapCaption,
+          contactMapCaptionEn,
+          contactMapEmbedUrl,
         }),
       });
 
@@ -2123,6 +2269,53 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs leading-relaxed"
                       />
                     </div>
+
+                    <div className="pt-2 border-t border-slate-100 space-y-3">
+                      <span className="block text-xs font-mono font-semibold text-slate-700">
+                        {activeLangTab === 'vi' ? '3 Cam Kết Vững Bền (VI):' : '3 Core Commitments (EN):'}
+                      </span>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {aboutCommitments.map((com, cIdx) => (
+                          <div key={cIdx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                            <span className="text-[11px] font-mono font-bold text-emerald-700">0{cIdx + 1}</span>
+                            <input
+                              type="text"
+                              value={activeLangTab === 'vi' ? com.titleVi : com.titleEn}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setAboutCommitments((prev) =>
+                                  prev.map((item, idx2) =>
+                                    idx2 === cIdx
+                                      ? activeLangTab === 'vi'
+                                        ? { ...item, titleVi: val }
+                                        : { ...item, titleEn: val }
+                                      : item
+                                  )
+                                );
+                              }}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white"
+                            />
+                            <textarea
+                              rows={3}
+                              value={activeLangTab === 'vi' ? com.descVi : com.descEn}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setAboutCommitments((prev) =>
+                                  prev.map((item, idx2) =>
+                                    idx2 === cIdx
+                                      ? activeLangTab === 'vi'
+                                        ? { ...item, descVi: val }
+                                        : { ...item, descEn: val }
+                                      : item
+                                  )
+                                );
+                              }}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs leading-relaxed bg-white"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </SectionCard>
               );
@@ -2273,6 +2466,55 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs leading-relaxed"
                       />
                     </div>
+
+                    <div className="pt-2 border-t border-slate-100">
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-2">
+                        Ảnh Bìa Trang Không Gian (Space Hero Banner):
+                      </label>
+                      <div className="flex flex-wrap items-center gap-4">
+                        {spaceHeroBanner && (
+                          <div className="w-28 h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                            <img src={spaceHeroBanner} alt="Space Banner Preview" className="w-full h-full object-cover" />
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-[220px] space-y-2">
+                          <input
+                            type="text"
+                            value={spaceHeroBanner}
+                            onChange={(e) => setSpaceHeroBanner(e.target.value)}
+                            placeholder="/uploads/gallery/fig-01.jpg"
+                            className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono text-slate-700"
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              ref={spaceFileInputRef}
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/avif"
+                              className="hidden"
+                              onChange={(e) => handleImageUpload(e, 'space', (url) => setSpaceHeroBanner(url))}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => spaceFileInputRef.current?.click()}
+                              disabled={uploadingField === 'space'}
+                              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono flex items-center gap-1.5 border border-slate-200"
+                            >
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>{uploadingField === 'space' ? 'Đang tải...' : 'Tải ảnh banner mới'}</span>
+                            </button>
+                            {spaceHeroBanner && (
+                              <button
+                                type="button"
+                                onClick={() => setSpaceHeroBanner('')}
+                                className="px-3 py-2 rounded-xl bg-white hover:bg-red-50 text-red-600 text-xs font-mono border border-slate-200"
+                              >
+                                Ẩn ảnh banner
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </SectionCard>
               );
@@ -2299,9 +2541,96 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   ]}
                   onChangeLayout={(val) => changeLayoutVariant('space-zones', val)}
                 >
-                  <p className="text-xs text-slate-600">
-                    Phần này giới thiệu 4 phân khu chủ đạo: <strong>Bờ Suối Đá</strong>, <strong>Nhà Gỗ Mộc</strong>, <strong>Sân Vườn BBQ</strong> và <strong>Góc Trà Lan Cẩm Cù</strong>.
-                  </p>
+                  <div className="space-y-3">
+                    <p className="text-xs text-slate-600">
+                      Chỉnh sửa tên, điểm nhấn, mô tả và hình ảnh cho 4 phân khu trải nghiệm trên trang Không gian:
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {spaceZones.map((zone, zIdx) => (
+                        <div key={zone.id || zIdx} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-mono font-bold text-emerald-700 uppercase">Phân khu {zIdx + 1}</span>
+                            <label className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-mono border border-slate-200 cursor-pointer flex items-center gap-1">
+                              <Upload className="w-3 h-3" />
+                              <span>{uploadingField === `zone-${zIdx}` ? 'Đang tải...' : 'Đổi ảnh'}</span>
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/avif"
+                                className="hidden"
+                                onChange={(e) =>
+                                  handleImageUpload(e, `zone-${zIdx}`, (url) =>
+                                    setSpaceZones((prev) =>
+                                      prev.map((item, idx2) => (idx2 === zIdx ? { ...item, imageUrl: url } : item))
+                                    )
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            {zone.imageUrl && (
+                              <div className="w-16 h-12 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+                                <img src={zone.imageUrl} alt={zone.nameVi} className="w-full h-full object-cover" />
+                              </div>
+                            )}
+                            <input
+                              type="text"
+                              value={activeLangTab === 'vi' ? zone.nameVi : zone.nameEn}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setSpaceZones((prev) =>
+                                  prev.map((item, idx2) =>
+                                    idx2 === zIdx
+                                      ? activeLangTab === 'vi'
+                                        ? { ...item, nameVi: val }
+                                        : { ...item, nameEn: val }
+                                      : item
+                                  )
+                                );
+                              }}
+                              placeholder={activeLangTab === 'vi' ? 'Tên phân khu (VI)' : 'Zone Name (EN)'}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white"
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            value={activeLangTab === 'vi' ? zone.highlightVi : zone.highlightEn}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setSpaceZones((prev) =>
+                                prev.map((item, idx2) =>
+                                  idx2 === zIdx
+                                    ? activeLangTab === 'vi'
+                                      ? { ...item, highlightVi: val }
+                                      : { ...item, highlightEn: val }
+                                    : item
+                                )
+                              );
+                            }}
+                            placeholder={activeLangTab === 'vi' ? 'Điểm nhấn (VI)' : 'Highlight (EN)'}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-emerald-700 bg-white"
+                          />
+                          <textarea
+                            rows={2}
+                            value={activeLangTab === 'vi' ? zone.descVi : zone.descEn}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setSpaceZones((prev) =>
+                                prev.map((item, idx2) =>
+                                  idx2 === zIdx
+                                    ? activeLangTab === 'vi'
+                                      ? { ...item, descVi: val }
+                                      : { ...item, descEn: val }
+                                    : item
+                                )
+                              );
+                            }}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }
@@ -2360,9 +2689,49 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   onMoveUp={() => moveSection(spaceOrder, setSpaceOrder, idx, 'up')}
                   onMoveDown={() => moveSection(spaceOrder, setSpaceOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Nút hành động chuyển tiếp nhanh tới hotline 038 285 1688 và chỉ đường Google Maps.
-                  </p>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Tiêu Đề Banner CTA (VI):' : 'CTA Title (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? spaceCtaTitle : spaceCtaTitleEn}
+                          onChange={(e) =>
+                            activeLangTab === 'vi' ? setSpaceCtaTitle(e.target.value) : setSpaceCtaTitleEn(e.target.value)
+                          }
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Chữ Nút Hotline (VI):' : 'Button Text (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? spaceCtaBtnText : spaceCtaBtnTextEn}
+                          onChange={(e) =>
+                            activeLangTab === 'vi' ? setSpaceCtaBtnText(e.target.value) : setSpaceCtaBtnTextEn(e.target.value)
+                          }
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Mô Tả Kêu Gọi (VI):' : 'CTA Description (EN):'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={activeLangTab === 'vi' ? spaceCtaDesc : spaceCtaDescEn}
+                        onChange={(e) =>
+                          activeLangTab === 'vi' ? setSpaceCtaDesc(e.target.value) : setSpaceCtaDescEn(e.target.value)
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                      />
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }
@@ -2537,9 +2906,34 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   onMoveUp={() => moveSection(menuOrder, setMenuOrder, idx, 'up')}
                   onMoveDown={() => moveSection(menuOrder, setMenuOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Phần ghi chú khẳng định tiêu chuẩn không phẩm màu hay chất tạo mùi nhân tạo, phục vụ sức khỏe thực khách.
-                  </p>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Ghi Chú Nguyên Liệu & Nguồn Gốc (VI):' : 'Dietary Note (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? menuDietaryNote : menuDietaryNoteEn}
+                        onChange={(e) =>
+                          activeLangTab === 'vi' ? setMenuDietaryNote(e.target.value) : setMenuDietaryNoteEn(e.target.value)
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Ghi Chú Đơn Vị Tính & Thanh Toán (VI):' : 'Currency & Payment Note (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? menuCurrencyNote : menuCurrencyNoteEn}
+                        onChange={(e) =>
+                          activeLangTab === 'vi' ? setMenuCurrencyNote(e.target.value) : setMenuCurrencyNoteEn(e.target.value)
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                      />
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }
@@ -2559,9 +2953,49 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   onMoveUp={() => moveSection(menuOrder, setMenuOrder, idx, 'up')}
                   onMoveDown={() => moveSection(menuOrder, setMenuOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Chứa số hotline gọi trước để pha chế sẵn hoặc chuẩn bị tiệc BBQ bờ suối không phải chờ đợi.
-                  </p>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Tiêu Đề Banner BBQ (VI):' : 'BBQ Banner Title (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? menuBbqBannerTitle : menuBbqBannerTitleEn}
+                          onChange={(e) =>
+                            activeLangTab === 'vi' ? setMenuBbqBannerTitle(e.target.value) : setMenuBbqBannerTitleEn(e.target.value)
+                          }
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Chữ Nút Hotline (VI):' : 'Button Text (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? menuBbqBannerBtnText : menuBbqBannerBtnTextEn}
+                          onChange={(e) =>
+                            activeLangTab === 'vi' ? setMenuBbqBannerBtnText(e.target.value) : setMenuBbqBannerBtnTextEn(e.target.value)
+                          }
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Nội Dung Mô Tả BBQ & Mang Về (VI):' : 'BBQ Banner Description (EN):'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={activeLangTab === 'vi' ? menuBbqBannerDesc : menuBbqBannerDescEn}
+                        onChange={(e) =>
+                          activeLangTab === 'vi' ? setMenuBbqBannerDesc(e.target.value) : setMenuBbqBannerDescEn(e.target.value)
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                      />
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }
@@ -2718,9 +3152,24 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   onMoveUp={() => moveSection(reviewsOrder, setReviewsOrder, idx, 'up')}
                   onMoveDown={() => moveSection(reviewsOrder, setReviewsOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Form được tích hợp sẵn Anti-Spam Shield (Honeypot + Proof-of-Work Challenge) để ngăn chặn bot spam tự động.
-                  </p>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Lời Cảm Ơn Sau Khi Gửi Đánh Giá (VI):' : 'Post-Submission Thank You Message (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? reviewsThankYou : reviewsThankYouEn}
+                        onChange={(e) =>
+                          activeLangTab === 'vi' ? setReviewsThankYou(e.target.value) : setReviewsThankYouEn(e.target.value)
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                      />
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Form được tích hợp sẵn Anti-Spam Shield (Honeypot + Proof-of-Work Challenge) để ngăn chặn bot spam tự động.
+                    </p>
+                  </div>
                 </SectionCard>
               );
             }
@@ -2869,9 +3318,24 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   onMoveUp={() => moveSection(newsOrder, setNewsOrder, idx, 'up')}
                   onMoveDown={() => moveSection(newsOrder, setNewsOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Các câu hỏi FAQ được quản lý và biên tập tại mục <strong>Trang Pháp Lý & FAQ</strong>.
-                  </p>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Lời Mời Trải Nghiệm Cuối Trang (VI):' : 'Bottom Sanctuary Callout Text (EN):'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={activeLangTab === 'vi' ? newsContactPrompt : newsContactPromptEn}
+                        onChange={(e) =>
+                          activeLangTab === 'vi' ? setNewsContactPrompt(e.target.value) : setNewsContactPromptEn(e.target.value)
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                      />
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Các câu hỏi FAQ được quản lý và biên tập tại mục <strong>Trang Pháp Lý & FAQ</strong>.
+                    </p>
+                  </div>
                 </SectionCard>
               );
             }
@@ -3062,9 +3526,33 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   onMoveUp={() => moveSection(contactOrder, setContactOrder, idx, 'up')}
                   onMoveDown={() => moveSection(contactOrder, setContactOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Bản đồ nhúng Google Maps với tọa độ chính xác 11.98634, 107.69421 cùng nút điều hướng trực tiếp bằng Google Maps app.
-                  </p>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Chú Thích Bản Đồ & Bãi Đỗ Xe (VI):' : 'Map & Parking Caption (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? contactMapCaption : contactMapCaptionEn}
+                        onChange={(e) =>
+                          activeLangTab === 'vi' ? setContactMapCaption(e.target.value) : setContactMapCaptionEn(e.target.value)
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        Đường Dẫn Google Maps Nhúng (Embed URL):
+                      </label>
+                      <input
+                        type="url"
+                        value={contactMapEmbedUrl}
+                        onChange={(e) => setContactMapEmbedUrl(e.target.value)}
+                        placeholder="https://maps.google.com/maps?q=11.99,107.69&z=15&output=embed"
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }

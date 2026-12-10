@@ -44,7 +44,7 @@ export default function GioiThieuPage() {
   const storyMilestones = (data.stories || []).filter((s) => s.published);
   const milestones = dbMilestones.length > 0 ? dbMilestones : storyMilestones;
 
-  const commitments = c?.aboutCommitments || [
+  const defaultCommitments = [
     {
       titleVi: 'Bảo Tồn Dòng Suối Tự Nhiên',
       titleEn: 'Preserving Natural Forest Streams',
@@ -64,6 +64,13 @@ export default function GioiThieuPage() {
       descEn: 'Direct partnerships with local farmers for fresh botanical herbs and seasonal highland fruits.',
     },
   ];
+  const commitments =
+    Array.isArray(c?.aboutCommitments) && c.aboutCommitments.length > 0
+      ? c.aboutCommitments
+      : defaultCommitments;
+
+  const brandStoryLayout = c?.sectionLayouts?.['about-brandStory'] || 'split-left';
+  const milestonesLayout = c?.sectionLayouts?.['about-milestones'] || 'timeline-vertical';
 
   // Universal Section Order & Visibility Resolution
   const defaultAboutOrder = ['banner', 'brandStory', 'commitments', 'milestones', 'team'];
@@ -129,8 +136,20 @@ export default function GioiThieuPage() {
   // 2. Brand Story & Pillars
   const renderBrandStory = () => (
     <section key="brandStory" className="py-16 sm:py-24 px-4 sm:px-8 max-w-7xl mx-auto border-b border-forest-200/60 dark:border-forest-700/50">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-        <div className="lg:col-span-5 space-y-6">
+      <div
+        className={
+          brandStoryLayout === 'single-col'
+            ? 'max-w-4xl mx-auto space-y-10'
+            : 'grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start'
+        }
+      >
+        <div
+          className={
+            brandStoryLayout === 'single-col'
+              ? 'space-y-6'
+              : `lg:col-span-5 space-y-6 ${brandStoryLayout === 'split-left' ? 'lg:order-2' : 'lg:order-1'}`
+          }
+        >
           <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical font-semibold flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-accent-botanical" />
             <span>{isEn ? 'SANCTUARY ORIGINS' : 'KHỞI NGUỒN KHÔNG GIAN'}</span>
@@ -150,7 +169,13 @@ export default function GioiThieuPage() {
         </div>
 
         {/* Three Botanical Pillars */}
-        <div className="lg:col-span-7 space-y-6">
+        <div
+          className={
+            brandStoryLayout === 'single-col'
+              ? 'space-y-6'
+              : `lg:col-span-7 space-y-6 ${brandStoryLayout === 'split-left' ? 'lg:order-1' : 'lg:order-2'}`
+          }
+        >
           {c?.brandStoryImageUrl && (
             <div className="h-64 sm:h-72 w-full rounded-[6px] overflow-hidden shadow-subtle border terroir-rule">
               <img
@@ -273,7 +298,13 @@ export default function GioiThieuPage() {
         </h2>
       </div>
 
-      <div className="space-y-6 max-w-3xl mx-auto">
+      <div
+        className={
+          milestonesLayout === 'cards-horizontal'
+            ? 'grid grid-cols-1 md:grid-cols-3 gap-6'
+            : 'space-y-6 max-w-3xl mx-auto'
+        }
+      >
         {(milestones.length > 0 ? milestones : [
           { dateLabelVi: '2023', dateLabelEn: '2023', titleVi: 'Khởi sinh ý tưởng bờ suối', titleEn: 'Streamside Vision Born', summaryVi: 'Chọn con dốc Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng (P. Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông cũ) làm điểm tựa sinh thái gìn giữ suối nguồn và giàn hoa cẩm cù.', summaryEn: 'Chose Alley 437 Hung Vuong, Dong Gia Nghia, Lam Dong (former Gia Nghia, Dak Nong) as an ecological sanctuary preserving natural streams and wax flowers.' },
           { dateLabelVi: '2024', dateLabelEn: '2024', titleVi: 'Hoàn thiện 4 phân khu sinh thái', titleEn: 'Completed 4 Eco Zones', summaryVi: 'Xây dựng 18 bàn view suối tự nhiên, nhà gỗ mộc mạc và giàn lan Cẩm Cù che mát.', summaryEn: 'Built 18 stream-view tables, rustic timber lodge, and shaded wax flower trellises.' },
@@ -290,11 +321,18 @@ export default function GioiThieuPage() {
             : (ms.summaryVi || ms.descVi || ms.summary || ms.content || '');
 
           return (
-            <div key={ms.id || idx} className="flex gap-4 p-5 bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle items-start">
-              <span className="px-3 py-1 bg-accent-botanical text-white rounded-lg text-sm font-sans font-bold shrink-0">
+            <div
+              key={ms.id || idx}
+              className={
+                milestonesLayout === 'cards-horizontal'
+                  ? 'p-6 bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle flex flex-col justify-between gap-3 h-full'
+                  : 'flex gap-4 p-5 bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle items-start'
+              }
+            >
+              <span className="px-3 py-1 bg-accent-botanical text-white rounded-lg text-sm font-sans font-bold shrink-0 w-fit">
                 {msDate}
               </span>
-              <div className="space-y-1">
+              <div className="space-y-1 flex-1">
                 <h3 className="font-serif text-base font-bold text-ink-primary">
                   {msTitle}
                 </h3>

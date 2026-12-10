@@ -11,6 +11,7 @@ import { InteractiveTiltCard } from '@/components/motion/VividMotion';
 interface ReviewShowcase3Props {
   comments: GuestComment[];
   settings?: Partial<CafeSettings>;
+  layoutVariant?: '2-cols' | '3-cols';
 }
 
 // Utility: Fisher-Yates shuffle
@@ -23,7 +24,7 @@ function shuffleArray<T>(arr: T[]): T[] {
   return result;
 }
 
-export default function ReviewShowcase3({ comments, settings }: ReviewShowcase3Props) {
+export default function ReviewShowcase3({ comments, settings, layoutVariant = '3-cols' }: ReviewShowcase3Props) {
   const { language } = useApp();
   const isEn = language === 'en';
 
@@ -151,8 +152,8 @@ export default function ReviewShowcase3({ comments, settings }: ReviewShowcase3P
   const gridLayoutClass =
     activeReviews.length === 1
       ? 'max-w-lg mx-auto w-full'
-      : activeReviews.length === 2
-      ? 'grid grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto gap-6 items-stretch'
+      : layoutVariant === '2-cols' || activeReviews.length === 2
+      ? 'grid grid-cols-1 md:grid-cols-2 max-w-5xl mx-auto gap-6 items-stretch'
       : 'grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch';
 
   return (

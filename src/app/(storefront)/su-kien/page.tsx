@@ -75,7 +75,7 @@ export default function SuKienPage() {
     }
   };
 
-  // Universal Section Order & Visibility Resolution
+  const newsLayout = c?.sectionLayouts?.['news-newsEvents'] || 'cards-grid';
   const defaultNewsOrder = ['header', 'newsEvents', 'faqAccordion'];
   const newsOrder = (c?.newsSectionOrder && Array.isArray(c.newsSectionOrder) && c.newsSectionOrder.length > 0)
     ? c.newsSectionOrder
@@ -139,7 +139,13 @@ export default function SuKienPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div
+        className={
+          newsLayout === 'list-horizontal'
+            ? 'space-y-6 max-w-5xl mx-auto'
+            : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8'
+        }
+      >
         {activeEvents.map((event) => {
           const title = isEn && event.titleEn ? event.titleEn : event.title;
           const subtitle = isEn && event.subtitleEn ? event.subtitleEn : event.subtitle;
@@ -150,10 +156,17 @@ export default function SuKienPage() {
           return (
             <ScrollLayoutCard3D key={event.id} delay={0.06} className="h-full">
               <InteractiveTiltCard maxTilt={3.5} spotlight={true} className="h-full">
-                <article id={event.id} className="h-full bg-white dark:bg-forest-900 rounded-3xl border border-forest-200 dark:border-forest-700 shadow-subtle hover:shadow-elevated hover:border-accent-botanical/60 transition-all duration-300 flex flex-col justify-between overflow-hidden group">
-                  <div>
+                <article
+                  id={event.id}
+                  className={
+                    newsLayout === 'list-horizontal'
+                      ? 'h-full bg-white dark:bg-forest-900 rounded-3xl border border-forest-200 dark:border-forest-700 shadow-subtle hover:shadow-elevated hover:border-accent-botanical/60 transition-all duration-300 flex flex-col md:flex-row overflow-hidden group'
+                      : 'h-full bg-white dark:bg-forest-900 rounded-3xl border border-forest-200 dark:border-forest-700 shadow-subtle hover:shadow-elevated hover:border-accent-botanical/60 transition-all duration-300 flex flex-col justify-between overflow-hidden group'
+                  }
+                >
+                  <div className={newsLayout === 'list-horizontal' ? 'md:w-72 lg:w-80 shrink-0' : ''}>
                     {event.imageUrl ? (
-                      <div className="h-52 w-full bg-forest-100 dark:bg-forest-800 relative overflow-hidden border-b border-forest-100 dark:border-forest-800">
+                      <div className={`${newsLayout === 'list-horizontal' ? 'h-56 md:h-full' : 'h-52'} w-full bg-forest-100 dark:bg-forest-800 relative overflow-hidden border-b md:border-b-0 border-forest-100 dark:border-forest-800`}>
                         <img
                           src={event.imageUrl}
                           alt={title}
@@ -164,14 +177,16 @@ export default function SuKienPage() {
                         </span>
                       </div>
                     ) : (
-                      <div className="h-32 bg-forest-100 dark:bg-forest-900 p-6 flex items-center justify-between border-b border-forest-200 dark:border-forest-800">
+                      <div className={`${newsLayout === 'list-horizontal' ? 'h-36 md:h-full' : 'h-32'} bg-forest-100 dark:bg-forest-900 p-6 flex items-center justify-between border-b border-forest-200 dark:border-forest-800`}>
                         <span className="text-xs font-sans uppercase font-bold text-accent-botanical bg-white dark:bg-forest-800 px-3 py-1 rounded-full border border-forest-200 dark:border-forest-700 shadow-xs">
                           {badge}
                         </span>
                         <Sparkles className="w-6 h-6 text-accent-botanical/40" />
                       </div>
                     )}
+                  </div>
 
+                  <div className="flex-1 flex flex-col justify-between">
                     <div className="p-6 sm:p-7 space-y-4">
                       <div className="flex items-center gap-2 text-sm font-sans text-ink-muted">
                         <Clock className="w-3.5 h-3.5 text-accent-botanical flex-shrink-0" />
@@ -192,37 +207,37 @@ export default function SuKienPage() {
                         {description}
                       </p>
                     </div>
-                  </div>
 
-                  <div className="p-6 sm:p-7 pt-0">
-                    <div className="pt-5 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between gap-2.5">
-                      <Link
-                        href={isEn ? `/en/news/${(event as any).slug || event.id}` : `/tin-tuc/${(event as any).slug || event.id}`}
-                        className="px-3.5 py-2.5 rounded-xl bg-accent-botanical text-white text-sm font-semibold hover:opacity-95 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap font-sans"
-                      >
-                        <span>{isEn ? 'Read Article' : 'Xem bài viết'}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                      <a
-                        href="tel:0382851688"
-                        className="flex-1 py-2.5 px-3 bg-forest-50 dark:bg-forest-800/80 hover:bg-accent-botanical hover:text-white text-accent-botanical rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5 shadow-xs font-sans whitespace-nowrap"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        <span>{isEn ? '0382 851 688' : '0382 851 688'}</span>
-                      </a>
+                    <div className="p-6 sm:p-7 pt-0">
+                      <div className="pt-5 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between gap-2.5">
+                        <Link
+                          href={isEn ? `/en/news/${(event as any).slug || event.id}` : `/tin-tuc/${(event as any).slug || event.id}`}
+                          className="px-3.5 py-2.5 rounded-xl bg-accent-botanical text-white text-sm font-semibold hover:opacity-95 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap font-sans"
+                        >
+                          <span>{isEn ? 'Read Article' : 'Xem bài viết'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                        <a
+                          href="tel:0382851688"
+                          className="flex-1 py-2.5 px-3 bg-forest-50 dark:bg-forest-800/80 hover:bg-accent-botanical hover:text-white text-accent-botanical rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5 shadow-xs font-sans whitespace-nowrap"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>{isEn ? '0382 851 688' : '0382 851 688'}</span>
+                        </a>
 
-                      <button
-                        onClick={() => handleShare(event.id, title)}
-                        title="Copy link to event"
-                        aria-label="Copy link"
-                        className="p-2.5 rounded-xl border border-forest-200 dark:border-forest-700 hover:bg-forest-100 dark:hover:bg-forest-800 text-ink-muted transition-colors flex items-center gap-1"
-                      >
-                        {copiedId === event.id ? (
-                          <Check className="w-4 h-4 text-emerald-600" />
-                        ) : (
-                          <Share2 className="w-4 h-4 text-accent-botanical" />
-                        )}
-                      </button>
+                        <button
+                          onClick={() => handleShare(event.id, title)}
+                          title="Copy link to event"
+                          aria-label="Copy link"
+                          className="p-2.5 rounded-xl border border-forest-200 dark:border-forest-700 hover:bg-forest-100 dark:hover:bg-forest-800 text-ink-muted transition-colors flex items-center gap-1"
+                        >
+                          {copiedId === event.id ? (
+                            <Check className="w-4 h-4 text-emerald-600" />
+                          ) : (
+                            <Share2 className="w-4 h-4 text-accent-botanical" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -344,8 +359,8 @@ export default function SuKienPage() {
             </h2>
             <p className="text-sm text-ink-muted leading-relaxed font-sans">
               {isEn
-                ? 'Join us for a relaxing afternoon beside the waterfall rocks, savor wood-roasted coffee, and immerse yourself in mountain greenery.'
-                : 'Dành một buổi chiều thảnh thơi bên ghềnh đá suối mát, thưởng thức tách cà phê muối rang mộc và lắng nghe tiếng suối reo giữa lòng Gia Nghĩa.'}
+                ? (c?.newsContactPromptEn || 'Join us for a relaxing afternoon beside the waterfall rocks, savor wood-roasted coffee, and immerse yourself in mountain greenery.')
+                : (c?.newsContactPrompt || 'Dành một buổi chiều thảnh thơi bên ghềnh đá suối mát, thưởng thức tách cà phê muối rang mộc và lắng nghe tiếng suối reo giữa lòng Gia Nghĩa.')}
             </p>
           </div>
 

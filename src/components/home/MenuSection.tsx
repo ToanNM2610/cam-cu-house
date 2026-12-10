@@ -266,10 +266,16 @@ export default function MenuSection() {
   const dietaryNote = isEn && c?.menuDietaryNoteEn ? c?.menuDietaryNoteEn : (c?.menuDietaryNote || '100% Cà phê rang mộc tự nhiên • Nông sản địa phương Gia Nghĩa • Thảo mộc hái tươi mỗi sáng');
   const currencyNote = isEn && c?.menuCurrencyNoteEn ? c?.menuCurrencyNoteEn : (c?.menuCurrencyNote || 'Đơn vị tính: VNĐ (Đã bao gồm VAT). Hỗ trợ thanh toán tiền mặt & chuyển khoản VietQR.');
 
+  const menuLayout = c?.sectionLayouts?.['menu-filterAndSearch'] || 'tabs-horizontal';
+  const isGroupedLayout = menuLayout === 'grouped';
+
   const [activeCategory, setActiveCategory] = useState<CategoryId | 'all'>('coffee');
+  const [userPickedCategory, setUserPickedCategory] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMood, setSelectedMood] = useState<'all' | 'alert' | 'warm' | 'refresh' | 'food'>('all');
   const [currencyMode, setCurrencyMode] = useState<'vnd' | 'usd'>('vnd');
+
+  const effectiveCategory: CategoryId | 'all' = isGroupedLayout && !userPickedCategory ? 'all' : activeCategory;
 
   const categories = [
     { id: 'coffee', label: isEn ? 'Coffee' : 'Cà phê', icon: Coffee },
@@ -294,7 +300,7 @@ export default function MenuSection() {
       if (item.isVisible === false) {
         return false;
       }
-      if (activeCategory !== 'all' && item.categoryId !== activeCategory) {
+      if (effectiveCategory !== 'all' && item.categoryId !== effectiveCategory) {
         return false;
       }
       if (selectedMood !== 'all' && (!item.moodTags || !item.moodTags.includes(selectedMood))) {
@@ -312,7 +318,7 @@ export default function MenuSection() {
       }
       return true;
     });
-  }, [data.menu, activeCategory, selectedMood, searchQuery]);
+  }, [data.menu, effectiveCategory, selectedMood, searchQuery]);
 
   // Universal Section Order & Visibility Resolution
   const defaultMenuOrder = ['header', 'filterAndSearch', 'dietaryNote', 'bbqBanner'];
@@ -358,14 +364,42 @@ export default function MenuSection() {
       {/* Sticky Category Tabs Bar */}
       <div className="sticky top-20 z-30 bg-paper py-3 -mx-4 px-4 sm:-mx-8 sm:px-8 border-y border-forest-200 dark:border-forest-700 mb-6">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+          {isGroupedLayout && (
+            <button
+              onClick={() => {
+                setUserPickedCategory(true);
+                setActiveCategory('all');
+                setSelectedMood('all');
+              }}
+              className={`relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
+                effectiveCategory === 'all'
+                  ? 'text-white shadow-sm font-semibold'
+                  : 'bg-white dark:bg-forest-900 text-ink-muted hover:text-ink-primary border border-forest-200 dark:border-forest-700 hover:border-forest-300'
+              }`}
+            >
+              {effectiveCategory === 'all' && (
+                <motion.span
+                  layoutId="menu-cat-pill"
+                  className="absolute inset-0 rounded-xl bg-accent-botanical shadow-sm -z-10"
+                  transition={SPRING_PILL_TRANSITION}
+                />
+              )}
+              <Sparkles className="w-3.5 h-3.5 relative z-10" />
+              <span className="relative z-10 font-sans">{isEn ? 'All Categories' : 'Tất cả danh mục'}</span>
+              <span className={`relative z-10 text-sm font-sans font-medium ${effectiveCategory === 'all' ? 'text-white/90' : 'text-ink-muted'}`}>
+                ({data.menu.filter((m) => m.isVisible !== false).length})
+              </span>
+            </button>
+          )}
           {categories.map((cat) => {
             const Icon = cat.icon;
             const count = data.menu.filter((m) => m.isVisible !== false && m.categoryId === cat.id).length;
-            const isActive = activeCategory === cat.id;
+            const isActive = effectiveCategory === cat.id;
             return (
               <button
                 key={cat.id}
                 onClick={() => {
+                  setUserPickedCategory(true);
                   setActiveCategory(cat.id as CategoryId);
                   setSelectedMood('all');
                 }}
@@ -463,43 +497,82 @@ export default function MenuSection() {
         </div>
       </div>
 
-      {/* Category H2 Heading (strict H1 -> H2 -> H3 hierarchy) */}
-      <div className="flex items-baseline justify-between mb-6 pb-3 border-b terroir-rule">
-        <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
-          {categories.find((cat) => cat.id === activeCategory)?.label || (isEn ? 'Menu Offerings' : 'Danh Sách Món')}
-        </h2>
-        <span className="text-sm font-sans text-ink-muted">
-          {isEn ? `${filteredItems.length} items` : `${filteredItems.length} món`}
-        </span>
-      </div>
+      {effectiveCategory === 'all' ? (
+        <div className="space-y-12">
+          {categories.map((cat) => {
+            const catItems = filteredItems.filter((item) => item.categoryId === cat.id);
+            if (catItems.length === 0) return null;
+            return (
+              <div key={cat.id} className="space-y-6">
+                <div className="flex items-baseline justify-between pb-3 border-b terroir-rule">
+                  <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
+                    {cat.label}
+                  </h2>
+                  <span className="text-sm font-sans text-ink-muted">
+                    {isEn ? `${catItems.length} items` : `${catItems.length} món`}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
+                  {catItems.map((item) => (
+                    <MenuItemCard
+                      key={item.id}
+                      item={item}
+                      isEn={isEn}
+                      usdRate={data.settings.usdExchangeRate}
+                      showPrices={showPrices}
+                      currencyMode={currencyMode}
+                      commerceEnabled={commerceEnabled}
+                      onSelectDish={(dish) => setSelectedDish(dish)}
+                      onAddToCart={(dish) => handleQuickAdd(dish)}
+                      justAdded={addedId === item.id}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          {/* Category H2 Heading (strict H1 -> H2 -> H3 hierarchy) */}
+          <div className="flex items-baseline justify-between mb-6 pb-3 border-b terroir-rule">
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
+              {categories.find((cat) => cat.id === effectiveCategory)?.label || (isEn ? 'Menu Offerings' : 'Danh Sách Món')}
+            </h2>
+            <span className="text-sm font-sans text-ink-muted">
+              {isEn ? `${filteredItems.length} items` : `${filteredItems.length} món`}
+            </span>
+          </div>
 
-      {/* Menu Item Grid */}
-      <motion.div layout className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
-        <AnimatePresence mode="popLayout">
-          {filteredItems.map((item) => (
-            <motion.div
-              layout
-              key={item.id}
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
-            >
-              <MenuItemCard
-                item={item}
-                isEn={isEn}
-                usdRate={data.settings.usdExchangeRate}
-                showPrices={showPrices}
-                currencyMode={currencyMode}
-                commerceEnabled={commerceEnabled}
-                onSelectDish={(dish) => setSelectedDish(dish)}
-                onAddToCart={(dish) => handleQuickAdd(dish)}
-                justAdded={addedId === item.id}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </motion.div>
+          {/* Menu Item Grid */}
+          <motion.div layout className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
+            <AnimatePresence mode="popLayout">
+              {filteredItems.map((item) => (
+                <motion.div
+                  layout
+                  key={item.id}
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+                >
+                  <MenuItemCard
+                    item={item}
+                    isEn={isEn}
+                    usdRate={data.settings.usdExchangeRate}
+                    showPrices={showPrices}
+                    currencyMode={currencyMode}
+                    commerceEnabled={commerceEnabled}
+                    onSelectDish={(dish) => setSelectedDish(dish)}
+                    onAddToCart={(dish) => handleQuickAdd(dish)}
+                    justAdded={addedId === item.id}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        </>
+      )}
 
       {filteredItems.length === 0 && (
         <div className="text-center py-12 text-ink-muted">

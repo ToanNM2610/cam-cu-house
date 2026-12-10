@@ -52,8 +52,9 @@ export default function LienHePage() {
   const contactEyebrow = isEn && c?.contactEyebrowEn ? c.contactEyebrowEn : (c?.contactEyebrow || (isEn ? 'MAP & BOTANICAL SANCTUARY CONTACT' : 'BẢN ĐỒ & LIÊN HỆ QUÁN'));
   const contactTitle = isEn && c?.contactTitleEn ? c.contactTitleEn : (c?.contactTitle || (isEn ? 'Contact & Directions' : 'Liên Hệ & Chỉ Đường'));
   const contactSubtitle = isEn
-    ? 'Dong Gia Nghia, Lam Dong · Former Gia Nghia, Dak Nong'
-    : 'Đông Gia Nghĩa, Lâm Đồng · Gia Nghĩa, Đắk Nông cũ';
+    ? (c?.contactSubtitleEn || 'Dong Gia Nghia, Lam Dong · Former Gia Nghia, Dak Nong')
+    : (c?.contactSubtitle || 'Đông Gia Nghĩa, Lâm Đồng · Gia Nghĩa, Đắk Nông cũ');
+  const quickInfoLayout = c?.sectionLayouts?.['contact-quickInfo'] || c?.contactQuickInfoLayout || '3-cols';
   const contactIntro = isEn && c?.contactIntroEn
     ? (c.contactIntroEn.includes('Dak Nong') ? c.contactIntroEn : `${c.contactIntroEn} (${dualAddress})`)
     : (c?.contactIntro ? (c.contactIntro.includes('Đắk Nông') ? c.contactIntro : `${c.contactIntro} (${dualAddress})`) : `Kết nối cùng Cẩm Cù House tại ${dualAddress}.`);
@@ -302,9 +303,10 @@ export default function LienHePage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className={quickInfoLayout === '2-cols-map' ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch' : 'contents'}>
+      <div className={quickInfoLayout === '2-cols-map' ? 'lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6' : 'grid grid-cols-1 md:grid-cols-3 gap-6'}>
         {/* 1. Address Card */}
-        <ScrollLayoutCard3D delay={0.05}>
+        <ScrollLayoutCard3D delay={0.05} className={quickInfoLayout === '2-cols-map' ? 'sm:col-span-2' : ''}>
           <div className="p-6 bg-white dark:bg-forest-900 rounded-3xl border border-forest-200 dark:border-forest-700 shadow-subtle space-y-3 h-full flex flex-col justify-between">
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-xs font-sans text-accent-botanical font-bold uppercase tracking-wider">
@@ -381,6 +383,29 @@ export default function LienHePage() {
             </div>
           </div>
         </ScrollLayoutCard3D>
+      </div>
+      {quickInfoLayout === '2-cols-map' && (
+        <div className="lg:col-span-5 rounded-3xl overflow-hidden border border-forest-200 dark:border-forest-700 bg-white dark:bg-forest-900 shadow-subtle flex flex-col">
+          <iframe
+            src={mapEmbedUrl}
+            title={isEn ? 'Quick Directions Map' : 'Bản đồ chỉ đường nhanh'}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            className="w-full flex-1 min-h-[260px] border-0 block"
+          />
+          <div className="p-4 bg-forest-50/70 dark:bg-forest-950/60 border-t border-forest-100 dark:border-forest-800 flex items-center justify-between gap-2 text-xs font-mono">
+            <span className="text-ink-muted truncate">11.99° N, 107.69° E</span>
+            <a
+              href={s.links.googleMaps}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent-botanical font-bold hover:underline shrink-0"
+            >
+              {isEn ? 'Open Maps →' : 'Mở Maps →'}
+            </a>
+          </div>
+        </div>
+      )}
       </div>
     </section>
   );
