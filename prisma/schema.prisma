@@ -134,6 +134,33 @@ model StoreSettings {
   updatedAt       DateTime @updatedAt
 }
 
+model IntegrationSetting {
+  id                  String   @id @default("default")
+  ga4MeasurementId    String?  @default("")
+  ga4PropertyId       String?  @default("")
+  gscVerificationCode String?  @default("")
+  gscProperty         String?  @default("sc-domain:camcuhouse.online")
+  facebookPixelId     String?  @default("")
+  tiktokPixelId       String?  @default("")
+  zaloUrl             String?  @default("https://zalo.me/0382851688")
+  messengerUrl        String?  @default("https://m.me/camcuhousedaknong")
+  whatsappUrl         String?  @default("https://wa.me/84382851688")
+  googlePlaceId       String?  @default("")
+  googleMapsEmbedUrl  String?  @default("")
+  enableGa4           Boolean  @default(false)
+  enableGsc           Boolean  @default(false)
+  enableFacebookPixel Boolean  @default(false)
+  enableTiktokPixel   Boolean  @default(false)
+  enableZalo          Boolean  @default(true)
+  enableMessenger     Boolean  @default(false)
+  gaCredentialsEnc    String?
+  gscCredentialsEnc   String?
+  placesApiKeyEnc     String?
+  encryptedKeysJson   Json?
+  statusJson          Json?
+  updatedAt           DateTime @updatedAt
+}
+
 // ============================================================================
 // 2. PageConfig (7 rows — one per public page)
 // ============================================================================
@@ -393,6 +420,7 @@ model MenuItem {
   stockReserved     Int             @default(0)
   lowStockThreshold Int             @default(5)
   allowOrdering     Boolean         @default(true)
+  status            String          @default("PUBLISHED") // 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED'
   optionGroups      Json?
   variantsList      ProductVariant[]
   stockMovements    StockMovement[]
@@ -781,18 +809,29 @@ model AdminSession {
 }
 
 model AuditLog {
-  id        String     @id @default(cuid())
-  action    String
-  module    String
-  recordId  String?
-  details   String?
-  userId    String?
-  user      AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
-  username  String?
-  ipAddress String?
-  createdAt DateTime   @default(now())
+  id         String     @id @default(cuid())
+  action     String
+  module     String
+  recordId   String?
+  details    String?
+  beforeData Json?
+  afterData  Json?
+  userId     String?
+  user       AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  username   String?
+  ipAddress  String?
+  createdAt  DateTime   @default(now())
 
   @@index([module, createdAt])
+}
+
+model LoginAttempt {
+  id          String    @id @default(cuid())
+  attemptKey  String    @unique
+  count       Int       @default(0)
+  lockedUntil DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 model MediaAsset {

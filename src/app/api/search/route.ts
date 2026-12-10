@@ -239,28 +239,41 @@ export async function GET(request: NextRequest) {
         category: f.categoryVi || f.category,
       }));
 
+    const legalMapped = legalPages.map((lp) => ({
+      id: lp.id,
+      slug: lp.slug,
+      pageType: 'legal' as const,
+      title: lp.titleVi,
+      titleEn: lp.titleEn || undefined,
+      content: lp.contentVi,
+    }));
+    const legalSlugSet = new Set(legalMapped.map((lp) => lp.slug));
+    const staticMapped = staticPages
+      .filter((sp) => !legalSlugSet.has(sp.slug))
+      .map((sp) => ({
+        id: sp.id,
+        slug: sp.slug,
+        pageType: 'static' as const,
+        title: sp.title,
+        titleEn: sp.titleEn || undefined,
+        content: sp.content,
+      }));
+
     const canonicalPages =
-      legalPages.length > 0
-        ? legalPages.map((lp) => ({
-            id: lp.id,
-            slug: lp.slug,
-            title: lp.titleVi,
-            titleEn: lp.titleEn || undefined,
-            content: lp.contentVi,
-          }))
-        : staticPages.length > 0
-        ? staticPages.map((sp) => ({
+      legalMapped.length > 0 || staticMapped.length > 0
+        ? [...legalMapped, ...staticMapped]
+        : (initialDbData.staticPages || []).map((sp) => ({
             id: sp.id,
             slug: sp.slug,
+            pageType: 'legal' as const,
             title: sp.title,
             titleEn: sp.titleEn || undefined,
             content: sp.content,
-          }))
-        : (initialDbData.staticPages || []);
+          }));
 
     const matchedPages = canonicalPages
       .filter((p) => matches([p.title, p.titleEn, p.content]))
-      .slice(0, 3);
+      .slice(0, 4);
 
     const canonicalPlates =
       galleryPlates.length > 0

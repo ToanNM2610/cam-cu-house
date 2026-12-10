@@ -1,80 +1,107 @@
-"use client";
+'use client';
 
-import React, { useState, useEffect } from "react";
-import { Cookie, Check, X } from "lucide-react";
-import { usePathname } from "next/navigation";
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Cookie, Check } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { useApp } from '@/context/AppContext';
 
 export default function CookieConsent() {
   const pathname = usePathname();
+  const { language } = useApp();
+  const isEn = language === 'en';
   const [visible, setVisible] = useState(false);
+  const [isAdminHost, setIsAdminHost] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === 'undefined') return;
 
-    // Không hiện ở /admin
-    if (window.location.pathname.startsWith("/admin")) {
-      return;
-    }
+    const isAdm =
+      window.location.hostname.startsWith('admin.') ||
+      window.location.hostname === 'admin.camcuhouse.online' ||
+      window.location.host.startsWith('admin.') ||
+      window.location.pathname.startsWith('/admin') ||
+      Boolean(pathname?.startsWith('/admin'));
 
-    const consent = localStorage.getItem("camcu_cookie_consent");
-    if (!consent) {
-      // Hiện sau 1 giây để không chắn trang khi vừa tải
-      const timer = setTimeout(() => {
-        setVisible(true);
-      }, 1000);
-      return () => clearTimeout(timer);
+    setIsAdminHost(isAdm);
+    if (isAdm) return;
+
+    try {
+      const consent = localStorage.getItem('camcu_cookie_consent');
+      if (!consent) {
+        const timer = setTimeout(() => {
+          setVisible(true);
+        }, 900);
+        return () => clearTimeout(timer);
+      }
+    } catch {
+      // ignore storage access issues
     }
   }, [pathname]);
 
-  const handleAccept = () => {
-    localStorage.setItem("camcu_cookie_consent", "granted");
-    document.cookie = "camcu_cookie_consent=granted; path=/; max-age=31536000; SameSite=Lax";
-    window.dispatchEvent(new CustomEvent("camcu_cookie_consent_updated"));
+  const dispatchConsentChange = (status: 'granted' | 'denied') => {
+    try {
+      localStorage.setItem('camcu_cookie_consent', status);
+      document.cookie = `camcu_cookie_consent=${status}; path=/; max-age=31536000; SameSite=Lax`;
+      window.dispatchEvent(
+        new CustomEvent('camcu-cookie-consent-changed', { detail: { status } })
+      );
+      window.dispatchEvent(
+        new CustomEvent('camcu_cookie_consent_updated', { detail: { status } })
+      );
+    } catch {
+      // ignore
+    }
     setVisible(false);
   };
 
-  const handleDecline = () => {
-    localStorage.setItem("camcu_cookie_consent", "denied");
-    document.cookie = "camcu_cookie_consent=denied; path=/; max-age=31536000; SameSite=Lax";
-    window.dispatchEvent(new CustomEvent("camcu_cookie_consent_updated"));
-    setVisible(false);
-  };
-
-  if (!visible || (pathname && pathname.startsWith("/admin"))) {
+  if (!visible || isAdminHost || pathname?.startsWith('/admin')) {
     return null;
   }
 
   return (
     <div
       role="region"
-      aria-label="Thông báo sự chấp thuận cookie"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-[9999] p-4 sm:p-5 rounded-2xl bg-[#0F1713] border border-[#FAF6EE]/20 text-[#F4EEE2] shadow-2xl flex flex-col gap-3.5 animate-fadeIn"
+      aria-label={isEn ? 'Cookie consent notice' : 'Thông báo chấp thuận cookie'}
+      className="fixed bottom-[76px] left-3 right-[76px] sm:left-6 sm:right-auto sm:max-w-md lg:bottom-6 z-[70] p-4 sm:p-5 rounded-2xl bg-[#0F1713] border border-[#FAF6EE]/25 text-[#F4EEE2] shadow-2xl flex flex-col gap-3.5"
     >
       <div className="flex items-start gap-3">
-        <div className="w-8 h-8 rounded-full bg-[#1F3A2A] border border-[#9DC183]/30 text-[#9DC183] flex items-center justify-center shrink-0 mt-0.5">
+        <div className="w-9 h-9 rounded-full bg-[#1F3A2A] border border-[#9DC183]/40 text-[#9DC183] flex items-center justify-center shrink-0 mt-0.5">
           <Cookie className="w-4 h-4" />
         </div>
-        <div className="flex-1 text-[13px] leading-relaxed text-[#F4EEE2]/90">
-          <span className="font-semibold text-white block mb-0.5">Quyền Riêng Tư &amp; Cookie</span>
-          Chúng tôi sử dụng cookie để phân tích lưu lượng ẩn danh qua Google Analytics và cải thiện trải nghiệm của bạn.
+        <div className="flex-1 text-sm leading-relaxed text-[#F4EEE2]">
+          <span className="font-semibold text-white block mb-0.5">
+            {isEn ? 'Privacy & Cookie Notice (Decree 13/2023)' : 'Quyền Riêng Tư & Cookie (NĐ 13/2023)'}
+          </span>
+          <p className="text-sm text-[#F4EEE2]/90">
+            {isEn
+              ? 'We only enable analytics cookies (GA4/Pixel) after your consent to protect your personal data.'
+              : 'Chúng tôi chỉ bật cookie thống kê ẩn danh (GA4/Pixel) khi bạn đồng ý, tuân thủ NĐ 13/2023.'}{' '}
+            <Link
+              href={isEn ? '/en/phap-ly/chinh-sach-bao-mat' : '/phap-ly/chinh-sach-bao-mat'}
+              className="underline text-[#9DC183] hover:text-white font-medium"
+            >
+              {isEn ? 'Privacy Policy' : 'Chính sách bảo mật'}
+            </Link>
+          </p>
         </div>
       </div>
 
       <div className="flex items-center justify-end gap-2.5 pt-1">
         <button
           type="button"
-          onClick={handleDecline}
-          className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-[#F4EEE2]/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          onClick={() => dispatchConsentChange('denied')}
+          className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-[#F4EEE2] bg-white/10 hover:bg-white/20 border border-[#FAF6EE]/25 transition-colors cursor-pointer"
         >
-          Từ chối
+          {isEn ? 'Decline' : 'Từ chối'}
         </button>
         <button
           type="button"
-          onClick={handleAccept}
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[var(--ember)] text-white text-xs font-bold hover:opacity-90 active:scale-95 transition-all shadow-md cursor-pointer"
+          onClick={() => dispatchConsentChange('granted')}
+          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-[#2E5A3C] hover:bg-[#23472F] text-white text-sm font-bold transition-colors shadow-md cursor-pointer"
         >
-          <Check className="w-3.5 h-3.5" />
-          <span>Đồng ý</span>
+          <Check className="w-4 h-4" />
+          <span>{isEn ? 'Accept' : 'Đồng ý'}</span>
         </button>
       </div>
     </div>

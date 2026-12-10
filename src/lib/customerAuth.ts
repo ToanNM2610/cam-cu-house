@@ -11,8 +11,26 @@ export interface CustomerSessionPayload {
 }
 
 const CUSTOMER_SESSION_COOKIE_NAME = 'camcuhouse_customer_session';
-const CUSTOMER_SESSION_SECRET = process.env.CUSTOMER_SESSION_SECRET || 'camcu_customer_portal_secret_2026_isolated_gmt7';
+const DEV_ONLY_CUSTOMER_SESSION_SECRET = 'camcu_dev_customer_portal_secret_only';
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+function getCustomerSessionSecret(): string {
+  const direct = process.env.CUSTOMER_SESSION_SECRET?.trim();
+  if (direct) return direct;
+  const shared = (process.env.AUTH_SECRET || process.env.APP_ENCRYPTION_KEY || '').trim();
+  if (shared) return `customer:${shared}`;
+  const dbSeed = (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.ADMIN_INITIAL_PASSWORD ||
+    ''
+  ).trim();
+  if (dbSeed) {
+    return crypto.createHash('sha256').update(`camcu-customer:${dbSeed}`).digest('hex');
+  }
+  if (process.env.NODE_ENV === 'production') return '';
+  return DEV_ONLY_CUSTOMER_SESSION_SECRET;
+}
 
 export function hashCustomerPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -52,6 +70,11 @@ function base64UrlDecode(str: string): string {
 }
 
 export function createCustomerSessionToken(customer: { id: string; email?: string | null; fullName: string }): string {
+  const secret = getCustomerSessionSecret();
+  if (!secret) {
+    throw new Error('[CustomerAuth] Missing CUSTOMER_SESSION_SECRET or AUTH_SECRET in production environment');
+  }
+
   const payload: CustomerSessionPayload = {
     customerId: customer.id,
     email: customer.email || '',
@@ -63,7 +86,7 @@ export function createCustomerSessionToken(customer: { id: string; email?: strin
   const encodedPayload = base64UrlEncode(payloadString);
 
   const signature = crypto
-    .createHmac('sha256', CUSTOMER_SESSION_SECRET)
+    .createHmac('sha256', secret)
     .update(encodedPayload)
     .digest('base64')
     .replace(/=/g, '')
@@ -75,11 +98,14 @@ export function createCustomerSessionToken(customer: { id: string; email?: strin
 
 export function verifyCustomerSessionToken(token: string): CustomerSessionPayload | null {
   try {
+    const secret = getCustomerSessionSecret();
+    if (!secret) return null;
+
     const [encodedPayload, signature] = token.split('.');
     if (!encodedPayload || !signature) return null;
 
     const expectedSignature = crypto
-      .createHmac('sha256', CUSTOMER_SESSION_SECRET)
+      .createHmac('sha256', secret)
       .update(encodedPayload)
       .digest('base64')
       .replace(/=/g, '')

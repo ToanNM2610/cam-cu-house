@@ -1,10 +1,20 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, X, Coffee, Calendar, HelpCircle, FileText, Camera, ArrowRight, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '@/context/AppContext';
+
+const LEGAL_SLUGS = new Set([
+  'chinh-sach-bao-mat',
+  'chinh-sach-doi-tra',
+  'chinh-sach-bao-hanh',
+  'chinh-sach-thanh-toan',
+  'dieu-khoan-su-dung',
+  'noi-quy-khong-gian',
+]);
 
 interface SearchResultPayload {
   menu: Array<{
@@ -18,6 +28,7 @@ interface SearchResultPayload {
   }>;
   events: Array<{
     id: string;
+    slug?: string;
     title: string;
     titleEn?: string;
     subtitle: string;
@@ -34,6 +45,7 @@ interface SearchResultPayload {
   pages: Array<{
     id: string;
     slug: string;
+    pageType?: 'legal' | 'static';
     title: string;
     titleEn?: string;
   }>;
@@ -99,8 +111,8 @@ export default function GlobalSearchModal({
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}`);
         if (res.ok) {
-          const data = await res.json();
-          setResults(data);
+          const json = await res.json();
+          setResults(json);
         }
       } catch (err) {
         console.error('Search query failed:', err);
@@ -116,6 +128,22 @@ export default function GlobalSearchModal({
     onClose();
     router.push(url);
   };
+
+  const getPageHref = (pg: { slug: string; pageType?: 'legal' | 'static' }) => {
+    const isLegal = pg.pageType === 'legal' || (!pg.pageType && LEGAL_SLUGS.has(pg.slug));
+    if (isLegal) {
+      return isEn ? `/en/phap-ly/${pg.slug}` : `/phap-ly/${pg.slug}`;
+    }
+    return isEn ? `/en/p/${pg.slug}` : `/p/${pg.slug}`;
+  };
+
+  const fullSearchHref = isEn
+    ? `/en/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`
+    : `/tim-kiem${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`;
+
+  const addressText = isEn
+    ? data?.settings?.addressEn || 'Alley 437 Hung Vuong, Nghia Trung Ward, Gia Nghia, Dak Nong'
+    : data?.settings?.address || 'Hẻm 437 Hùng Vương, Phường Nghĩa Trung, TP. Gia Nghĩa, Đắk Nông';
 
   const hasAnyResults =
     results &&
@@ -153,6 +181,11 @@ export default function GlobalSearchModal({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && query.trim().length >= 2) {
+                    handleSelect(fullSearchHref);
+                  }
+                }}
                 placeholder={
                   isEn
                     ? 'Search coffee, smoothies, herbal teas, events, FAQs, policies...'
@@ -163,8 +196,10 @@ export default function GlobalSearchModal({
               {loading && <Loader2 className="w-4 h-4 text-accent-botanical animate-spin" />}
               {query && !loading && (
                 <button
+                  type="button"
                   onClick={() => setQuery('')}
-                  className="p-1 text-ink-muted hover:text-ink-primary rounded-md"
+                  aria-label={isEn ? 'Clear search query' : 'Xóa từ khóa tìm kiếm'}
+                  className="p-1.5 text-ink-muted hover:text-ink-primary rounded-md"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -183,34 +218,38 @@ export default function GlobalSearchModal({
                   </p>
                   <p className="text-sm text-ink-muted max-w-sm mx-auto">
                     {isEn
-                      ? 'Type any drink name, avocado smoothie, acoustic weekend schedule, directions, or policies.'
-                      : 'Nhập tên món đồ uống, nông sản bơ sáp, lịch acoustic cuối tuần, hướng dẫn đường đi hoặc chính sách.'}
+                      ? 'Type any drink name, avocado smoothie, streamside schedule, directions, or policies.'
+                      : 'Nhập tên món đồ uống, nông sản bơ sáp, không gian suối, hướng dẫn đường đi hoặc chính sách.'}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-2 text-sm font-sans">
-                    <span
+                    <button
+                      type="button"
                       onClick={() => setQuery('Cà phê muối')}
                       className="px-2.5 py-1 rounded-lg bg-forest-100 dark:bg-forest-800 text-accent-botanical cursor-pointer hover:bg-forest-200"
                     >
                       # Cà phê muối
-                    </span>
-                    <span
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setQuery('Bơ sáp')}
                       className="px-2.5 py-1 rounded-lg bg-forest-100 dark:bg-forest-800 text-accent-botanical cursor-pointer hover:bg-forest-200"
                     >
                       # Bơ sáp Đăk Nông
-                    </span>
-                    <span
-                      onClick={() => setQuery('Acoustic')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuery('Trà thảo mộc')}
                       className="px-2.5 py-1 rounded-lg bg-forest-100 dark:bg-forest-800 text-accent-botanical cursor-pointer hover:bg-forest-200"
                     >
-                      # Acoustic cuối tuần
-                    </span>
-                    <span
+                      # Trà thảo mộc
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setQuery('Đậu xe')}
                       className="px-2.5 py-1 rounded-lg bg-forest-100 dark:bg-forest-800 text-accent-botanical cursor-pointer hover:bg-forest-200"
                     >
                       # Đậu xe ô tô
-                    </span>
+                    </button>
                   </div>
                 </div>
               )}
@@ -232,7 +271,7 @@ export default function GlobalSearchModal({
 
               {results && hasAnyResults && (
                 <div className="space-y-6">
-                  {/* 1. Menu Items */}
+                  {/* 1. Menu Items -> direct to /thuc-don/[slug] or /en/menu/[slug] */}
                   {results.menu.length > 0 && (
                     <div className="space-y-2.5">
                       <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
@@ -243,7 +282,13 @@ export default function GlobalSearchModal({
                         {results.menu.map((m) => (
                           <div
                             key={m.id}
-                            onClick={() => handleSelect(isEn ? '/en/menu' : '/thuc-don')}
+                            onClick={() =>
+                              handleSelect(
+                                isEn
+                                  ? `/en/menu/${encodeURIComponent(m.id)}`
+                                  : `/thuc-don/${encodeURIComponent(m.id)}`
+                              )
+                            }
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all flex items-center justify-between"
                           >
                             <div className="pr-2">
@@ -263,7 +308,7 @@ export default function GlobalSearchModal({
                     </div>
                   )}
 
-                  {/* 2. Events & Acoustic */}
+                  {/* 2. Events & News */}
                   {results.events.length > 0 && (
                     <div className="space-y-2.5">
                       <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
@@ -274,7 +319,17 @@ export default function GlobalSearchModal({
                         {results.events.map((e) => (
                           <div
                             key={e.id}
-                            onClick={() => handleSelect(isEn ? '/en/news' : '/su-kien')}
+                            onClick={() =>
+                              handleSelect(
+                                e.slug
+                                  ? isEn
+                                    ? `/en/news/${encodeURIComponent(e.slug)}`
+                                    : `/tin-tuc/${encodeURIComponent(e.slug)}`
+                                  : isEn
+                                  ? '/en/news'
+                                  : '/su-kien'
+                              )
+                            }
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all flex items-center justify-between"
                           >
                             <div>
@@ -283,7 +338,7 @@ export default function GlobalSearchModal({
                               </p>
                               <p className="text-sm text-ink-muted">{e.subtitle}</p>
                             </div>
-                            <ArrowRight className="w-4 h-4 text-accent-botanical" />
+                            <ArrowRight className="w-4 h-4 text-accent-botanical shrink-0" />
                           </div>
                         ))}
                       </div>
@@ -336,31 +391,31 @@ export default function GlobalSearchModal({
                                 {isEn && p.titleEn ? p.titleEn : p.titleVi}
                               </p>
                             </div>
-                            <ArrowRight className="w-4 h-4 text-accent-botanical" />
+                            <ArrowRight className="w-4 h-4 text-accent-botanical shrink-0" />
                           </div>
                         ))}
                       </div>
                     </div>
                   )}
 
-                  {/* 5. Static Legal Pages */}
+                  {/* 5. Static & Legal Pages -> /p/[slug] or /phap-ly/[slug] */}
                   {results.pages.length > 0 && (
                     <div className="space-y-2.5">
                       <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold flex items-center gap-2">
                         <FileText className="w-3.5 h-3.5" />
-                        <span>{isEn ? `Policies & Legal Pages (${results.pages.length})` : `Trang Thông Tin & Chính Sách (${results.pages.length})`}</span>
+                        <span>{isEn ? `Policies & Pages (${results.pages.length})` : `Trang Thông Tin & Chính Sách (${results.pages.length})`}</span>
                       </div>
                       <div className="space-y-2">
                         {results.pages.map((pg) => (
                           <div
                             key={pg.id}
-                            onClick={() => handleSelect(isEn ? `/en/phap-ly/${pg.slug}` : `/phap-ly/${pg.slug}`)}
+                            onClick={() => handleSelect(getPageHref(pg))}
                             className="p-3 bg-white dark:bg-forest-800/80 rounded-xl border border-forest-100 dark:border-forest-700 hover:border-accent-botanical hover:shadow-subtle cursor-pointer transition-all flex items-center justify-between"
                           >
                             <p className="font-serif font-bold text-sm text-ink-primary">
                               {isEn && pg.titleEn ? pg.titleEn : pg.title}
                             </p>
-                            <ArrowRight className="w-4 h-4 text-accent-botanical" />
+                            <ArrowRight className="w-4 h-4 text-accent-botanical shrink-0" />
                           </div>
                         ))}
                       </div>
@@ -371,9 +426,16 @@ export default function GlobalSearchModal({
             </div>
 
             {/* Modal Footer */}
-            <div className="px-5 py-3 border-t border-forest-200/80 dark:border-forest-700/80 bg-forest-50/60 dark:bg-forest-950/40 text-sm font-sans text-ink-muted flex items-center justify-between">
-              <span>Cẩm Cù House Enterprise Search</span>
-              <span>Hẻm 437 Hùng Vương, Đông Gia Nghĩa, Lâm Đồng</span>
+            <div className="px-5 py-3 border-t border-forest-200/80 dark:border-forest-700/80 bg-forest-50/60 dark:bg-forest-950/40 text-sm font-sans text-ink-muted flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <Link
+                href={fullSearchHref}
+                onClick={onClose}
+                className="font-semibold text-accent-botanical hover:underline inline-flex items-center gap-1.5"
+              >
+                <span>{isEn ? 'Open full search page' : 'Mở trang tìm kiếm đầy đủ'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <span className="truncate">{addressText}</span>
             </div>
           </motion.div>
         </div>

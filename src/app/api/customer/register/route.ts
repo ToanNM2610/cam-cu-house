@@ -7,8 +7,22 @@ import {
   createCustomerSessionToken,
   getCustomerSessionCookieOptions,
 } from '@/lib/customerAuth';
+import { checkHoneypots, getClientIp, isIpBanned } from '@/lib/antiSpam';
+import { checkLoginLockout, recordFailedAttempt } from '@/lib/login-attempt';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_REGISTRATIONS_PER_WINDOW = 5;
+const WINDOW_AND_LOCKOUT_MS = 15 * 60 * 1000;
+
+function normalizePhone(raw: unknown): string | null {
+  if (!raw) return null;
+  const cleaned = String(raw).trim().replace(/[\s.-]/g, '');
+  if (!cleaned) return null;
+  if (cleaned.startsWith('+84')) return `0${cleaned.slice(3)}`;
+  if (cleaned.startsWith('84') && cleaned.length >= 10) return `0${cleaned.slice(2)}`;
+  return cleaned;
+}
 
 export async function POST(req: NextRequest) {
   const { enableCustomerPortal } = await getCommerceModeFlags();
@@ -16,17 +30,32 @@ export async function POST(req: NextRequest) {
     return apiError('Cổng tài khoản khách hàng hiện đang TẮT.', 403);
   }
 
+  const ip = getClientIp(req);
+  const banStatus = await isIpBanned(ip);
+  if (banStatus.isBlocked) {
+    return apiError(banStatus.reason || 'Địa chỉ IP của bạn tạm thời bị khóa an ninh.', 403);
+  }
+
+  const registerKey = `customer_register::${ip}`;
+  const lockout = await checkLoginLockout(registerKey);
+  if (lockout.locked) {
+    return apiError(
+      `Bạn đã gửi quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau ${lockout.remainingMinutes} phút.`,
+      429
+    );
+  }
+
   try {
     const body = await req.json();
-    const { fullName, email, phone, password, honeypot } = body || {};
-
-    if (honeypot) {
+    if (body && typeof body === 'object' && checkHoneypots(body)) {
       return apiError('Yêu cầu không hợp lệ', 400);
     }
 
+    const { fullName, email, phone, password } = body || {};
+
     const cleanName = String(fullName || '').trim();
     const cleanEmail = email ? String(email).trim().toLowerCase() : null;
-    const cleanPhone = phone ? String(phone).trim().replace(/\s+/g, '') : null;
+    const cleanPhone = normalizePhone(phone);
     const rawPassword = String(password || '');
 
     if (cleanName.length < 2) {
@@ -38,12 +67,19 @@ export async function POST(req: NextRequest) {
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return apiError('Địa chỉ Email không hợp lệ.', 400);
     }
-    if (cleanPhone && !/^[0-9+]{8,15}$/.test(cleanPhone)) {
+    if (cleanPhone && !/^[0-9]{8,15}$/.test(cleanPhone)) {
       return apiError('Số điện thoại không hợp lệ (8–15 chữ số).', 400);
     }
     if (rawPassword.length < 6) {
       return apiError('Mật khẩu phải có ít nhất 6 ký tự.', 400);
     }
+
+    await recordFailedAttempt(
+      registerKey,
+      MAX_REGISTRATIONS_PER_WINDOW,
+      WINDOW_AND_LOCKOUT_MS,
+      WINDOW_AND_LOCKOUT_MS
+    );
 
     if (cleanEmail) {
       const existingByEmail = await prisma.customer.findUnique({ where: { email: cleanEmail } });
@@ -71,6 +107,9 @@ export async function POST(req: NextRequest) {
     }
 
     if (customer) {
+      if (customer.segment === 'BLACKLIST') {
+        return apiError('Tài khoản/SĐT này hiện bị hạn chế đăng ký.', 403);
+      }
       customer = await prisma.customer.update({
         where: { id: customer.id },
         data: {

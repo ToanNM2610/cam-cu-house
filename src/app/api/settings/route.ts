@@ -3,8 +3,11 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { requireAuth } from '@/lib/auth';
-import { extractGoogleSiteVerificationToken, revalidateIntegrationsCache } from '@/lib/integrations';
-import { saveIntegration } from '@/data/store';
+import {
+  extractGoogleSiteVerificationToken,
+  revalidateIntegrationsCache,
+  saveIntegrationInDb,
+} from '@/lib/integrations';
 
 export const dynamic = 'force-dynamic';
 
@@ -169,17 +172,15 @@ export async function PATCH(req: NextRequest) {
       const cleanGsc = extractGoogleSiteVerificationToken(body.gscVerification);
       dataToUpdate.gscVerification = cleanGsc;
       try {
-        saveIntegration(
-          'search_console_verification',
-          cleanGsc,
-          'Search Console Mã Xác Minh (google-site-verification)',
-          false,
-          cleanGsc ? 'connected' : 'unconfigured',
-          cleanGsc ? 'Đã xác minh' : 'Chưa cấu hình'
-        );
+        await saveIntegrationInDb('search_console_verification', cleanGsc, {
+          name: 'Search Console Mã Xác Minh (google-site-verification)',
+          isSecret: false,
+          status: cleanGsc ? 'connected' : 'unconfigured',
+          statusMessage: cleanGsc ? 'Đã xác minh' : 'Chưa cấu hình',
+        });
         revalidateIntegrationsCache();
       } catch (e) {
-        console.warn('Could not sync gscVerification to store integrations:', e);
+        console.warn('Could not sync gscVerification to IntegrationSetting:', e);
       }
     }
     if (body.facebookPixelId !== undefined) dataToUpdate.facebookPixelId = body.facebookPixelId;

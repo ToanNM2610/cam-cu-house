@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { prisma } from './prisma';
 import { getAntiSpamConfig } from './antiSpam';
+import { decryptSecret } from './crypto';
 
 // Outbound Gmail circuit breaker (maxGmailPerHour: default 15)
 const hourlyMailTimestamps: number[] = [];
@@ -74,7 +75,8 @@ async function getTransporter() {
   }
 
   const senderEmail = config.senderEmail?.trim();
-  const appPassword = config.appPassword?.replace(/\s+/g, ''); // Strip any accidental spaces in app password
+  const decryptedPassword = decryptSecret(config.appPassword || '');
+  const appPassword = decryptedPassword.replace(/\s+/g, ''); // Strip any accidental spaces in app password
 
   if (!senderEmail || !appPassword) {
     return {

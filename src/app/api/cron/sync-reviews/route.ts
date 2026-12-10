@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import rawBackupData from "@/data/backup/camcu_raw_backup.json";
+import { ReviewStatus } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import {
+  getDecryptedIntegrationValueFromDb,
+  updateIntegrationStatusInDb,
+} from "@/lib/integrations";
+import { recordAuditLog } from "@/lib/audit";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   return handleSyncReviews(request);
@@ -12,9 +18,9 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleSyncReviews(request: NextRequest) {
-  // Verify cron secret if present
+  // Verify cron secret if configured
   const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = process.env.CRON_SECRET?.trim();
   if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json(
       { success: false, error: "Unauthorized cron request" },
@@ -22,21 +28,22 @@ async function handleSyncReviews(request: NextRequest) {
     );
   }
 
-  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-  const placeId = process.env.GOOGLE_PLACE_ID;
+  const [dbApiKey, dbPlaceId] = await Promise.all([
+    getDecryptedIntegrationValueFromDb("google_places_api_key"),
+    getDecryptedIntegrationValueFromDb("google_place_id"),
+  ]);
 
-  // Fallback if API key is not configured or in testing environment
+  const apiKey = (dbApiKey || process.env.GOOGLE_PLACES_API_KEY || "").trim();
+  const placeId = (dbPlaceId || process.env.GOOGLE_PLACE_ID || "").trim();
+
   if (!apiKey || !placeId) {
-    console.warn(
-      "[Reviews Sync] GOOGLE_PLACES_API_KEY or GOOGLE_PLACE_ID not set. Retaining verified backup reviews."
-    );
     return NextResponse.json({
       success: true,
+      connected: false,
       synced: false,
+      status: "Chưa kết nối",
       message:
-        "GOOGLE_PLACES_API_KEY hoặc GOOGLE_PLACE_ID chưa được cấu hình. Giữ nguyên 6 đánh giá xác minh hiện có.",
-      source: "cached_verified_reviews",
-      totalReviews: rawBackupData.reviews?.length || 6,
+        "Chưa kết nối: Chưa cấu hình Google Places API Key hoặc Google Place ID trong Cài đặt Tích hợp.",
     });
   }
 
@@ -49,65 +56,134 @@ async function handleSyncReviews(request: NextRequest) {
 
     const response = await fetch(url, {
       headers: { "Content-Type": "application/json" },
-      // 10s timeout
       signal: AbortSignal.timeout(10000),
     });
 
     if (!response.ok) {
-      console.error(
-        `[Reviews Sync] Google Places API HTTP error: ${response.status}. Retaining existing reviews.`
+      await updateIntegrationStatusInDb(
+        "google_places_api_key",
+        "error",
+        `Google Places HTTP ${response.status}`
+      ).catch(() => {});
+      return NextResponse.json(
+        {
+          success: false,
+          connected: false,
+          synced: false,
+          status: "Chưa kết nối",
+          message: `Lỗi kết nối Google Places API (HTTP ${response.status}).`,
+        },
+        { status: 502 }
       );
-      return NextResponse.json({
-        success: true,
-        synced: false,
-        message: "Lỗi kết nối Google Places API. Đã giữ nguyên dữ liệu đánh giá cũ.",
-        cachedCount: rawBackupData.reviews?.length || 6,
-      });
     }
 
     const data = await response.json();
 
     if (data.status !== "OK" || !data.result) {
-      console.warn(
-        `[Reviews Sync] Google Places API returned status: ${data.status} (${data.error_message || "No details"}). Keeping cache.`
+      const msg = `Google Places API status: ${data.status}${
+        data.error_message ? ` (${data.error_message})` : ""
+      }`;
+      await updateIntegrationStatusInDb("google_places_api_key", "error", msg).catch(
+        () => {}
       );
       return NextResponse.json({
-        success: true,
+        success: false,
+        connected: false,
         synced: false,
-        message: `Google Places API status: ${data.status}. Giữ nguyên đánh giá cũ.`,
-        cachedCount: rawBackupData.reviews?.length || 6,
+        status: "Chưa kết nối",
+        message: msg,
       });
     }
 
-    const googleReviews = (data.result.reviews || []).map((gr: any, idx: number) => ({
-      id: `google-${idx}-${Date.now()}`,
-      author: gr.author_name || "Khách ghé quán",
-      rating: gr.rating || 5,
-      textVi: gr.text || "",
-      textEn: gr.text || "",
-      publishedTimeVi: gr.relative_time_description || "Gần đây",
-      publishedTimeEn: gr.relative_time_description || "Recently",
-      source: "google",
-      syncedAt: new Date().toISOString(),
-    }));
+    const rawReviews: any[] = Array.isArray(data.result.reviews)
+      ? data.result.reviews
+      : [];
+    let createdCount = 0;
+    let skippedDuplicates = 0;
+
+    for (const gr of rawReviews) {
+      const authorName = String(gr.author_name || "Khách ghé quán").trim();
+      const contentVi = String(gr.text || "").trim();
+      if (!contentVi) continue;
+
+      const ratingRaw = Number(gr.rating);
+      const rating = Number.isFinite(ratingRaw)
+        ? Math.min(5, Math.max(1, Math.round(ratingRaw)))
+        : 5;
+      const visitDate = String(
+        gr.relative_time_description || "Google Maps"
+      ).trim();
+
+      const existing = await prisma.customerReview.findFirst({
+        where: {
+          authorName: { equals: authorName, mode: "insensitive" },
+          contentVi,
+        },
+        select: { id: true },
+      });
+
+      if (existing) {
+        skippedDuplicates += 1;
+        continue;
+      }
+
+      await prisma.customerReview.create({
+        data: {
+          authorName,
+          rating,
+          contentVi,
+          contentEn: contentVi,
+          visitDate,
+          status: ReviewStatus.APPROVED,
+          isFeatured: rating >= 5,
+        },
+      });
+      createdCount += 1;
+    }
+
+    await updateIntegrationStatusInDb(
+      "google_places_api_key",
+      "connected",
+      `Đã đồng bộ ${createdCount} đánh giá mới từ Google Places`
+    ).catch(() => {});
+
+    await recordAuditLog({
+      action: "GOOGLE_REVIEWS_SYNC",
+      module: "INTEGRATIONS",
+      recordId: placeId,
+      details: `Synced ${createdCount} new Google reviews (${skippedDuplicates} duplicates skipped)`,
+      req: request,
+    });
 
     return NextResponse.json({
       success: true,
+      connected: true,
       synced: true,
-      message: `Đồng bộ thành công ${googleReviews.length} đánh giá từ Google Places.`,
-      reviewsCount: googleReviews.length,
-      averageRating: data.result.rating || 4.9,
-      totalRatings: data.result.user_ratings_total || 6,
+      status: "Đã kết nối",
+      message: `Đồng bộ thành công ${createdCount} đánh giá mới từ Google Places (${skippedDuplicates} đánh giá đã có).`,
+      syncedCount: createdCount,
+      skippedDuplicates,
+      averageRating:
+        typeof data.result.rating === "number" ? data.result.rating : null,
+      totalRatings:
+        typeof data.result.user_ratings_total === "number"
+          ? data.result.user_ratings_total
+          : null,
     });
   } catch (error: any) {
-    // Graceful error handling: API failure or quota limit never breaks the website
-    console.error("[Reviews Sync] Exception during reviews synchronization:", error?.message || error);
-    return NextResponse.json({
-      success: true,
-      synced: false,
-      message: "Lỗi ngoại lệ khi đồng bộ đánh giá Google. Dữ liệu đánh giá của khách hàng vẫn an toàn.",
-      error: error?.message,
-      cachedCount: rawBackupData.reviews?.length || 6,
-    });
+    console.error(
+      "[Reviews Sync] Exception during reviews synchronization:",
+      error?.message || error
+    );
+    return NextResponse.json(
+      {
+        success: false,
+        connected: false,
+        synced: false,
+        status: "Chưa kết nối",
+        message: "Lỗi khi đồng bộ đánh giá Google Places.",
+      },
+      { status: 500 }
+    );
   }
 }

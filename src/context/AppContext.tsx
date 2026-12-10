@@ -10,6 +10,7 @@ export type Theme = 'light' | 'dark';
 export interface CartItem {
   key: string; // `${menuItemId}::${variantName || ''}`
   menuItemId: string;
+  variantId?: string;
   nameVi: string;
   nameEn?: string;
   variantName?: string;
@@ -37,6 +38,9 @@ interface AppContextType {
   updateCartQty: (key: string, quantity: number) => void;
   removeFromCart: (key: string) => void;
   clearCart: () => void;
+  isCartOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
 
   // Bilingual Engine
   language: Language;
@@ -93,6 +97,10 @@ export function AppProvider({
   // Cart state persisted in localStorage
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const openCart = useCallback(() => setIsCartOpen(true), []);
+  const closeCart = useCallback(() => setIsCartOpen(false), []);
 
   useEffect(() => {
     try {
@@ -206,8 +214,8 @@ export function AppProvider({
         root.style.setProperty('--accent-botanical', accent);
       } else {
         const bg = data.settings.darkBgHex || '#131613';
-        const rawAccent = data.settings.darkAccentHex || '#2E5A3C';
-        const accent = isTooBrightForWhiteText(rawAccent) ? '#2E5A3C' : rawAccent;
+        const rawAccent = data.settings.darkAccentHex || '#3A5E49';
+        const accent = isTooBrightForWhiteText(rawAccent) ? '#3A5E49' : rawAccent;
         root.style.setProperty('--bg-paper', bg);
         root.style.setProperty('--accent-botanical', accent);
       }
@@ -252,7 +260,7 @@ export function AppProvider({
     setTheme(nextTheme);
   };
 
-  // Fetch / Sync Data (skip storefront polling on /admin)
+  // Fetch / Sync Data (hydrates both storefront & /admin from live PostgreSQL)
   const isAdminRoute = () => {
     if (typeof window === 'undefined') return false;
     return (
@@ -263,10 +271,6 @@ export function AppProvider({
   };
 
   const fetchData = useCallback(async () => {
-    if (isAdminRoute()) {
-      setIsLoading(false);
-      return;
-    }
     try {
       const res = await fetch('/api/bootstrap', { cache: 'no-store' });
       if (res.ok) {
@@ -353,6 +357,9 @@ export function AppProvider({
         updateCartQty,
         removeFromCart,
         clearCart,
+        isCartOpen,
+        openCart,
+        closeCart,
         language,
         setLanguage,
         theme,

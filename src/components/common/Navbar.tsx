@@ -13,7 +13,7 @@ import OpenStatusBadge from '@/components/common/OpenStatusBadge';
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { language, setLanguage, theme, toggleTheme, content, data, cartCount } = useApp();
+  const { language, setLanguage, theme, toggleTheme, content, data, cartCount, openCart } = useApp();
   const commerceEnabled = Boolean(data.commerceSettings?.commerceEnabled ?? data.settings?.commerceEnabled ?? false);
   const enableCustomerPortal = Boolean(data.commerceSettings?.enableCustomerPortal ?? data.settings?.enableCustomerPortal ?? false);
   const [scrolled, setScrolled] = useState(false);
@@ -60,6 +60,10 @@ export default function Navbar() {
         router.push('/en/space');
       } else if (curr === '/thuc-don') {
         router.push('/en/menu');
+      } else if (curr.startsWith('/thuc-don/')) {
+        router.push(`/en/menu${curr.slice('/thuc-don'.length)}`);
+      } else if (curr === '/tim-kiem') {
+        router.push('/en/search');
       } else if (curr === '/khach-hang') {
         router.push('/en/reviews');
       } else if (curr === '/tin-tuc' || curr === '/su-kien') {
@@ -82,6 +86,10 @@ export default function Navbar() {
         router.push('/khong-gian');
       } else if (curr === '/en/menu' || curr === '/menu') {
         router.push('/thuc-don');
+      } else if (curr.startsWith('/en/menu/')) {
+        router.push(`/thuc-don${curr.slice('/en/menu'.length)}`);
+      } else if (curr === '/en/search' || curr === '/search') {
+        router.push('/tim-kiem');
       } else if (curr === '/en/reviews' || curr === '/reviews') {
         router.push('/khach-hang');
       } else if (
@@ -146,7 +154,13 @@ export default function Navbar() {
       return pathname === '/khong-gian' || pathname === '/en/space' || pathname === '/space';
     }
     if (href === '/thuc-don' || href === '/en/menu') {
-      return pathname === '/thuc-don' || pathname === '/en/menu' || pathname === '/menu';
+      return (
+        pathname === '/thuc-don' ||
+        pathname === '/en/menu' ||
+        pathname === '/menu' ||
+        Boolean(pathname?.startsWith('/thuc-don/')) ||
+        Boolean(pathname?.startsWith('/en/menu/'))
+      );
     }
     if (href === '/khach-hang' || href === '/en/reviews') {
       return pathname === '/khach-hang' || pathname === '/en/reviews' || pathname === '/reviews';
@@ -307,20 +321,28 @@ export default function Navbar() {
             )}
 
             {commerceEnabled && (
-              <Link
-                href="/thanh-toan"
-                className="hidden md:flex h-9 px-3 items-center justify-center gap-1.5 rounded-full bg-accent-botanical text-white hover:opacity-90 transition-opacity shrink-0 whitespace-nowrap text-xs font-mono font-bold shadow-xs"
-                title={language === 'en' ? 'Order & Checkout' : 'Đặt món & Thanh toán'}
-                aria-label={language === 'en' ? 'Order & Checkout' : 'Đặt món & Thanh toán'}
-              >
-                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                <span>{language === 'en' ? 'Order' : 'Đặt món'}</span>
-                {cartCount > 0 && (
-                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-white text-accent-botanical text-[11px] leading-none font-bold">
+              <div className="hidden md:flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={openCart}
+                  className="relative h-9 px-2.5 flex items-center justify-center gap-1.5 rounded-full bg-forest-100 dark:bg-forest-900 border border-forest-200 dark:border-forest-700 text-ink-primary hover:text-accent-botanical transition-colors shrink-0 whitespace-nowrap text-xs uppercase font-mono font-bold shadow-xs"
+                  title={language === 'en' ? 'Open Cart Drawer' : 'Mở giỏ hàng'}
+                  aria-label={language === 'en' ? 'Open Cart Drawer' : 'Mở giỏ hàng'}
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                  <span className="px-1.5 py-0.5 rounded-full bg-accent-botanical text-white text-xs uppercase leading-none font-bold">
                     {cartCount}
                   </span>
-                )}
-              </Link>
+                </button>
+                <Link
+                  href="/thanh-toan"
+                  className="h-9 px-2.5 flex items-center justify-center rounded-full bg-accent-botanical text-white hover:opacity-90 transition-opacity shrink-0 whitespace-nowrap text-xs uppercase font-mono font-bold shadow-xs"
+                  title={language === 'en' ? 'Checkout' : 'Thanh toán'}
+                  aria-label={language === 'en' ? 'Order & Checkout' : 'Đặt món & Thanh toán'}
+                >
+                  <span>{language === 'en' ? 'Order' : 'Đặt món'}</span>
+                </Link>
+              </div>
             )}
 
             {/* Compact Direct Hotline Button (Visible md+) */}
@@ -396,19 +418,26 @@ export default function Navbar() {
                   </Link>
                 )}
                 {commerceEnabled && (
-                  <Link
-                    href="/thanh-toan"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 h-10 px-3 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>{language === 'en' ? 'Order & Checkout' : 'Đặt món'}</span>
-                    {cartCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-white text-accent-botanical text-xs leading-none font-mono font-bold">
-                        {cartCount}
-                      </span>
-                    )}
-                  </Link>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        openCart();
+                      }}
+                      className="h-10 px-3 rounded-xl bg-moss-soft border terroir-rule text-ink-primary text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                    >
+                      <ShoppingBag className="w-4 h-4 text-accent-botanical" />
+                      <span>{cartCount}</span>
+                    </button>
+                    <Link
+                      href="/thanh-toan"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex-1 h-10 px-3 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                    >
+                      <span>{language === 'en' ? 'Order & Checkout' : 'Đặt món'}</span>
+                    </Link>
+                  </>
                 )}
               </div>
             )}

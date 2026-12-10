@@ -65,7 +65,6 @@ export default async function RootLayout({
   const isEn = locale === 'en';
 
   let gscToken = '';
-  let gaTagId = '';
 
   if (!isAdmin) {
     try {
@@ -76,7 +75,7 @@ export default async function RootLayout({
           ? prisma.siteSettings
               .findUnique({
                 where: { id: 'default' },
-                select: { ga4MeasurementId: true, gscVerificationCode: true },
+                select: { gscVerificationCode: true },
               })
               .catch(() => null)
           : Promise.resolve(null),
@@ -84,7 +83,7 @@ export default async function RootLayout({
           ? prisma.storeSettings
               .findUnique({
                 where: { id: 'default' },
-                select: { gaMeasurementId: true, gtmContainerId: true, gscVerification: true },
+                select: { gscVerification: true },
               })
               .catch(() => null)
           : Promise.resolve(null),
@@ -96,18 +95,6 @@ export default async function RootLayout({
         publicIntegrations?.searchConsoleVerification ||
         ''
       ).trim();
-
-      const candidateTag = (
-        storeSettings?.gtmContainerId ||
-        siteSettings?.ga4MeasurementId ||
-        storeSettings?.gaMeasurementId ||
-        publicIntegrations?.ga4MeasurementId ||
-        ''
-      ).trim();
-
-      if (/^(G|GTM)-[A-Z0-9]+$/i.test(candidateTag)) {
-        gaTagId = candidateTag;
-      }
     } catch {
       gscToken = (
         process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
@@ -117,9 +104,6 @@ export default async function RootLayout({
       ).trim();
     }
   }
-
-  const isGtm = /^GTM-/i.test(gaTagId);
-  const isGa4 = /^G-/i.test(gaTagId);
 
   const dynamicJsonLd = {
     '@context': 'https://schema.org',
@@ -177,37 +161,6 @@ export default async function RootLayout({
             {/* Google Search Console HTML Verification Tag */}
             {gscToken && (
               <meta name="google-site-verification" content={gscToken} />
-            )}
-            {/* Google Tag Manager / GA4 (only loaded when configured) */}
-            {isGtm && (
-              <>
-                <script
-                  async
-                  src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gaTagId)}`}
-                />
-                <script
-                  dangerouslySetInnerHTML={{
-                    __html: `window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});`,
-                  }}
-                />
-              </>
-            )}
-            {isGa4 && (
-              <>
-                <script
-                  async
-                  src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaTagId)}`}
-                />
-                <script
-                  dangerouslySetInnerHTML={{
-                    __html: `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', ${JSON.stringify(gaTagId)});`,
-                  }}
-                />
-              </>
             )}
           </>
         )}

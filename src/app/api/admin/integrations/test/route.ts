@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { testIntegrationConnection } from "@/lib/google-apis";
-import { getIntegration, saveIntegration, logIntegrationAudit } from "@/data/store";
+import {
+  getIntegrationFromDb,
+  updateIntegrationStatusInDb,
+  logIntegrationAuditInDb,
+} from "@/lib/integrations";
 import { requireAuth } from "@/lib/auth";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAuth(request, ['SUPER_ADMIN', 'EDITOR']);
-  if ('errorResponse' in auth) {
+  const auth = await requireAuth(request, ["SUPER_ADMIN", "EDITOR"]);
+  if ("errorResponse" in auth) {
     return auth.errorResponse;
   }
 
@@ -22,7 +26,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const item = getIntegration(key);
+    const item = await getIntegrationFromDb(key);
     if (!item) {
       return NextResponse.json(
         { success: false, error: `Không tìm thấy khóa "${key}"` },
@@ -31,28 +35,24 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await testIntegrationConnection(key);
+    const nextStatus = result.success ? "connected" : "error";
 
-    // Update status in store
-    saveIntegration(
-      key,
-      item.value,
-      item.name,
-      item.isSecret,
-      result.success ? "connected" : "error",
-      result.message
-    );
+    await updateIntegrationStatusInDb(key, nextStatus, result.message);
 
     const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-    logIntegrationAudit(auth.user.username, "test", key, ip);
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "127.0.0.1";
+    await logIntegrationAuditInDb(auth.user.username, "test", key, ip);
 
     return NextResponse.json({
       success: result.success,
       message: result.message,
-      status: result.success ? "connected" : "error",
+      status: nextStatus,
       statusMessage: result.message,
     });
   } catch (error) {
+    console.error("[Integrations Test Error]", error);
     return NextResponse.json(
       { success: false, error: "Lỗi thực hiện kiểm tra kết nối" },
       { status: 500 }

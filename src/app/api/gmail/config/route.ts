@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { encryptSecret } from '@/lib/crypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,7 +88,8 @@ export async function PATCH(request: NextRequest) {
 
     // Only update appPassword if user entered a real new password (ignore masked bullets or empty string)
     if (typeof appPassword === 'string' && appPassword.trim().length > 0 && !appPassword.includes('•')) {
-      updateData.appPassword = appPassword.trim().replace(/\s+/g, ''); // Remove spaces from 16-char code
+      const cleanPass = appPassword.trim().replace(/\s+/g, ''); // Remove spaces from 16-char code
+      updateData.appPassword = encryptSecret(cleanPass);
     }
 
     const updated = await prisma.gmailConfig.upsert({

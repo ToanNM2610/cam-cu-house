@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { canViewFinanceMetrics } from '@/lib/rbac';
+import { normalizeReviewMatchKey } from '@/lib/review-sync';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,8 +18,8 @@ export async function GET(req: NextRequest) {
     const [
       unreadReservations,
       unreadContacts,
-      pendingReviews,
-      pendingComments,
+      pendingCustomerReviews,
+      allGuestComments,
       activeMenuItems,
       totalMenuItems,
       visibleGalleryPlates,
@@ -36,8 +37,17 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       prisma.reservationInquiry.count({ where: { status: 'NEW' } }).catch(() => 0),
       prisma.contactSubmission.count({ where: { status: 'NEW' } }).catch(() => 0),
-      prisma.customerReview.count({ where: { status: 'PENDING' } }).catch(() => 0),
-      prisma.guestComment.count({ where: { status: 'PENDING' } }).catch(() => 0),
+      prisma.customerReview
+        .findMany({
+          where: { status: 'PENDING' },
+          select: { id: true, authorName: true, contentVi: true },
+        })
+        .catch(() => []),
+      prisma.guestComment
+        .findMany({
+          select: { id: true, authorName: true, content: true, status: true },
+        })
+        .catch(() => []),
       prisma.menuItem.count({ where: { isAvailable: true, inStock: true } }).catch(() => 0),
       prisma.menuItem.count().catch(() => 0),
       prisma.galleryPlate.count({ where: { isVisible: true } }).catch(() => 0),
@@ -76,6 +86,23 @@ export async function GET(req: NextRequest) {
       prisma.commerceSettings.findUnique({ where: { id: 'commerce-settings' } }).catch(() => null),
     ]);
 
+    const guestIds = new Set<string>();
+    const guestKeys = new Set<string>();
+    let unifiedPendingReviews = 0;
+    for (const c of allGuestComments) {
+      guestIds.add(c.id);
+      guestKeys.add(normalizeReviewMatchKey(c.authorName, c.content));
+      if (c.status === 'PENDING') {
+        unifiedPendingReviews++;
+      }
+    }
+    for (const r of pendingCustomerReviews) {
+      const key = normalizeReviewMatchKey(r.authorName, r.contentVi);
+      if (!guestIds.has(r.id) && !guestKeys.has(key)) {
+        unifiedPendingReviews++;
+      }
+    }
+
     const grossRevenue = completedOrders.reduce((acc, o) => acc + (o.subtotal || 0), 0);
     const netRevenue = completedOrders.reduce((acc, o) => acc + (o.totalAmount || 0), 0);
     const totalOrders = await prisma.order.count().catch(() => 0);
@@ -86,7 +113,7 @@ export async function GET(req: NextRequest) {
         success: true,
         data: {
           unreadInquiries: unreadReservations + unreadContacts,
-          pendingReviews: pendingReviews + pendingComments,
+          pendingReviews: unifiedPendingReviews,
           activeMenuItems,
           totalMenuItems,
           visiblePhotos: visibleGalleryPlates,

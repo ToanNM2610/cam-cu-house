@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
+import { initialDbData } from '@/lib/seedData';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { key: 'events', enabled: isPageEnabled('news', siteContent?.showPageNews), vi: '/su-kien', en: '/events', priority: 0.8, freq: 'daily' as const },
     { key: 'news', enabled: isPageEnabled('news', siteContent?.showPageNews), vi: '/tin-tuc', en: '/news', priority: 0.8, freq: 'daily' as const },
     { key: 'contact', enabled: isPageEnabled('contact', siteContent?.showPageContact), vi: '/lien-he', en: '/contact', priority: 0.8, freq: 'monthly' as const },
+    { key: 'search', enabled: true, vi: '/tim-kiem', en: '/search', priority: 0.7, freq: 'weekly' as const },
   ].filter((r) => r.enabled);
 
   const sitemapEntries: MetadataRoute.Sitemap = [];
@@ -92,10 +94,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Dynamic CMS-managed Legal Pages & Blog Posts
+  // Dynamic CMS-managed Legal Pages, Menu Items & Blog Posts
   try {
     const showNews = isPageEnabled('news', siteContent?.showPageNews);
-    const [pages, legalPages, posts] = await Promise.all([
+    const showMenu = isPageEnabled('menu', siteContent?.showPageMenu);
+    const [pages, legalPages, posts, menuItems] = await Promise.all([
       prisma.staticPage
         .findMany({
           where: { published: true },
@@ -116,9 +119,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             })
             .catch(() => [])
         : Promise.resolve([]),
+      showMenu
+        ? prisma.menuItem
+            .findMany({
+              where: { isVisible: true },
+              select: { id: true, updatedAt: true },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
     ]);
 
     const legalSlugs = new Set(legalPages.map((lp) => lp.slug));
+    const defaultLegalSlugs = [
+      'noi-quy-khong-gian',
+      'chinh-sach-bao-mat',
+      'chinh-sach-doi-tra',
+      'chinh-sach-bao-hanh',
+      'chinh-sach-thanh-toan',
+      'dieu-khoan-su-dung',
+    ];
 
     for (const lp of legalPages) {
       const viUrl = `${baseUrl}/phap-ly/${lp.slug}`;
@@ -137,6 +156,55 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.6,
         alternates: { languages: { vi: viUrl, en: enUrl, 'x-default': viUrl } },
       });
+    }
+
+    for (const slug of defaultLegalSlugs) {
+      if (legalSlugs.has(slug)) continue;
+      legalSlugs.add(slug);
+      const viUrl = `${baseUrl}/phap-ly/${slug}`;
+      const enUrl = `${baseUrl}/en/phap-ly/${slug}`;
+      sitemapEntries.push({
+        url: viUrl,
+        lastModified: new Date(),
+        changeFrequency: 'monthly',
+        priority: 0.6,
+        alternates: { languages: { vi: viUrl, en: enUrl, 'x-default': viUrl } },
+      });
+      sitemapEntries.push({
+        url: enUrl,
+        lastModified: new Date(),
+        changeFrequency: 'monthly',
+        priority: 0.6,
+        alternates: { languages: { vi: viUrl, en: enUrl, 'x-default': viUrl } },
+      });
+    }
+
+    if (showMenu) {
+      const resolvedMenu =
+        menuItems.length > 0
+          ? menuItems.map((m) => ({ id: m.id, updatedAt: m.updatedAt }))
+          : initialDbData.menu
+              .filter((m) => m.isVisible !== false)
+              .map((m) => ({ id: m.id, updatedAt: new Date() }));
+
+      for (const item of resolvedMenu) {
+        const viUrl = `${baseUrl}/thuc-don/${encodeURIComponent(item.id)}`;
+        const enUrl = `${baseUrl}/en/menu/${encodeURIComponent(item.id)}`;
+        sitemapEntries.push({
+          url: viUrl,
+          lastModified: item.updatedAt,
+          changeFrequency: 'weekly',
+          priority: 0.7,
+          alternates: { languages: { vi: viUrl, en: enUrl, 'x-default': viUrl } },
+        });
+        sitemapEntries.push({
+          url: enUrl,
+          lastModified: item.updatedAt,
+          changeFrequency: 'weekly',
+          priority: 0.7,
+          alternates: { languages: { vi: viUrl, en: enUrl, 'x-default': viUrl } },
+        });
+      }
     }
 
     for (const post of posts) {

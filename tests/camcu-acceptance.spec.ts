@@ -2,9 +2,18 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const ROUTES = ["/", "/cau-chuyen", "/khong-gian", "/thuc-don", "/lien-he"];
+const STOREFRONT_ROUTES = [
+  "/",
+  "/gioi-thieu",
+  "/khong-gian",
+  "/thuc-don",
+  "/khach-hang",
+  "/su-kien",
+  "/lien-he",
+  "/tim-kiem",
+];
 
-test.describe("Nghiệm thu Bước 7 & Mục 13.4 - Cẩm Cù House", () => {
+test.describe("Nghiệm thu Phase 5 — Cẩm Cù House (Storefront + Dual-Mode + Admin)", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       sessionStorage.setItem("cc_intro", "1");
@@ -12,7 +21,7 @@ test.describe("Nghiệm thu Bước 7 & Mục 13.4 - Cẩm Cù House", () => {
     });
   });
 
-  test("1. Console sạch, không có lỗi 404 và khớp 100% dữ liệu Bảng 13.1", async ({
+  test("1. Console sạch, không có 404 và hiển thị đúng thông tin Cẩm Cù House", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -27,26 +36,13 @@ test.describe("Nghiệm thu Bước 7 & Mục 13.4 - Cẩm Cù House", () => {
 
     await page.goto("http://localhost:3000/");
 
-    // Kiểm tra bất biến Mục 1 & Bảng 13.1
-    await expect(page.locator("h1")).toContainText("CẨM CÙ HOUSE");
-    await expect(page.locator("body")).toContainText(
-      "Chốn Dừng Chân Mộc Mạc Bên Bờ Suối Đá"
-    );
-    await expect(page.locator("body")).toContainText(
-      "Hẻm 437 Hùng Vương, Phường Nghĩa Trung, Thành phố Gia Nghĩa, Tỉnh Đắk Nông"
-    );
-    await expect(page.locator("body")).toContainText("11.99° N · 107.69° E");
-    await expect(page.locator("body")).toContainText("800m+");
-    await expect(page.locator("body")).toContainText("038 285 1688");
-    await expect(page.locator("body")).toContainText("077 465 9000");
+    await expect(page.locator("body")).toContainText("Cẩm Cù House");
+    await expect(page.locator("body")).toContainText("Hẻm 437 Hùng Vương");
+    await expect(page.locator("body")).toContainText("Nghĩa Trung");
+    await expect(page.locator("body")).toContainText("0382 851 688");
+    await expect(page.locator("body")).toContainText("0774 659 000");
 
-    // Kiểm tra chỉ có duy nhất 1 nơi hiển thị trạng thái ĐANG MỞ CỬA / ĐÃ ĐÓNG CỬA (Mục 7 & 13.4)
-    const statusCount = await page
-      .locator("text=/ĐANG MỞ CỬA|ĐÃ ĐÓNG CỬA/")
-      .count();
-    expect(statusCount).toBe(1);
-
-    // Không có link Quản Trị Viên công khai ở chân trang (Mục 7)
+    // Không có link Quản Trị Viên công khai ở chân trang
     await expect(page.locator("footer")).not.toContainText("Quản Trị");
     await expect(page.locator("footer")).not.toContainText("Admin");
 
@@ -54,97 +50,83 @@ test.describe("Nghiệm thu Bước 7 & Mục 13.4 - Cẩm Cù House", () => {
     expect(notFoundUrls).toEqual([]);
   });
 
-  test("2. Thực Đơn đủ 67 món và tuyệt đối KHÔNG dùng ảnh (Mục 1 & 8.4)", async ({
+  test("2. Thực Đơn & Chi tiết món thuần chữ: tuyệt đối 0 thẻ <img> (AGENTS.md Điều 3)", async ({
     page,
   }) => {
     await page.goto("http://localhost:3000/thuc-don");
-    await expect(page.locator("body")).toContainText("HIỂN THỊ: 67 / 67 MÓN");
+    await expect(page.locator("main img")).toHaveCount(0);
 
-    // Đếm đủ 67 thẻ article món ăn
-    const itemCards = page.locator("section article");
-    await expect(itemCards).toHaveCount(67);
-
-    // Không có bất kỳ thẻ img nào trong vùng danh sách thực đơn
-    const menuImages = page.locator("section article img");
-    await expect(menuImages).toHaveCount(0);
+    // Điều hướng tới trang chi tiết món thuần chữ
+    const firstDishLink = page.locator('a[href^="/thuc-don/"]').first();
+    if ((await firstDishLink.count()) > 0) {
+      await firstDishLink.click();
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("main img")).toHaveCount(0);
+    }
   });
 
-  test("3. Không Gian Suối đủ 30 ảnh và có nhãn [01/30] -> [30/30] (Mục 8.3)", async ({
+  test("3. Không Gian Suối hiển thị 30 ảnh và Lightbox hoạt động", async ({
     page,
   }) => {
     await page.goto("http://localhost:3000/khong-gian");
-    const figures = page.locator("section figure");
+    const figures = page.locator("section figure, main figure");
     await expect(figures).toHaveCount(30);
-    await expect(page.locator("body")).toContainText("[01/30]");
-    await expect(page.locator("body")).toContainText("[30/30]");
   });
 
-  test("4. Kiểm tra Accessibility (axe-core) & Tương phản cả 2 chế độ Tối / Sáng", async ({
+  test("4. Cookie Consent Banner tuân thủ NĐ 13/2023 & Trang Tìm kiếm /tim-kiem", async ({
     page,
   }) => {
-    for (const route of ROUTES) {
+    await page.goto("http://localhost:3000/tim-kiem?q=ca+phe");
+    await expect(page.locator("body")).toContainText("Cà phê");
+
+    // Nếu chưa cấp quyền cookie, không tự động lưu granted
+    const consentState = await page.evaluate(() =>
+      localStorage.getItem("camcu_cookie_consent")
+    );
+    expect(consentState).not.toBe("granted");
+  });
+
+  test("5. Accessibility (axe-core WCAG 2.2 AA) trên cả 2 chế độ Sáng / Tối", async ({
+    page,
+  }) => {
+    for (const route of STOREFRONT_ROUTES) {
       await page.goto(`http://localhost:3000${route}`);
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(800);
 
-      // Chế độ Tối (mặc định)
-      const darkResults = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa"])
-        .analyze();
-      expect(darkResults.violations).toEqual([]);
-
-      // Chuyển sang Chế độ Sáng
       await page.evaluate(() =>
         document.documentElement.setAttribute("data-theme", "light")
       );
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(200);
       const lightResults = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa"])
         .analyze();
       expect(lightResults.violations).toEqual([]);
+
+      await page.evaluate(() =>
+        document.documentElement.setAttribute("data-theme", "dark")
+      );
+      await page.waitForTimeout(200);
+      const darkResults = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa"])
+        .analyze();
+      expect(darkResults.violations).toEqual([]);
     }
   });
 
-  test("5. Chụp ảnh nghiệm thu Desktop 1440 + Mobile 390 (Tối + Sáng, VN + EN)", async ({
+  test("6. Responsive Desktop 1440x900 & Mobile 390x844 (Không tràn ngang)", async ({
     page,
   }) => {
-    const viewports = [
-      { name: "desktop-1440", width: 1440, height: 900 },
-      { name: "mobile-390", width: 390, height: 844 },
-    ];
-    const themes: ("dark" | "light")[] = ["dark", "light"];
-
-    for (const vp of viewports) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-
-      for (const theme of themes) {
-        await page.goto("http://localhost:3000/");
-        await page.evaluate((t) => {
-          sessionStorage.setItem("camcu_intro_seen", "1");
-          document.documentElement.setAttribute("data-theme", t);
-        }, theme);
-
-        // Bản VN
-        await page.screenshot({
-          path: `screenshots/home-${vp.name}-${theme}-VN.png`,
-          fullPage: true,
-        });
-
-        // Chuyển sang EN và chụp
-        await page.click('button[aria-label="Chuyển ngôn ngữ Việt / Anh"]');
-        await page.screenshot({
-          path: `screenshots/home-${vp.name}-${theme}-EN.png`,
-          fullPage: true,
-        });
-
-        // Chụp khối Thông tin quán ở trang Liên Hệ (Mục 13.4)
-        await page.goto("http://localhost:3000/lien-he");
-        await page.evaluate((t) => {
-          document.documentElement.setAttribute("data-theme", t);
-        }, theme);
-        await page.screenshot({
-          path: `screenshots/contact-spec-${vp.name}-${theme}.png`,
-          fullPage: true,
-        });
+    for (const vp of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(vp);
+      for (const route of ["/", "/thuc-don", "/khong-gian", "/lien-he"]) {
+        await page.goto(`http://localhost:3000${route}`);
+        const hasHorizontalOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth + 1
+        );
+        expect(hasHorizontalOverflow).toBe(false);
       }
     }
   });

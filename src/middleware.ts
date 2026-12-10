@@ -2,9 +2,34 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 const SESSION_COOKIE_NAME = "camcu_admin_session";
-const SESSION_SECRET =
-  process.env.ADMIN_SESSION_SECRET ||
-  "camcu_house_gmt7_admin_secret_key_2026_botanical";
+const DEV_ONLY_ADMIN_SESSION_SECRET = "camcu_dev_admin_session_secret_only";
+
+async function getAdminSessionSecret(): Promise<string> {
+  const envSecret = (
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.AUTH_SECRET ||
+    process.env.APP_ENCRYPTION_KEY ||
+    ""
+  ).trim();
+  if (envSecret) return envSecret;
+  const dbSeed = (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.ADMIN_INITIAL_PASSWORD ||
+    ""
+  ).trim();
+  if (dbSeed) {
+    const hashBuf = await globalThis.crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(`camcu-admin:${dbSeed}`)
+    );
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  if (process.env.NODE_ENV === "production") return "";
+  return DEV_ONLY_ADMIN_SESSION_SECRET;
+}
 
 interface CachedRedirectRule {
   id: string;
@@ -43,6 +68,9 @@ function decodeBase64Url(input: string): string {
  */
 async function verifyAdminSessionEdge(token: string | undefined): Promise<boolean> {
   if (!token) return false;
+  const secret = await getAdminSessionSecret();
+  if (!secret) return false;
+
   try {
     const parts = token.split(".");
     if (parts.length !== 2) return false;
@@ -55,7 +83,7 @@ async function verifyAdminSessionEdge(token: string | undefined): Promise<boolea
     const enc = new TextEncoder();
     const key = await globalThis.crypto.subtle.importKey(
       "raw",
-      enc.encode(SESSION_SECRET),
+      enc.encode(secret),
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["verify"]
@@ -70,7 +98,7 @@ async function verifyAdminSessionEdge(token: string | undefined): Promise<boolea
     if (!validSig) return false;
 
     const payload = JSON.parse(decodeBase64Url(encodedPayload));
-    if (!payload || !payload.userId || typeof payload.exp !== "number") {
+    if (!payload || !payload.userId || !payload.sessionId || typeof payload.exp !== "number") {
       return false;
     }
     if (payload.exp < Date.now()) return false;
@@ -131,9 +159,12 @@ export async function middleware(request: NextRequest) {
     host.startsWith("admin.") ||
     (isLocalhost && host.startsWith("admin."));
 
+  const sessionSecret = await getAdminSessionSecret();
+
   // Pass admin header and current pathname downstream so layouts and server components recognize host & route
   const isInternalEnRewrite =
-    request.headers.get("x-camcu-rw-token") === SESSION_SECRET &&
+    Boolean(sessionSecret) &&
+    request.headers.get("x-camcu-rw-token") === sessionSecret &&
     request.headers.get("x-locale") === "en";
 
   const requestHeaders = new Headers(request.headers);
@@ -268,12 +299,17 @@ export async function middleware(request: NextRequest) {
           "/news": "/tin-tuc",
           "/events": "/su-kien",
           "/contact": "/lien-he",
+          "/search": "/tim-kiem",
         };
 
         let targetPath = enToViTargetMap[subpath] || subpath;
         if (subpath.startsWith("/news/")) {
           targetPath = `/tin-tuc${subpath.slice(5)}`;
+        } else if (subpath.startsWith("/menu/")) {
+          targetPath = `/thuc-don${subpath.slice(5)}`;
         } else if (subpath.startsWith("/phap-ly/")) {
+          targetPath = subpath;
+        } else if (subpath.startsWith("/p/")) {
           targetPath = subpath;
         }
         const originalPathname = url.pathname;
@@ -284,7 +320,9 @@ export async function middleware(request: NextRequest) {
 
         requestHeaders.set("x-locale", "en");
         requestHeaders.set("x-pathname", originalPathname);
-        requestHeaders.set("x-camcu-rw-token", SESSION_SECRET);
+        if (sessionSecret) {
+          requestHeaders.set("x-camcu-rw-token", sessionSecret);
+        }
 
         response = NextResponse.rewrite(url, {
           request: { headers: requestHeaders },

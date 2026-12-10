@@ -47,7 +47,7 @@ const ROLE_MODULES: Record<AdminRole, AdminModuleKey[]> = {
   WAREHOUSE_OPS: ['dashboard', 'menu', 'inventory', 'orders'],
   ACCOUNTANT: ['dashboard', 'orders', 'customers', 'analytics'],
   EDITOR: ['dashboard', 'cms', 'menu', 'interactions', 'vouchers', 'settings'],
-  SEO_MANAGER: ['dashboard', 'seo', 'analytics', 'settings'],
+  SEO_MANAGER: ['dashboard', 'seo', 'settings'],
   STAFF: ['dashboard', 'orders', 'customers', 'interactions', 'menu'],
 };
 
@@ -59,9 +59,14 @@ export function hasModuleAccess(role: string | undefined, mod: AdminModuleKey): 
   return list.includes(mod);
 }
 
-/** Kho/Pha chế (WAREHOUSE_OPS) MUST NOT view product cost price (COGS) */
+/** Kho/Pha chế (WAREHOUSE_OPS), STAFF, SEO_MANAGER, SALES_CSKH MUST NOT view product cost price (COGS) */
 export function canViewCostPrice(role: string | undefined): boolean {
-  return role !== 'WAREHOUSE_OPS' && role !== 'STAFF';
+  return (
+    role !== 'WAREHOUSE_OPS' &&
+    role !== 'STAFF' &&
+    role !== 'SEO_MANAGER' &&
+    role !== 'SALES_CSKH'
+  );
 }
 
 /** Sale/CSKH MUST NOT export raw customer phone CSV */

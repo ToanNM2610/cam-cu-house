@@ -20,6 +20,8 @@ import {
   QrCode,
   Banknote,
   Loader2,
+  MapPin,
+  Lock,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { generateVietQrUrl } from '@/lib/vietqr';
@@ -33,14 +35,42 @@ interface ShippingZoneItem {
   freeShipThreshold?: number | null;
 }
 
+interface SavedAddressItem {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  addressLine: string;
+  wardDistrict: string;
+  provinceCity: string;
+  note?: string | null;
+  isDefault: boolean;
+}
+
+interface SuggestedVoucherItem {
+  code: string;
+  nameVi: string;
+  nameEn?: string | null;
+  discountType: string;
+  discountValue: number;
+  minOrderAmount: number;
+}
+
 export default function CheckoutOrShowcasePage() {
   const { data, language, cart, cartSubtotal, updateCartQty, removeFromCart, clearCart } = useApp();
   const isEn = language === 'en';
   const cs = data.commerceSettings;
   const commerceEnabled = Boolean(cs?.commerceEnabled ?? data.settings?.commerceEnabled ?? false);
+  const enableCustomerPortal = Boolean(
+    cs?.enableCustomerPortal ?? data.settings?.enableCustomerPortal ?? false
+  );
 
   const [activeTab, setActiveTab] = useState<'checkout' | 'lookup'>('checkout');
   const [zones, setZones] = useState<ShippingZoneItem[]>([]);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddressItem[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('');
+  const [suggestedVouchers, setSuggestedVouchers] = useState<SuggestedVoucherItem[]>([]);
+
   const [fulfillmentType, setFulfillmentType] = useState<'DELIVERY' | 'PICKUP' | 'DINE_IN_BBQ'>('PICKUP');
   const [shippingZoneId, setShippingZoneId] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<'VIETQR' | 'COD'>('VIETQR');
@@ -67,6 +97,7 @@ export default function CheckoutOrShowcasePage() {
   const [orderResult, setOrderResult] = useState<{ order: any; vietQrUrl: string | null } | null>(null);
 
   const [lookupCode, setLookupCode] = useState('');
+  const [lookupLast4, setLookupLast4] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
   const [lookupOrder, setLookupOrder] = useState<any | null>(null);
@@ -91,6 +122,7 @@ export default function CheckoutOrShowcasePage() {
   useEffect(() => {
     if (!commerceEnabled) return;
     let active = true;
+
     fetch('/api/commerce/shipping-zones', { cache: 'no-store' })
       .then((res) => res.json().catch(() => null))
       .then((json) => {
@@ -100,16 +132,58 @@ export default function CheckoutOrShowcasePage() {
           setShippingZoneId((prev) => prev || json.data[0].id);
         }
       })
-      .catch(() => {
-        // Safe ignore if DB offline
-      });
+      .catch(() => {});
+
+    fetch('/api/commerce/vouchers/validate', { cache: 'no-store' })
+      .then((res) => res.json().catch(() => null))
+      .then((json) => {
+        if (!active || !json?.success || !Array.isArray(json.data)) return;
+        setSuggestedVouchers(json.data);
+      })
+      .catch(() => {});
+
+    if (enableCustomerPortal) {
+      fetch('/api/customer/addresses', { cache: 'no-store', credentials: 'include' })
+        .then((res) => (res.ok ? res.json().catch(() => null) : null))
+        .then((json) => {
+          if (!active || !json?.success || !Array.isArray(json.data) || json.data.length === 0) return;
+          const list: SavedAddressItem[] = json.data;
+          setSavedAddresses(list);
+          const def = list.find((a) => a.isDefault) || list[0];
+          if (def) {
+            setSelectedAddressId(def.id);
+            setCustomerName((prev) => prev || def.recipientName);
+            setCustomerPhone((prev) => prev || def.phone);
+            setShippingAddress(
+              (prev) => prev || `${def.addressLine}, ${def.wardDistrict}, ${def.provinceCity}`
+            );
+          }
+        })
+        .catch(() => {});
+    }
+
     return () => {
       active = false;
     };
-  }, [commerceEnabled]);
+  }, [commerceEnabled, enableCustomerPortal]);
+
+  const applySavedAddress = (addrId: string) => {
+    setSelectedAddressId(addrId);
+    const addr = savedAddresses.find((a) => a.id === addrId);
+    if (!addr) return;
+    setCustomerName(addr.recipientName);
+    setCustomerPhone(addr.phone);
+    setShippingAddress(`${addr.addressLine}, ${addr.wardDistrict}, ${addr.provinceCity}`);
+    if (addr.note && !customerNote) {
+      setCustomerNote(addr.note);
+    }
+  };
 
   const selectedZone = zones.find((z) => z.id === shippingZoneId);
-  const freeShipAt = selectedZone?.freeShipThreshold ?? cs?.defaultFreeShipThreshold ?? 300000;
+  const freeShipAt = Math.max(1000, selectedZone?.freeShipThreshold ?? cs?.defaultFreeShipThreshold ?? 300000);
+  const freeShipRemaining = Math.max(0, freeShipAt - cartSubtotal);
+  const freeShipPercent = Math.min(100, Math.round((cartSubtotal / freeShipAt) * 100));
+
   let shippingFee = 0;
   if (fulfillmentType === 'DELIVERY' && selectedZone && !appliedVoucher?.isFreeShip) {
     shippingFee = cartSubtotal >= freeShipAt ? 0 : selectedZone.fee;
@@ -121,15 +195,17 @@ export default function CheckoutOrShowcasePage() {
   const taxAmount = Math.round((taxable * vatPct) / 100);
   const totalAmount = taxable + shippingFee + taxAmount;
 
-  const handleApplyVoucher = async () => {
-    if (!voucherCode.trim()) return;
+  const validateVoucher = async (codeToCheck: string) => {
+    const clean = codeToCheck.trim().toUpperCase();
+    if (!clean) return;
+    setVoucherCode(clean);
     setVoucherLoading(true);
     setVoucherError('');
     try {
       const res = await fetch('/api/commerce/vouchers/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: voucherCode.trim(), subtotal: cartSubtotal }),
+        body: JSON.stringify({ code: clean, subtotal: cartSubtotal }),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success && json.data) {
@@ -149,6 +225,8 @@ export default function CheckoutOrShowcasePage() {
       setVoucherLoading(false);
     }
   };
+
+  const handleApplyVoucher = () => validateVoucher(voucherCode);
 
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,6 +251,7 @@ export default function CheckoutOrShowcasePage() {
           honeypot,
           items: cart.map((c) => ({
             menuItemId: c.menuItemId,
+            variantId: c.variantId,
             quantity: c.quantity,
             selectedOptions: c.variantName || undefined,
           })),
@@ -207,15 +286,28 @@ export default function CheckoutOrShowcasePage() {
     }
   };
 
-  const handleLookupOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = lookupCode.trim().toUpperCase();
+  const performOrderLookup = async (codeRaw: string, last4Raw: string) => {
+    const clean = codeRaw.trim().toUpperCase();
+    const cleanLast4 = last4Raw.replace(/\D/g, '').slice(-4);
     if (!clean) return;
+    if (cleanLast4.length !== 4) {
+      setLookupError(
+        isEn
+          ? 'Please enter the last 4 digits of your order phone number.'
+          : 'Vui lòng nhập đủ 4 số cuối số điện thoại đặt đơn.'
+      );
+      return;
+    }
+
     setLookupLoading(true);
     setLookupError('');
     setLookupOrder(null);
     try {
-      const res = await fetch(`/api/commerce/orders/${encodeURIComponent(clean)}`, { cache: 'no-store' });
+      const qs = `?last4=${encodeURIComponent(cleanLast4)}`;
+      const res = await fetch(`/api/commerce/orders/${encodeURIComponent(clean)}${qs}`, {
+        cache: 'no-store',
+        credentials: 'include',
+      });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success && json.data) {
         setLookupOrder(json.data);
@@ -227,6 +319,11 @@ export default function CheckoutOrShowcasePage() {
     } finally {
       setLookupLoading(false);
     }
+  };
+
+  const handleLookupOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await performOrderLookup(lookupCode, lookupLast4);
   };
 
   if (!commerceEnabled) {
@@ -316,29 +413,62 @@ export default function CheckoutOrShowcasePage() {
               <h2 className="font-serif text-xl font-bold">
                 {isEn ? 'Track Your Order Status' : 'Tra Cứu Trạng Thái Đơn Hàng'}
               </h2>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={lookupCode}
-                  onChange={(e) => setLookupCode(e.target.value)}
-                  placeholder={isEn ? 'Enter order code (e.g. CCH-...)' : 'Nhập mã đơn (vd: CCH-...)'}
-                  className="flex-1 px-4 py-2.5 rounded-xl border terroir-rule bg-paper text-sm font-mono uppercase"
-                  required
-                />
-                <button
-                  type="submit"
-                  disabled={lookupLoading}
-                  className="px-5 py-2.5 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-2"
-                >
-                  {lookupLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                  <span>{isEn ? 'Search' : 'Tra cứu'}</span>
-                </button>
+              <p className="text-sm text-ink-muted">
+                {isEn
+                  ? 'Enter your order code and the last 4 digits of your phone number to view order details and delivery progress.'
+                  : 'Nhập mã đơn hàng và 4 số cuối số điện thoại đặt đơn để xem chi tiết thanh toán & tiến trình giao nhận.'}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div className="sm:col-span-6">
+                  <label htmlFor="lookup-order-code" className="block text-sm font-medium mb-1">
+                    {isEn ? 'Order Code *' : 'Mã đơn hàng *'}
+                  </label>
+                  <input
+                    id="lookup-order-code"
+                    name="orderCode"
+                    type="text"
+                    value={lookupCode}
+                    onChange={(e) => setLookupCode(e.target.value)}
+                    placeholder={isEn ? 'e.g. CCH-261210-ABCD' : 'vd: CCH-261210-ABCD'}
+                    className="w-full px-4 py-2.5 rounded-xl border terroir-rule bg-paper text-sm font-mono uppercase"
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label htmlFor="lookup-phone-last4" className="block text-sm font-medium mb-1">
+                    {isEn ? 'Phone Last 4 *' : '4 số cuối SĐT *'}
+                  </label>
+                  <input
+                    id="lookup-phone-last4"
+                    name="last4"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    pattern="\d{4}"
+                    value={lookupLast4}
+                    onChange={(e) => setLookupLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="1688"
+                    className="w-full px-4 py-2.5 rounded-xl border terroir-rule bg-paper text-sm font-mono"
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <button
+                    type="submit"
+                    disabled={lookupLoading}
+                    className="w-full px-5 py-2.5 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                  >
+                    {lookupLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                    <span>{isEn ? 'Search' : 'Tra cứu'}</span>
+                  </button>
+                </div>
               </div>
-              {lookupError && <p className="text-sm text-red-600 font-medium">{lookupError}</p>}
+              {lookupError && <p className="text-sm text-red-600 dark:text-red-400 font-medium">{lookupError}</p>}
             </form>
 
             {lookupOrder && (
-              <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-4">
+              <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b terroir-rule pb-3">
                   <div>
                     <div className="text-xs font-mono uppercase text-ink-muted">
@@ -346,7 +476,7 @@ export default function CheckoutOrShowcasePage() {
                     </div>
                     <div className="font-mono text-lg font-bold text-accent-botanical">{lookupOrder.orderCode}</div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <span className="px-3 py-1 rounded-full bg-moss-soft border terroir-rule text-xs font-mono uppercase font-bold">
                       {lookupOrder.orderStatus}
                     </span>
@@ -355,21 +485,89 @@ export default function CheckoutOrShowcasePage() {
                     </span>
                   </div>
                 </div>
-                <div className="space-y-2 text-sm">
-                  {(lookupOrder.items || []).map((it: any) => (
-                    <div key={it.id} className="flex justify-between">
+
+                {lookupOrder.requiresPhoneVerification ? (
+                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+                      <Lock className="w-4 h-4 shrink-0" />
                       <span>
-                        {it.quantity} × {isEn && it.itemNameEn ? it.itemNameEn : it.itemNameVi}
-                        {it.selectedOptions ? ` (${it.selectedOptions})` : ''}
+                        {isEn
+                          ? 'Phone verification required to display full details & delivery info.'
+                          : 'Vui lòng xác thực đúng 4 số cuối SĐT để xem tổng tiền, thông tin nhận hàng và vận đơn.'}
                       </span>
-                      <span className="font-mono font-semibold">{Number(it.lineTotal).toLocaleString('vi-VN')}₫</span>
                     </div>
-                  ))}
-                </div>
-                <div className="pt-3 border-t terroir-rule flex justify-between font-bold text-base">
-                  <span>{isEn ? 'Total' : 'Tổng cộng'}</span>
-                  <span className="font-mono text-accent-botanical">{Number(lookupOrder.totalAmount).toLocaleString('vi-VN')}₫</span>
-                </div>
+                    <div className="space-y-1.5 text-sm">
+                      {(lookupOrder.items || []).map((it: any) => (
+                        <div key={it.id} className="text-ink-primary">
+                          {it.quantity} × {isEn && it.itemNameEn ? it.itemNameEn : it.itemNameVi}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-2 text-sm">
+                      {(lookupOrder.items || []).map((it: any) => (
+                        <div key={it.id} className="flex justify-between gap-3">
+                          <span>
+                            {it.quantity} × {isEn && it.itemNameEn ? it.itemNameEn : it.itemNameVi}
+                          </span>
+                          <span className="font-mono font-semibold shrink-0">
+                            {Number(it.lineTotal ?? 0).toLocaleString('vi-VN')}₫
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-3 border-t terroir-rule space-y-1.5 text-sm">
+                      {lookupOrder.customerName && (
+                        <div className="flex justify-between text-ink-muted">
+                          <span>{isEn ? 'Recipient' : 'Người nhận'}</span>
+                          <span className="font-medium text-ink-primary">
+                            {lookupOrder.customerName} · {lookupOrder.customerPhone}
+                          </span>
+                        </div>
+                      )}
+                      {lookupOrder.shippingAddress && (
+                        <div className="flex justify-between gap-4 text-ink-muted">
+                          <span>{isEn ? 'Address' : 'Địa chỉ'}</span>
+                          <span className="text-right text-ink-primary">{lookupOrder.shippingAddress}</span>
+                        </div>
+                      )}
+                      <div className="pt-2 border-t terroir-rule flex justify-between font-bold text-base">
+                        <span>{isEn ? 'Total' : 'Tổng cộng'}</span>
+                        <span className="font-mono text-accent-botanical">
+                          {Number(lookupOrder.totalAmount ?? 0).toLocaleString('vi-VN')}₫
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Shipments Progress */}
+                    {Array.isArray(lookupOrder.shipments) && lookupOrder.shipments.length > 0 && (
+                      <div className="pt-4 border-t terroir-rule space-y-3">
+                        <div className="text-xs font-mono uppercase tracking-wider text-accent-earth font-bold flex items-center gap-1.5">
+                          <Truck className="w-3.5 h-3.5" />
+                          <span>{isEn ? 'Delivery Tracking' : 'Tiến Trình Vận Đơn'}</span>
+                        </div>
+                        <div className="space-y-2.5">
+                          {lookupOrder.shipments.map((sh: any) => (
+                            <div key={sh.id} className="p-3.5 rounded-xl bg-moss-soft border terroir-rule text-sm space-y-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-semibold text-ink-primary">
+                                  {sh.carrier} {sh.trackingCode ? `· ${sh.trackingCode}` : ''}
+                                </span>
+                                <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-accent-botanical text-white font-bold">
+                                  {sh.status}
+                                </span>
+                              </div>
+                              {sh.note && <p className="text-ink-muted">{sh.note}</p>}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -420,6 +618,8 @@ export default function CheckoutOrShowcasePage() {
                 type="button"
                 onClick={() => {
                   setLookupCode(orderResult.order.orderCode);
+                  const digits = String(orderResult.order.customerPhone || '').replace(/\D/g, '');
+                  if (digits.length >= 4) setLookupLast4(digits.slice(-4));
                   setLookupOrder(orderResult.order);
                   setOrderResult(null);
                   setActiveTab('lookup');
@@ -458,8 +658,46 @@ export default function CheckoutOrShowcasePage() {
           </div>
         ) : (
           <form onSubmit={handleCreateOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Column: Items & Guest Info */}
+            {/* Left Column: Freeship Progress, Items & Guest Info */}
             <div className="lg:col-span-7 space-y-6">
+              {/* Freeship Progress Bar */}
+              <div className="bg-moss-soft/90 p-5 rounded-2xl border terroir-rule space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-sm font-medium">
+                  <span className="inline-flex items-center gap-2 text-ink-primary">
+                    <Truck className="w-4 h-4 text-accent-botanical shrink-0" />
+                    {freeShipRemaining === 0 ? (
+                      <span className="text-accent-botanical font-bold">
+                        {isEn
+                          ? 'Free delivery unlocked for your order!'
+                          : 'Đơn hàng đã đủ điều kiện Miễn phí giao hàng!'}
+                      </span>
+                    ) : (
+                      <span>
+                        {isEn
+                          ? `Add ${freeShipRemaining.toLocaleString('vi-VN')}₫ more for Free Delivery (threshold ${freeShipAt.toLocaleString('vi-VN')}₫)`
+                          : `Mua thêm ${freeShipRemaining.toLocaleString('vi-VN')}₫ để được Miễn phí giao hàng (mốc ${freeShipAt.toLocaleString('vi-VN')}₫)`}
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-mono text-xs uppercase font-bold text-accent-earth">
+                    {freeShipPercent}%
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-valuenow={freeShipPercent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={isEn ? 'Free delivery progress' : 'Tiến trình miễn phí giao hàng'}
+                  className="w-full h-2.5 rounded-full bg-forest-200 dark:bg-forest-800 overflow-hidden"
+                >
+                  <div
+                    className="h-full bg-accent-botanical transition-all duration-300"
+                    style={{ width: `${freeShipPercent}%` }}
+                  />
+                </div>
+              </div>
+
               <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-4">
                 <h2 className="font-serif text-xl font-bold">
                   {isEn ? '1. Selected Items' : '1. Danh Sách Món Đã Chọn'}
@@ -560,12 +798,42 @@ export default function CheckoutOrShowcasePage() {
                   )}
                 </div>
 
+                {/* Quick-Select Saved Address when logged into Customer Portal */}
+                {savedAddresses.length > 0 && (
+                  <div className="p-4 rounded-xl bg-moss-soft/70 border terroir-rule space-y-2">
+                    <label
+                      htmlFor="checkout-saved-address"
+                      className="block text-sm font-semibold text-ink-primary flex items-center gap-1.5"
+                    >
+                      <MapPin className="w-4 h-4 text-accent-botanical" />
+                      <span>
+                        {isEn ? 'Quick-Select Saved Address' : 'Chọn nhanh địa chỉ đã lưu'}
+                      </span>
+                    </label>
+                    <select
+                      id="checkout-saved-address"
+                      name="savedAddressId"
+                      value={selectedAddressId}
+                      onChange={(e) => applySavedAddress(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
+                    >
+                      {savedAddresses.map((addr) => (
+                        <option key={addr.id} value={addr.id}>
+                          [{addr.label}] {addr.recipientName} — {addr.addressLine}, {addr.wardDistrict}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 {fulfillmentType === 'DELIVERY' && zones.length > 0 && (
                   <div>
-                    <label className="block text-sm font-medium mb-1">
+                    <label htmlFor="checkout-shipping-zone" className="block text-sm font-medium mb-1">
                       {isEn ? 'Delivery Zone' : 'Khu vực giao hàng'}
                     </label>
                     <select
+                      id="checkout-shipping-zone"
+                      name="shippingZoneId"
                       value={shippingZoneId}
                       onChange={(e) => setShippingZoneId(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
@@ -581,10 +849,12 @@ export default function CheckoutOrShowcasePage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1">
+                    <label htmlFor="checkout-customer-name" className="block text-sm font-medium mb-1">
                       {isEn ? 'Full Name *' : 'Họ và tên *'}
                     </label>
                     <input
+                      id="checkout-customer-name"
+                      name="customerName"
                       type="text"
                       required
                       value={customerName}
@@ -593,10 +863,12 @@ export default function CheckoutOrShowcasePage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">
+                    <label htmlFor="checkout-customer-phone" className="block text-sm font-medium mb-1">
                       {isEn ? 'Phone Number *' : 'Số điện thoại *'}
                     </label>
                     <input
+                      id="checkout-customer-phone"
+                      name="customerPhone"
                       type="tel"
                       required
                       value={customerPhone}
@@ -608,10 +880,12 @@ export default function CheckoutOrShowcasePage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1">
+                    <label htmlFor="checkout-customer-email" className="block text-sm font-medium mb-1">
                       {isEn ? 'Email (optional)' : 'Email (không bắt buộc)'}
                     </label>
                     <input
+                      id="checkout-customer-email"
+                      name="customerEmail"
                       type="email"
                       value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
@@ -620,10 +894,12 @@ export default function CheckoutOrShowcasePage() {
                   </div>
                   {fulfillmentType === 'DELIVERY' && (
                     <div>
-                      <label className="block text-sm font-medium mb-1">
+                      <label htmlFor="checkout-shipping-address" className="block text-sm font-medium mb-1">
                         {isEn ? 'Delivery Address *' : 'Địa chỉ nhận món *'}
                       </label>
                       <input
+                        id="checkout-shipping-address"
+                        name="shippingAddress"
                         type="text"
                         required
                         value={shippingAddress}
@@ -635,10 +911,12 @@ export default function CheckoutOrShowcasePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label htmlFor="checkout-customer-note" className="block text-sm font-medium mb-1">
                     {isEn ? 'Preparation Note' : 'Ghi chú pha chế / giao nhận'}
                   </label>
                   <textarea
+                    id="checkout-customer-note"
+                    name="customerNote"
                     rows={2}
                     value={customerNote}
                     onChange={(e) => setCustomerNote(e.target.value)}
@@ -665,9 +943,14 @@ export default function CheckoutOrShowcasePage() {
                   {isEn ? '3. Voucher & Payment' : '3. Mã Giảm Giá & Thanh Toán'}
                 </h2>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5">
+                  <label htmlFor="checkout-voucher-code" className="block text-sm font-medium">
+                    {isEn ? 'Promo / Voucher Code' : 'Mã ưu đãi / Khuyến mãi'}
+                  </label>
                   <div className="flex gap-2">
                     <input
+                      id="checkout-voucher-code"
+                      name="voucherCode"
                       type="text"
                       value={voucherCode}
                       onChange={(e) => setVoucherCode(e.target.value)}
@@ -684,22 +967,53 @@ export default function CheckoutOrShowcasePage() {
                       <span>{isEn ? 'Apply' : 'Áp dụng'}</span>
                     </button>
                   </div>
-                  {voucherError && <p className="text-sm text-red-600">{voucherError}</p>}
+
+                  {suggestedVouchers.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <span className="text-xs font-mono uppercase text-ink-muted font-semibold block">
+                        {isEn ? 'Available Vouchers:' : 'Mã ưu đãi đang mở:'}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {suggestedVouchers.map((v) => (
+                          <button
+                            key={v.code}
+                            type="button"
+                            onClick={() => validateVoucher(v.code)}
+                            className="px-2.5 py-1 rounded-lg bg-moss-soft border terroir-rule hover:border-accent-botanical text-sm font-mono text-accent-botanical font-semibold transition-colors"
+                            title={isEn && v.nameEn ? v.nameEn : v.nameVi}
+                          >
+                            {v.code}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {voucherError && <p className="text-sm text-red-600 dark:text-red-400">{voucherError}</p>}
                   {appliedVoucher && (
                     <p className="text-sm text-accent-botanical font-medium">
-                      ✓ {appliedVoucher.code}: -{appliedVoucher.discountAmount.toLocaleString('vi-VN')}₫
+                      ✓ {appliedVoucher.code}:{' '}
+                      {appliedVoucher.isFreeShip
+                        ? isEn
+                          ? 'Free shipping applied'
+                          : 'Miễn phí giao hàng'
+                        : `-${appliedVoucher.discountAmount.toLocaleString('vi-VN')}₫`}
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-2.5">
                   {cs?.enableVietQr !== false && (
-                    <label className="flex items-center justify-between p-3.5 rounded-xl border terroir-rule bg-paper cursor-pointer">
+                    <label
+                      htmlFor="checkout-payment-vietqr"
+                      className="flex items-center justify-between p-3.5 rounded-xl border terroir-rule bg-paper cursor-pointer"
+                    >
                       <span className="flex items-center gap-2.5 text-sm font-semibold">
                         <QrCode className="w-4 h-4 text-accent-botanical" />
                         <span>{isEn ? 'VietQR Bank Transfer' : 'Chuyển khoản VietQR'}</span>
                       </span>
                       <input
+                        id="checkout-payment-vietqr"
                         type="radio"
                         name="paymentMethod"
                         checked={paymentMethod === 'VIETQR'}
@@ -709,12 +1023,16 @@ export default function CheckoutOrShowcasePage() {
                     </label>
                   )}
                   {cs?.enableCod !== false && (
-                    <label className="flex items-center justify-between p-3.5 rounded-xl border terroir-rule bg-paper cursor-pointer">
+                    <label
+                      htmlFor="checkout-payment-cod"
+                      className="flex items-center justify-between p-3.5 rounded-xl border terroir-rule bg-paper cursor-pointer"
+                    >
                       <span className="flex items-center gap-2.5 text-sm font-semibold">
                         <Banknote className="w-4 h-4 text-accent-earth" />
                         <span>{isEn ? 'Cash on Delivery / Counter' : 'Tiền mặt khi nhận món'}</span>
                       </span>
                       <input
+                        id="checkout-payment-cod"
                         type="radio"
                         name="paymentMethod"
                         checked={paymentMethod === 'COD'}

@@ -165,30 +165,43 @@ function MenuItemCard({
           )}
         </div>
 
-        <div className="mt-4 pt-3 border-t terroir-rule flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onSelectDish?.(item)}
-            className="text-sm font-sans font-medium text-accent-botanical hover:underline"
-          >
-            {isEn ? 'Tasting details' : 'Chi tiết món'}
-          </button>
+        <div className="mt-4 pt-3 border-t terroir-rule flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onSelectDish?.(item)}
+              className="text-sm font-sans font-medium text-accent-botanical hover:underline"
+            >
+              {isEn ? 'Quick view' : 'Xem nhanh'}
+            </button>
+            <span className="text-ink-muted/40" aria-hidden="true">·</span>
+            <Link
+              href={
+                isEn
+                  ? `/en/menu/${encodeURIComponent(item.id)}`
+                  : `/thuc-don/${encodeURIComponent(item.id)}`
+              }
+              className="text-sm font-sans font-medium text-accent-earth hover:underline"
+            >
+              {isEn ? 'Full details →' : 'Chi tiết món →'}
+            </Link>
+          </div>
 
           {commerceEnabled && isAvailable && (
             <button
               type="button"
               onClick={() => onAddToCart?.(item)}
-              className="px-3.5 py-2 rounded-lg bg-accent-botanical text-white text-xs font-mono font-bold inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
+              className="px-3.5 py-2 rounded-lg bg-accent-botanical text-white text-xs uppercase font-mono font-bold inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
             >
               {justAdded ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
               <span>
                 {justAdded
                   ? isEn
                     ? 'Added'
-                    : 'Đã thêm ✓'
+                    : 'Đã thêm'
                   : isEn
-                  ? '+ Add to Order'
-                  : '+ Thêm vào giỏ'}
+                  ? '+ Add'
+                  : '+ Thêm giỏ'}
               </span>
             </button>
           )}
@@ -199,7 +212,7 @@ function MenuItemCard({
 }
 
 export default function MenuSection() {
-  const { data, content, language, addToCart, cartCount, cartSubtotal } = useApp();
+  const { data, content, language, addToCart, cartCount, cartSubtotal, openCart } = useApp();
   const c = content || data.content;
   const isEn = language === 'en';
   const commerceEnabled = Boolean(data.commerceSettings?.commerceEnabled ?? data.settings?.commerceEnabled ?? false);
@@ -568,7 +581,7 @@ export default function MenuSection() {
         }
       })}
 
-      {/* Editorial Text-Only Dish Detail Modal (Zero <img> tags) */}
+      {/* Editorial Text-Only Dish Detail Modal (Zero image tags) */}
       {selectedDish && (() => {
         const dName =
           isEn && selectedDish.nameEn
@@ -684,7 +697,19 @@ export default function MenuSection() {
                 </div>
               )}
 
-              <div className="pt-3 border-t terroir-rule flex flex-wrap justify-end gap-3">
+              <div className="pt-3 border-t terroir-rule flex flex-wrap items-center justify-between gap-3">
+                <Link
+                  href={
+                    isEn
+                      ? `/en/menu/${encodeURIComponent(selectedDish.id)}`
+                      : `/thuc-don/${encodeURIComponent(selectedDish.id)}`
+                  }
+                  onClick={() => setSelectedDish(null)}
+                  className="text-sm font-semibold text-accent-earth hover:underline"
+                >
+                  {isEn ? 'Open full dish page →' : 'Mở trang chi tiết món →'}
+                </Link>
+
                 {commerceEnabled && dAvailable ? (
                   <button
                     type="button"
@@ -714,18 +739,22 @@ export default function MenuSection() {
 
       {/* Sticky Cart Summary Bar when E-Commerce Mode is ON */}
       {commerceEnabled && cartCount > 0 && (
-        <div className="fixed bottom-20 lg:bottom-6 left-4 sm:left-6 z-40">
+        <div className="fixed bottom-20 lg:bottom-6 left-4 sm:left-6 z-40 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openCart}
+            className="px-4 py-3 rounded-2xl bg-forest-900 dark:bg-forest-800 text-white border border-white/15 shadow-2xl inline-flex items-center gap-2.5 text-sm font-semibold hover:opacity-95 transition-opacity"
+          >
+            <ShoppingBag className="w-4 h-4 text-emerald-300" />
+            <span>
+              {isEn ? `Cart (${cartCount})` : `Giỏ (${cartCount})`} · {cartSubtotal.toLocaleString('vi-VN')}₫
+            </span>
+          </button>
           <Link
             href="/thanh-toan"
-            className="px-4 py-3 rounded-2xl bg-accent-botanical text-white shadow-2xl inline-flex items-center gap-3 text-sm font-semibold hover:opacity-95 transition-opacity"
+            className="px-4 py-3 rounded-2xl bg-accent-botanical text-white shadow-2xl inline-flex items-center gap-2 text-sm font-semibold hover:opacity-95 transition-opacity"
           >
-            <ShoppingBag className="w-4 h-4" />
-            <span>
-              {isEn ? `${cartCount} items` : `${cartCount} món`} · {cartSubtotal.toLocaleString('vi-VN')}₫
-            </span>
-            <span className="px-2 py-0.5 rounded-lg bg-white/20 text-xs font-mono uppercase">
-              {isEn ? 'Checkout →' : 'Thanh toán →'}
-            </span>
+            <span>{isEn ? 'Checkout →' : 'Thanh toán →'}</span>
           </Link>
         </div>
       )}

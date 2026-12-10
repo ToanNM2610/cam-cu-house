@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { requireModuleAuth } from '@/lib/auth';
+import { canExportCustomerPhone } from '@/lib/rbac';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const auth = await requireModuleAuth(req, 'analytics');
   if ('errorResponse' in auth) return auth.errorResponse;
+
+  if (!['SUPER_ADMIN', 'ACCOUNTANT'].includes(auth.user.role)) {
+    return apiError('Chỉ Chủ quán hoặc Kế toán mới được phép xem báo cáo doanh thu & giá vốn COGS', 403);
+  }
 
   try {
     const { searchParams } = new URL(req.url);
@@ -102,6 +107,9 @@ export async function GET(req: NextRequest) {
       }));
 
     if (format === 'csv') {
+      if (!canExportCustomerPhone(auth.user.role)) {
+        return apiError('Bạn không có quyền xuất CSV dữ liệu số điện thoại khách hàng', 403);
+      }
       const header = ['MaDon', 'NgayTao', 'Nguon', 'KhachHang', 'SDT', 'TrangThai', 'ThanhToan', 'DoanhThuGop', 'GiamGia', 'DoanhThuThuan', 'GiaVonCOGS'];
       const rows = orders.map((o) => [
         o.orderCode,

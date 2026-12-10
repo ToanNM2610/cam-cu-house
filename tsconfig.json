@@ -27,10 +27,6 @@
     "node_modules",
     "tests",
     "scripts",
-    "drizzle.config.ts",
-    "playwright.config.ts",
-    "src/lib/db/index.ts",
-    "src/lib/db/schema.ts",
-    "src/lib/search.ts"
+    "playwright.config.ts"
   ]
 }

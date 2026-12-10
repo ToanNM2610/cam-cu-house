@@ -5,6 +5,46 @@ import { requireCommerceEnabled } from '@/lib/commerce-guard';
 
 export const dynamic = 'force-dynamic';
 
+export async function GET() {
+  const block = await requireCommerceEnabled();
+  if (block) return block;
+
+  try {
+    const now = new Date();
+    const vouchers = await prisma.voucher.findMany({
+      where: {
+        isActive: true,
+        OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+      select: {
+        code: true,
+        nameVi: true,
+        nameEn: true,
+        discountType: true,
+        discountValue: true,
+        minOrderAmount: true,
+        usageLimit: true,
+        usedCount: true,
+        expiresAt: true,
+      },
+    });
+
+    const available = vouchers
+      .filter(
+        (v) =>
+          (!v.expiresAt || v.expiresAt >= now) &&
+          (v.usageLimit === null || v.usedCount < v.usageLimit)
+      )
+      .map(({ usageLimit: _u, usedCount: _c, expiresAt: _e, ...rest }) => rest);
+
+    return apiSuccess(available);
+  } catch {
+    return apiError('Lỗi tải danh sách mã ưu đãi', 500);
+  }
+}
+
 export async function POST(req: NextRequest) {
   const block = await requireCommerceEnabled();
   if (block) return block;

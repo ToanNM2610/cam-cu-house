@@ -52,6 +52,20 @@ export default function AdminMenuManager() {
   const [editNoteVi, setEditNoteVi] = useState('');
   const [editNoteEn, setEditNoteEn] = useState('');
 
+  // ProductVariant & ProductOptionGroup state inside Edit Modal
+  const [variantsLoading, setVariantsLoading] = useState(false);
+  const [itemVariants, setItemVariants] = useState<any[]>([]);
+  const [allOptionGroups, setAllOptionGroups] = useState<any[]>([]);
+  const [assignedOptionIds, setAssignedOptionIds] = useState<string[]>([]);
+  const [newVariantNameVi, setNewVariantNameVi] = useState('');
+  const [newVariantNameEn, setNewVariantNameEn] = useState('');
+  const [newVariantPriceVnd, setNewVariantPriceVnd] = useState('');
+  const [newVariantSku, setNewVariantSku] = useState('');
+  const [newVariantStock, setNewVariantStock] = useState('0');
+  const [newOptGroupNameVi, setNewOptGroupNameVi] = useState('');
+  const [newOptGroupType, setNewOptGroupType] = useState<'SINGLE' | 'MULTIPLE'>('SINGLE');
+  const [newOptGroupOptionsText, setNewOptGroupOptionsText] = useState('Ít đường:+0, Bình thường:+0');
+
   // New item modal state
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [newItemCategory, setNewItemCategory] = useState<CategoryId>('coffee');
@@ -303,6 +317,134 @@ export default function AdminMenuManager() {
     }
   };
 
+  const loadVariantsForItem = async (menuItemId: string) => {
+    setVariantsLoading(true);
+    try {
+      const res = await fetch(`/api/admin/commerce/variants?menuItemId=${encodeURIComponent(menuItemId)}`, {
+        cache: 'no-store',
+        credentials: 'include',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        setItemVariants(json.data?.variants || []);
+        setAllOptionGroups(json.data?.optionGroups || []);
+        setAssignedOptionIds(json.data?.assignedOptionGroupIds || []);
+      }
+    } finally {
+      setVariantsLoading(false);
+    }
+  };
+
+  const handleAddVariant = async () => {
+    if (!editingItem || !newVariantNameVi.trim()) return;
+    const res = await fetch('/api/admin/commerce/variants', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        kind: 'variant',
+        menuItemId: editingItem.id,
+        nameVi: newVariantNameVi.trim(),
+        nameEn: newVariantNameEn.trim() || null,
+        sku: newVariantSku.trim() || null,
+        priceVnd: Number(newVariantPriceVnd) || editPrice,
+        stockOnHand: Number(newVariantStock) || 0,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) {
+      setNewVariantNameVi('');
+      setNewVariantNameEn('');
+      setNewVariantPriceVnd('');
+      setNewVariantSku('');
+      setNewVariantStock('0');
+      showToast('success', 'Đã thêm biến thể mới');
+      await loadVariantsForItem(editingItem.id);
+    } else {
+      showToast('error', json.error || 'Lỗi thêm biến thể');
+    }
+  };
+
+  const handleToggleVariantActive = async (v: any) => {
+    if (!editingItem) return;
+    const res = await fetch('/api/admin/commerce/variants', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ kind: 'variant', id: v.id, isActive: !v.isActive }),
+    });
+    if (res.ok) {
+      await loadVariantsForItem(editingItem.id);
+    }
+  };
+
+  const handleDeleteVariant = async (id: string) => {
+    if (!editingItem) return;
+    const res = await fetch(`/api/admin/commerce/variants?kind=variant&id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (res.ok) {
+      showToast('success', 'Đã xóa biến thể');
+      await loadVariantsForItem(editingItem.id);
+    }
+  };
+
+  const handleSaveOptionAssignment = async (nextIds: string[]) => {
+    if (!editingItem) return;
+    setAssignedOptionIds(nextIds);
+    const res = await fetch('/api/admin/commerce/variants', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        kind: 'assignOptionGroups',
+        menuItemId: editingItem.id,
+        optionGroupIds: nextIds,
+      }),
+    });
+    if (res.ok) {
+      showToast('success', 'Đã cập nhật nhóm tùy chọn cho món');
+    }
+  };
+
+  const handleCreateOptionGroup = async () => {
+    if (!editingItem || !newOptGroupNameVi.trim()) return;
+    const options = newOptGroupOptionsText
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part) => {
+        const [labelVi, deltaRaw] = part.split(':');
+        return {
+          labelVi: (labelVi || '').trim(),
+          labelEn: (labelVi || '').trim(),
+          priceDelta: Number((deltaRaw || '0').replace(/[^0-9-]/g, '')) || 0,
+        };
+      });
+    if (options.length === 0) return;
+
+    const res = await fetch('/api/admin/commerce/variants', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        kind: 'optionGroup',
+        nameVi: newOptGroupNameVi.trim(),
+        type: newOptGroupType,
+        options,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) {
+      setNewOptGroupNameVi('');
+      showToast('success', 'Đã tạo nhóm tùy chọn mới');
+      await loadVariantsForItem(editingItem.id);
+    } else {
+      showToast('error', json.error || 'Lỗi tạo nhóm tùy chọn');
+    }
+  };
+
   const startEditItem = (item: MenuItem) => {
     const merged = { ...item, ...(itemOverrides[item.id] || {}) };
     setEditingItem(merged);
@@ -323,6 +465,7 @@ export default function AdminMenuManager() {
     setEditHighlightEn(merged.highlightEn || '');
     setEditNoteVi(merged.editorialNote || '');
     setEditNoteEn(merged.editorialNoteEn || '');
+    loadVariantsForItem(merged.id);
   };
 
   // Save complete edit (VI & EN + PIM fields)
@@ -591,7 +734,9 @@ export default function AdminMenuManager() {
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Category selector */}
+            <label htmlFor="menu-filter-category" className="sr-only">Lọc theo danh mục</label>
             <select
+              id="menu-filter-category"
               value={selectedCat}
               onChange={(e) => setSelectedCat(e.target.value as any)}
               className="px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none"
@@ -609,7 +754,9 @@ export default function AdminMenuManager() {
             {/* Search */}
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <label htmlFor="menu-search-input" className="sr-only">Tìm tên món</label>
               <input
+                id="menu-search-input"
                 type="text"
                 placeholder="Tìm tên món (VI / EN)..."
                 value={searchQuery}
@@ -689,8 +836,9 @@ export default function AdminMenuManager() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Nhóm danh mục:</label>
+                <label htmlFor="new-item-category" className="block text-[11px] font-medium text-slate-600 mb-1">Nhóm danh mục:</label>
                 <select
+                  id="new-item-category"
                   value={newItemCategory}
                   onChange={(e) => setNewItemCategory(e.target.value as CategoryId)}
                   className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none"
@@ -705,8 +853,9 @@ export default function AdminMenuManager() {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Tên món (Tiếng Việt):</label>
+                <label htmlFor="new-item-title-vi" className="block text-[11px] font-medium text-slate-600 mb-1">Tên món (Tiếng Việt):</label>
                 <input
+                  id="new-item-title-vi"
                   type="text"
                   required
                   placeholder="Ví dụ: Cà Phê Muối Cẩm Cù"
@@ -716,8 +865,9 @@ export default function AdminMenuManager() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Item Name (English):</label>
+                <label htmlFor="new-item-name-en" className="block text-[11px] font-medium text-slate-600 mb-1">Item Name (English):</label>
                 <input
+                  id="new-item-name-en"
                   type="text"
                   placeholder="e.g. Cẩm Cù Signature Salt Coffee"
                   value={newItemNameEn}
@@ -729,8 +879,9 @@ export default function AdminMenuManager() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Giá bán (VND):</label>
+                <label htmlFor="new-item-price" className="block text-[11px] font-medium text-slate-600 mb-1">Giá bán (VND):</label>
                 <input
+                  id="new-item-price"
                   type="number"
                   step="1000"
                   required
@@ -740,8 +891,9 @@ export default function AdminMenuManager() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Badge Nổi Bật (VI):</label>
+                <label htmlFor="new-item-highlight-vi" className="block text-[11px] font-medium text-slate-600 mb-1">Badge Nổi Bật (VI):</label>
                 <input
+                  id="new-item-highlight-vi"
                   type="text"
                   placeholder="Ví dụ: Best-seller, Signature"
                   value={newItemHighlight}
@@ -750,8 +902,9 @@ export default function AdminMenuManager() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Badge Highlight (EN):</label>
+                <label htmlFor="new-item-highlight-en" className="block text-[11px] font-medium text-slate-600 mb-1">Badge Highlight (EN):</label>
                 <input
+                  id="new-item-highlight-en"
                   type="text"
                   placeholder="e.g. Best-seller, Signature"
                   value={newItemHighlightEn}
@@ -763,8 +916,9 @@ export default function AdminMenuManager() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Mô tả món (Tiếng Việt):</label>
+                <label htmlFor="new-item-desc-vi" className="block text-[11px] font-medium text-slate-600 mb-1">Mô tả món (Tiếng Việt):</label>
                 <input
+                  id="new-item-desc-vi"
                   type="text"
                   placeholder="Mô tả phong vị, nguyên liệu..."
                   value={newItemDescVi}
@@ -773,8 +927,9 @@ export default function AdminMenuManager() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Description (English):</label>
+                <label htmlFor="new-item-desc-en" className="block text-[11px] font-medium text-slate-600 mb-1">Description (English):</label>
                 <input
+                  id="new-item-desc-en"
                   type="text"
                   placeholder="English flavor description..."
                   value={newItemDescEn}
@@ -786,8 +941,9 @@ export default function AdminMenuManager() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Mã SKU:</label>
+                <label htmlFor="new-item-sku" className="block text-[11px] font-medium text-slate-600 mb-1">Mã SKU:</label>
                 <input
+                  id="new-item-sku"
                   type="text"
                   placeholder="VD: CCH-CF01"
                   value={newItemSku}
@@ -796,8 +952,9 @@ export default function AdminMenuManager() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Giá khuyến mãi (VND):</label>
+                <label htmlFor="new-item-sale-price" className="block text-[11px] font-medium text-slate-600 mb-1">Giá khuyến mãi (VND):</label>
                 <input
+                  id="new-item-sale-price"
                   type="number"
                   step="1000"
                   placeholder="Để trống nếu không giảm"
@@ -807,8 +964,9 @@ export default function AdminMenuManager() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Số lượng tồn kho:</label>
+                <label htmlFor="new-item-stock" className="block text-[11px] font-medium text-slate-600 mb-1">Số lượng tồn kho:</label>
                 <input
+                  id="new-item-stock"
                   type="number"
                   min={0}
                   value={newItemStockQty}
@@ -820,8 +978,9 @@ export default function AdminMenuManager() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Vùng nguyên liệu (Origin Region):</label>
+                <label htmlFor="new-item-origin" className="block text-[11px] font-medium text-slate-600 mb-1">Vùng nguyên liệu (Origin Region):</label>
                 <input
+                  id="new-item-origin"
                   type="text"
                   placeholder="VD: Bazan Đắk Nông"
                   value={newItemOriginRegion}
@@ -830,8 +989,9 @@ export default function AdminMenuManager() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Hương vị (Tasting Notes):</label>
+                <label htmlFor="new-item-tasting" className="block text-[11px] font-medium text-slate-600 mb-1">Hương vị (Tasting Notes):</label>
                 <input
+                  id="new-item-tasting"
                   type="text"
                   placeholder="VD: Đậm đà, béo dịu..."
                   value={newItemTastingNotes}
@@ -840,8 +1000,9 @@ export default function AdminMenuManager() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">Khẩu phần (Serving Size):</label>
+                <label htmlFor="new-item-serving" className="block text-[11px] font-medium text-slate-600 mb-1">Khẩu phần (Serving Size):</label>
                 <input
+                  id="new-item-serving"
                   type="text"
                   placeholder="VD: Ly 350ml / Phần 2 người"
                   value={newItemServingSize}
@@ -852,8 +1013,9 @@ export default function AdminMenuManager() {
             </div>
 
             <div className="flex flex-wrap items-center gap-6 pt-1">
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <label htmlFor="new-item-allow-ordering" className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                 <input
+                  id="new-item-allow-ordering"
                   type="checkbox"
                   checked={newItemAllowOrdering}
                   onChange={(e) => setNewItemAllowOrdering(e.target.checked)}
@@ -861,8 +1023,9 @@ export default function AdminMenuManager() {
                 />
                 <span>Cho phép đặt món (allowOrdering)</span>
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <label htmlFor="new-item-featured" className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                 <input
+                  id="new-item-featured"
                   type="checkbox"
                   checked={newItemFeatured}
                   onChange={(e) => setNewItemFeatured(e.target.checked)}
@@ -915,8 +1078,9 @@ export default function AdminMenuManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tên món (Tiếng Việt):</label>
+                  <label htmlFor="edit-item-title-vi" className="block text-xs font-semibold text-slate-700 mb-1">Tên món (Tiếng Việt):</label>
                   <input
+                    id="edit-item-title-vi"
                     type="text"
                     required
                     value={editTitleVi}
@@ -925,8 +1089,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Name (English):</label>
+                  <label htmlFor="edit-item-name-en" className="block text-xs font-semibold text-slate-700 mb-1">Name (English):</label>
                   <input
+                    id="edit-item-name-en"
                     type="text"
                     value={editNameEn}
                     onChange={(e) => setEditNameEn(e.target.value)}
@@ -937,8 +1102,9 @@ export default function AdminMenuManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Giá bán (VND):</label>
+                  <label htmlFor="edit-item-price" className="block text-xs font-semibold text-slate-700 mb-1">Giá bán (VND):</label>
                   <input
+                    id="edit-item-price"
                     type="number"
                     step="1000"
                     required
@@ -948,8 +1114,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Badge (VI):</label>
+                  <label htmlFor="edit-item-highlight-vi" className="block text-xs font-semibold text-slate-700 mb-1">Badge (VI):</label>
                   <input
+                    id="edit-item-highlight-vi"
                     type="text"
                     placeholder="Best-seller, Signature..."
                     value={editHighlightVi}
@@ -958,8 +1125,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Badge (EN):</label>
+                  <label htmlFor="edit-item-highlight-en" className="block text-xs font-semibold text-slate-700 mb-1">Badge (EN):</label>
                   <input
+                    id="edit-item-highlight-en"
                     type="text"
                     placeholder="Best-seller, Signature..."
                     value={editHighlightEn}
@@ -971,8 +1139,9 @@ export default function AdminMenuManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú nghệ thuật (Editorial Note - VI):</label>
+                  <label htmlFor="edit-item-note-vi" className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú nghệ thuật (Editorial Note - VI):</label>
                   <input
+                    id="edit-item-note-vi"
                     type="text"
                     value={editNoteVi}
                     onChange={(e) => setEditNoteVi(e.target.value)}
@@ -980,8 +1149,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Editorial Note (EN):</label>
+                  <label htmlFor="edit-item-note-en" className="block text-xs font-semibold text-slate-700 mb-1">Editorial Note (EN):</label>
                   <input
+                    id="edit-item-note-en"
                     type="text"
                     value={editNoteEn}
                     onChange={(e) => setEditNoteEn(e.target.value)}
@@ -992,8 +1162,9 @@ export default function AdminMenuManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Mô tả món (VI):</label>
+                  <label htmlFor="edit-item-desc-vi" className="block text-xs font-semibold text-slate-700 mb-1">Mô tả món (VI):</label>
                   <textarea
+                    id="edit-item-desc-vi"
                     rows={3}
                     value={editDescVi}
                     onChange={(e) => setEditDescVi(e.target.value)}
@@ -1001,8 +1172,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Description (EN):</label>
+                  <label htmlFor="edit-item-desc-en" className="block text-xs font-semibold text-slate-700 mb-1">Description (EN):</label>
                   <textarea
+                    id="edit-item-desc-en"
                     rows={3}
                     value={editDescEn}
                     onChange={(e) => setEditDescEn(e.target.value)}
@@ -1013,8 +1185,9 @@ export default function AdminMenuManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Mã SKU:</label>
+                  <label htmlFor="edit-item-sku" className="block text-xs font-semibold text-slate-700 mb-1">Mã SKU:</label>
                   <input
+                    id="edit-item-sku"
                     type="text"
                     placeholder="VD: CCH-CF01"
                     value={editSku}
@@ -1023,8 +1196,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Giá khuyến mãi (VND):</label>
+                  <label htmlFor="edit-item-sale-price" className="block text-xs font-semibold text-slate-700 mb-1">Giá khuyến mãi (VND):</label>
                   <input
+                    id="edit-item-sale-price"
                     type="number"
                     step="1000"
                     placeholder="Để trống nếu không giảm"
@@ -1034,8 +1208,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Số lượng tồn kho:</label>
+                  <label htmlFor="edit-item-stock" className="block text-xs font-semibold text-slate-700 mb-1">Số lượng tồn kho:</label>
                   <input
+                    id="edit-item-stock"
                     type="number"
                     min={0}
                     value={editStockQty}
@@ -1047,8 +1222,9 @@ export default function AdminMenuManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Vùng nguyên liệu (Origin):</label>
+                  <label htmlFor="edit-item-origin" className="block text-xs font-semibold text-slate-700 mb-1">Vùng nguyên liệu (Origin):</label>
                   <input
+                    id="edit-item-origin"
                     type="text"
                     value={editOriginRegion}
                     onChange={(e) => setEditOriginRegion(e.target.value)}
@@ -1056,8 +1232,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Hương vị (Tasting Notes):</label>
+                  <label htmlFor="edit-item-tasting" className="block text-xs font-semibold text-slate-700 mb-1">Hương vị (Tasting Notes):</label>
                   <input
+                    id="edit-item-tasting"
                     type="text"
                     value={editTastingNotes}
                     onChange={(e) => setEditTastingNotes(e.target.value)}
@@ -1065,8 +1242,9 @@ export default function AdminMenuManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Khẩu phần (Serving Size):</label>
+                  <label htmlFor="edit-item-serving" className="block text-xs font-semibold text-slate-700 mb-1">Khẩu phần (Serving Size):</label>
                   <input
+                    id="edit-item-serving"
                     type="text"
                     value={editServingSize}
                     onChange={(e) => setEditServingSize(e.target.value)}
@@ -1076,8 +1254,9 @@ export default function AdminMenuManager() {
               </div>
 
               <div className="flex flex-wrap items-center gap-6">
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label htmlFor="edit-item-allow-ordering" className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input
+                    id="edit-item-allow-ordering"
                     type="checkbox"
                     checked={editAllowOrdering}
                     onChange={(e) => setEditAllowOrdering(e.target.checked)}
@@ -1085,8 +1264,9 @@ export default function AdminMenuManager() {
                   />
                   <span>Cho phép đặt món (allowOrdering)</span>
                 </label>
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label htmlFor="edit-item-featured" className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input
+                    id="edit-item-featured"
                     type="checkbox"
                     checked={editFeatured}
                     onChange={(e) => setEditFeatured(e.target.checked)}
@@ -1094,6 +1274,193 @@ export default function AdminMenuManager() {
                   />
                   <span>Món nổi bật (Featured)</span>
                 </label>
+              </div>
+
+              {/* Variants & Option Groups CRUD (Thuần chữ, không ảnh) */}
+              <div className="border-t pt-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-mono font-bold uppercase text-emerald-800">
+                    Biến thể (ProductVariant) &amp; Tùy chọn (ProductOptionGroup)
+                  </h4>
+                  {variantsLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />}
+                </div>
+
+                {/* Variants list */}
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div className="text-[11px] font-bold text-slate-700">Biến thể theo kích cỡ / định lượng ({itemVariants.length})</div>
+                  {itemVariants.length > 0 && (
+                    <div className="divide-y divide-slate-200 bg-white rounded-lg border border-slate-200">
+                      {itemVariants.map((v) => (
+                        <div key={v.id} className="p-2 flex items-center justify-between gap-2 text-xs">
+                          <div>
+                            <span className="font-semibold text-slate-900">{v.nameVi}</span>
+                            {v.nameEn && <span className="ml-1 text-slate-500">({v.nameEn})</span>}
+                            <span className="ml-2 font-mono font-bold text-emerald-700">
+                              {Number(v.priceVnd).toLocaleString('vi-VN')}đ
+                            </span>
+                            {v.sku && <span className="ml-2 font-mono text-[11px] text-slate-400">SKU: {v.sku}</span>}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleVariantActive(v)}
+                              className={`px-2 py-0.5 rounded font-mono text-[11px] font-bold ${
+                                v.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                              }`}
+                            >
+                              {v.isActive ? 'Đang bật' : 'Tắt'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteVariant(v.id)}
+                              className="p-1 text-red-500 hover:bg-red-50 rounded"
+                              title="Xóa biến thể"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs items-end">
+                    <div>
+                      <label htmlFor="new-variant-vi" className="block text-[11px] text-slate-600 mb-0.5">Tên (VI)</label>
+                      <input
+                        id="new-variant-vi"
+                        type="text"
+                        placeholder="VD: Cỡ Lớn / Nóng"
+                        value={newVariantNameVi}
+                        onChange={(e) => setNewVariantNameVi(e.target.value)}
+                        className="w-full px-2.5 py-1.5 border rounded-lg bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="new-variant-en" className="block text-[11px] text-slate-600 mb-0.5">Tên (EN)</label>
+                      <input
+                        id="new-variant-en"
+                        type="text"
+                        placeholder="Large / Hot"
+                        value={newVariantNameEn}
+                        onChange={(e) => setNewVariantNameEn(e.target.value)}
+                        className="w-full px-2.5 py-1.5 border rounded-lg bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="new-variant-price" className="block text-[11px] text-slate-600 mb-0.5">Giá (VNĐ)</label>
+                      <input
+                        id="new-variant-price"
+                        type="number"
+                        placeholder={String(editPrice)}
+                        value={newVariantPriceVnd}
+                        onChange={(e) => setNewVariantPriceVnd(e.target.value)}
+                        className="w-full px-2.5 py-1.5 border rounded-lg bg-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="new-variant-sku" className="block text-[11px] text-slate-600 mb-0.5">SKU / Tồn</label>
+                      <input
+                        id="new-variant-sku"
+                        type="text"
+                        placeholder="SKU-L"
+                        value={newVariantSku}
+                        onChange={(e) => setNewVariantSku(e.target.value)}
+                        className="w-full px-2.5 py-1.5 border rounded-lg bg-white font-mono"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddVariant}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold inline-flex items-center justify-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Thêm biến thể
+                    </button>
+                  </div>
+                </div>
+
+                {/* Option Groups */}
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                  <div className="text-[11px] font-bold text-slate-700">
+                    Nhóm tùy chọn áp dụng cho món ({assignedOptionIds.length} đã chọn)
+                  </div>
+                  {allOptionGroups.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {allOptionGroups.map((grp) => {
+                        const checked = assignedOptionIds.includes(grp.id);
+                        return (
+                          <label
+                            key={grp.id}
+                            htmlFor={`assign-opt-${grp.id}`}
+                            className={`px-2.5 py-1.5 rounded-lg border cursor-pointer flex items-center gap-1.5 ${
+                              checked
+                                ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold'
+                                : 'bg-white border-slate-200 text-slate-700'
+                            }`}
+                          >
+                            <input
+                              id={`assign-opt-${grp.id}`}
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const next = e.target.checked
+                                  ? [...assignedOptionIds, grp.id]
+                                  : assignedOptionIds.filter((id) => id !== grp.id);
+                                handleSaveOptionAssignment(next);
+                              }}
+                              className="accent-emerald-600"
+                            />
+                            <span>{grp.nameVi}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end pt-1 border-t border-slate-200">
+                    <div>
+                      <label htmlFor="new-optgroup-name" className="block text-[11px] text-slate-600 mb-0.5">Nhóm tùy chọn mới</label>
+                      <input
+                        id="new-optgroup-name"
+                        type="text"
+                        placeholder="VD: Độ ngọt / Lượng đá"
+                        value={newOptGroupNameVi}
+                        onChange={(e) => setNewOptGroupNameVi(e.target.value)}
+                        className="w-full px-2.5 py-1.5 border rounded-lg bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="new-optgroup-type" className="block text-[11px] text-slate-600 mb-0.5">Kiểu chọn</label>
+                      <select
+                        id="new-optgroup-type"
+                        value={newOptGroupType}
+                        onChange={(e) => setNewOptGroupType(e.target.value as 'SINGLE' | 'MULTIPLE')}
+                        className="w-full px-2.5 py-1.5 border rounded-lg bg-white"
+                      >
+                        <option value="SINGLE">Chọn 1 (SINGLE)</option>
+                        <option value="MULTIPLE">Chọn nhiều (MULTIPLE)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="new-optgroup-opts" className="block text-[11px] text-slate-600 mb-0.5">Các lựa chọn (Tên:+Giá)</label>
+                      <input
+                        id="new-optgroup-opts"
+                        type="text"
+                        placeholder="Ít đường:+0, Thêm shot:+10000"
+                        value={newOptGroupOptionsText}
+                        onChange={(e) => setNewOptGroupOptionsText(e.target.value)}
+                        className="w-full px-2.5 py-1.5 border rounded-lg bg-white"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCreateOptionGroup}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold inline-flex items-center justify-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Tạo nhóm
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t">

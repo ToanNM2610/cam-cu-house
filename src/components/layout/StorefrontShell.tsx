@@ -9,6 +9,8 @@ import GalleryLightboxModal from '@/components/modals/GalleryLightboxModal';
 import QuickSupportWidget from '@/components/common/QuickSupportWidget';
 import MobileBottomBar from '@/components/MobileBottomBar';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
+import CookieConsent from '@/components/ui/CookieConsent';
+import CartDrawer from '@/components/commerce/CartDrawer';
 import { useApp } from '@/context/AppContext';
 
 /**
@@ -20,6 +22,7 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
   const { data } = useApp();
   const pathname = usePathname();
   const [isAdminHost, setIsAdminHost] = useState<boolean>(false);
+  const [cookieConsentGranted, setCookieConsentGranted] = useState<boolean>(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -33,11 +36,34 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
     }
   }, [pathname]);
 
-  // Wire Meta (Facebook) Pixel & TikTok Pixel when real IDs are configured in SiteSettings
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncConsent = () => {
+      try {
+        setCookieConsentGranted(localStorage.getItem('camcu_cookie_consent') === 'granted');
+      } catch {
+        setCookieConsentGranted(false);
+      }
+    };
+    syncConsent();
+
+    window.addEventListener('camcu-cookie-consent-changed', syncConsent);
+    window.addEventListener('camcu_cookie_consent_updated', syncConsent);
+    window.addEventListener('storage', syncConsent);
+
+    return () => {
+      window.removeEventListener('camcu-cookie-consent-changed', syncConsent);
+      window.removeEventListener('camcu_cookie_consent_updated', syncConsent);
+      window.removeEventListener('storage', syncConsent);
+    };
+  }, []);
+
+  // Wire Meta (Facebook) Pixel & TikTok Pixel ONLY when user granted cookie consent AND IDs are configured
   const fbPixelId = (data?.settings?.facebookPixelId || '').trim();
   const ttPixelId = (data?.settings?.tiktokPixelId || '').trim();
 
   useEffect(() => {
+    if (!cookieConsentGranted) return;
     if (typeof window === 'undefined' || pathname?.startsWith('/admin') || isAdminHost) return;
     if (!/^\d{5,30}$/.test(fbPixelId)) return;
 
@@ -67,9 +93,10 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
       w.fbq('init', fbPixelId);
     }
     w.fbq('track', 'PageView');
-  }, [fbPixelId, pathname, isAdminHost]);
+  }, [cookieConsentGranted, fbPixelId, pathname, isAdminHost]);
 
   useEffect(() => {
+    if (!cookieConsentGranted) return;
     if (typeof window === 'undefined' || pathname?.startsWith('/admin') || isAdminHost) return;
     if (!/^[A-Za-z0-9_-]{5,40}$/.test(ttPixelId)) return;
 
@@ -114,7 +141,7 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
       ttq.load(ttPixelId);
     }
     w.ttq.page();
-  }, [ttPixelId, pathname, isAdminHost]);
+  }, [cookieConsentGranted, ttPixelId, pathname, isAdminHost]);
 
   if (pathname?.startsWith('/admin') || isAdminHost) {
     return <>{children}</>;
@@ -122,7 +149,7 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
 
   return (
     <>
-      {/* Zero duplicate Google Tag Manager sync */}
+      {/* Cookie-gated Google Analytics / Tag Manager */}
       <GoogleAnalytics
         gaId={data?.settings?.gaMeasurementId}
         gtmId={data?.settings?.gtmContainerId}
@@ -136,8 +163,10 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
       <Navbar />
       <AnnouncementBar />
       {children}
-      {/* Global Interactive Modals & Quick Chat */}
+      {/* Global Interactive Modals, Cart Drawer, Cookie Consent & Quick Chat */}
       <GalleryLightboxModal />
+      <CartDrawer />
+      <CookieConsent />
       <QuickSupportWidget />
       <MobileBottomBar />
     </>

@@ -1,20 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-
-export const dynamic = 'force-dynamic';
-import {
-  getAllIntegrations,
-  saveIntegration,
-  deleteIntegration,
-  getDecryptedIntegrationValue,
-  logIntegrationAudit,
-  getIntegrationAuditLogs,
-} from "@/data/store";
 import { maskSecret } from "@/lib/crypto";
-import { revalidateIntegrationsCache, extractGoogleSiteVerificationToken } from "@/lib/integrations";
+import {
+  getAllIntegrationsFromDb,
+  saveIntegrationInDb,
+  updateIntegrationStatusInDb,
+  deleteIntegrationInDb,
+  getDecryptedIntegrationValueFromDb,
+  logIntegrationAuditInDb,
+  getIntegrationAuditLogsFromDb,
+  revalidateIntegrationsCache,
+  extractGoogleSiteVerificationToken,
+} from "@/lib/integrations";
 import { testIntegrationConnection } from "@/lib/google-apis";
 import { requireAuth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
 
 // Rate limiting in memory (max 15 modification requests per 60 seconds per IP)
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -41,7 +42,6 @@ function getClientIp(req: NextRequest): string {
   );
 }
 
-// Zod schemas
 const SaveIntegrationSchema = z.object({
   key: z.string().min(1, "Key không được để trống"),
   value: z.string(),
@@ -54,31 +54,36 @@ const DeleteIntegrationSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAuth(request, ['SUPER_ADMIN', 'EDITOR']);
-  if ('errorResponse' in auth) {
+  const auth = await requireAuth(request, ["SUPER_ADMIN", "EDITOR"]);
+  if ("errorResponse" in auth) {
     return auth.errorResponse;
   }
 
   try {
-    const rawList = getAllIntegrations();
+    const [rawList, auditLogs] = await Promise.all([
+      getAllIntegrationsFromDb(),
+      getIntegrationAuditLogsFromDb(),
+    ]);
+
     // Mask all secret values before returning to browser.
     // Server MUST NEVER return raw unmasked secrets.
-    const safeList = rawList.map((item) => {
-      if (item.isSecret) {
-        const decrypted = getDecryptedIntegrationValue(item.key);
+    const safeList = await Promise.all(
+      rawList.map(async (item) => {
+        if (item.isSecret) {
+          const decrypted = await getDecryptedIntegrationValueFromDb(item.key);
+          const hasValue = Boolean(decrypted && decrypted.trim().length > 0);
+          return {
+            ...item,
+            value: hasValue ? maskSecret(decrypted) : "",
+            hasValue,
+          };
+        }
         return {
           ...item,
-          value: maskSecret(decrypted),
-          hasValue: Boolean(decrypted && decrypted.trim().length > 0),
+          hasValue: Boolean(item.value && item.value.trim().length > 0),
         };
-      }
-      return {
-        ...item,
-        hasValue: Boolean(item.value && item.value.trim().length > 0),
-      };
-    });
-
-    const auditLogs = getIntegrationAuditLogs();
+      })
+    );
 
     return NextResponse.json({
       success: true,
@@ -86,16 +91,17 @@ export async function GET(request: NextRequest) {
       auditLogs,
     });
   } catch (error) {
+    console.error("[Integrations GET Error]", error);
     return NextResponse.json(
-      { success: false, error: "Lỗi tải danh sách tích hợp" },
+      { success: false, error: "Lỗi tải danh sách tích hợp từ CSDL" },
       { status: 500 }
     );
   }
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAuth(request, 'SUPER_ADMIN');
-  if ('errorResponse' in auth) {
+  const auth = await requireAuth(request, "SUPER_ADMIN");
+  if ("errorResponse" in auth) {
     return auth.errorResponse;
   }
 
@@ -120,80 +126,80 @@ export async function POST(request: NextRequest) {
     const { key, value, name, isSecret } = parsed.data;
     let cleanValue = value.trim();
 
-    // Auto-extract GSC token if full meta tag was pasted
     if (key === "search_console_verification") {
       cleanValue = extractGoogleSiteVerificationToken(cleanValue);
-      // Synchronize with Prisma storeSettings
-      try {
-        await prisma.storeSettings.updateMany({
-          data: { gscVerification: cleanValue },
-        });
-      } catch (err) {
-        console.warn("Could not sync gscVerification to prisma storeSettings:", err);
-      }
     }
 
-    // Key-specific validation
-    if (key === "ga4_measurement_id" && value.trim()) {
-      if (!/^(G-[A-Z0-9]+|GTM-[A-Z0-9]+)$/i.test(value.trim())) {
+    if (key === "ga4_measurement_id" && cleanValue) {
+      if (!/^(G-[A-Z0-9]+|GTM-[A-Z0-9]+)$/i.test(cleanValue)) {
         return NextResponse.json(
-          { success: false, error: "Google Tag / GA4 ID phải có dạng G-XXXXXXXXXX hoặc GTM-XXXXXXXX (ví dụ: GTM-M78P32L4)" },
+          {
+            success: false,
+            error:
+              "Google Tag / GA4 ID phải có dạng G-XXXXXXXXXX hoặc GTM-XXXXXXXX (ví dụ: GTM-M78P32L4)",
+          },
           { status: 400 }
         );
       }
     }
 
-    if (key === "ga4_property_id" && value.trim()) {
-      if (!/^\d+$/.test(value.trim())) {
+    if (key === "ga4_property_id" && cleanValue) {
+      if (!/^\d+$/.test(cleanValue)) {
         return NextResponse.json(
-          { success: false, error: "GA4 Property ID phải là một chuỗi số (ví dụ: 456789123)" },
+          {
+            success: false,
+            error: "GA4 Property ID phải là một chuỗi số (ví dụ: 456789123)",
+          },
           { status: 400 }
         );
       }
     }
 
-    if (key === "google_service_account_json" && value.trim()) {
+    if (key === "google_service_account_json" && cleanValue) {
       try {
-        const json = JSON.parse(value.trim());
+        const json = JSON.parse(cleanValue);
         if (!json.client_email || !json.private_key) {
           return NextResponse.json(
-            { success: false, error: "JSON Service Account thiếu client_email hoặc private_key hợp lệ." },
+            {
+              success: false,
+              error: "JSON Service Account thiếu client_email hoặc private_key hợp lệ.",
+            },
             { status: 400 }
           );
         }
       } catch {
         return NextResponse.json(
-          { success: false, error: "Định dạng JSON của Service Account không đúng chuẩn." },
+          {
+            success: false,
+            error: "Định dạng JSON của Service Account không đúng chuẩn.",
+          },
           { status: 400 }
         );
       }
     }
 
-    // Save
-    const updated = saveIntegration(key, cleanValue, name, isSecret);
-
-    // Auto-test connection to set status
-    const testResult = await testIntegrationConnection(key);
-    saveIntegration(
-      key,
-      cleanValue,
+    const updated = await saveIntegrationInDb(key, cleanValue, {
       name,
       isSecret,
-      testResult.success ? "connected" : "error",
-      testResult.message
-    );
+    });
 
-    // Write audit log (NEVER logs secret values!)
-    logIntegrationAudit(auth.user.username, "update", key, ip);
+    const testResult = await testIntegrationConnection(key);
+    const finalStatus = cleanValue
+      ? testResult.success
+        ? "connected"
+        : "error"
+      : "unconfigured";
+    const finalMessage = cleanValue ? testResult.message : "Chưa cấu hình";
 
-    // Trigger immediate Next.js ISR/Cache revalidation for public site
+    await updateIntegrationStatusInDb(key, finalStatus, finalMessage);
+    await logIntegrationAuditInDb(auth.user.username, "update", key, ip);
     revalidateIntegrationsCache();
 
     return NextResponse.json({
       success: true,
       message: `Đã lưu thành công khóa "${updated.name}"!`,
-      status: testResult.success ? "connected" : "error",
-      statusMessage: testResult.message,
+      status: finalStatus,
+      statusMessage: finalMessage,
     });
   } catch (error) {
     console.error("[Integrations API Error]", error);
@@ -205,8 +211,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const auth = await requireAuth(request, 'SUPER_ADMIN');
-  if ('errorResponse' in auth) {
+  const auth = await requireAuth(request, "SUPER_ADMIN");
+  if ("errorResponse" in auth) {
     return auth.errorResponse;
   }
 
@@ -229,9 +235,8 @@ export async function DELETE(request: NextRequest) {
     }
 
     const { key } = parsed.data;
-
-    deleteIntegration(key);
-    logIntegrationAudit(auth.user.username, "delete", key, ip);
+    await deleteIntegrationInDb(key);
+    await logIntegrationAuditInDb(auth.user.username, "delete", key, ip);
     revalidateIntegrationsCache();
 
     return NextResponse.json({
@@ -239,6 +244,7 @@ export async function DELETE(request: NextRequest) {
       message: `Đã xóa/làm trống khóa tích hợp "${key}" thành công.`,
     });
   } catch (error) {
+    console.error("[Integrations DELETE Error]", error);
     return NextResponse.json(
       { success: false, error: "Lỗi khi xóa khóa tích hợp" },
       { status: 500 }

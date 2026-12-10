@@ -22,11 +22,13 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
+    const paymentStatus = searchParams.get('paymentStatus');
     const source = searchParams.get('source');
     const q = searchParams.get('q')?.trim();
 
     const where: Record<string, unknown> = {};
     if (status && status !== 'ALL') where.orderStatus = status;
+    if (paymentStatus && paymentStatus !== 'ALL') where.paymentStatus = paymentStatus;
     if (source && source !== 'ALL') where.source = source;
     if (q) {
       where.OR = [

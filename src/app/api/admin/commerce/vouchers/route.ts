@@ -80,17 +80,33 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, isActive, nameVi, discountValue, minOrderAmount, usageLimit } = body;
+    const {
+      id,
+      isActive,
+      nameVi,
+      nameEn,
+      discountType,
+      discountValue,
+      maxDiscount,
+      minOrderAmount,
+      usageLimit,
+      expiresAt,
+    } = body;
     if (!id) return apiError('Thiếu id voucher', 400);
 
     const updated = await prisma.voucher.update({
       where: { id },
       data: {
         isActive: typeof isActive === 'boolean' ? isActive : undefined,
-        nameVi: nameVi ?? undefined,
-        discountValue: typeof discountValue === 'number' ? Math.round(discountValue) : undefined,
-        minOrderAmount: typeof minOrderAmount === 'number' ? Math.round(minOrderAmount) : undefined,
+        nameVi: nameVi !== undefined ? String(nameVi).trim() : undefined,
+        nameEn: nameEn !== undefined ? (nameEn ? String(nameEn).trim() : null) : undefined,
+        discountType: discountType !== undefined ? discountType : undefined,
+        discountValue: typeof discountValue === 'number' ? Math.max(0, Math.round(discountValue)) : undefined,
+        maxDiscount:
+          maxDiscount !== undefined ? (maxDiscount ? Math.max(0, Math.round(Number(maxDiscount))) : null) : undefined,
+        minOrderAmount: typeof minOrderAmount === 'number' ? Math.max(0, Math.round(minOrderAmount)) : undefined,
         usageLimit: usageLimit !== undefined ? (usageLimit ? Math.round(Number(usageLimit)) : null) : undefined,
+        expiresAt: expiresAt !== undefined ? (expiresAt ? new Date(expiresAt) : null) : undefined,
       },
     });
 

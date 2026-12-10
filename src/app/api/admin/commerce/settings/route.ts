@@ -4,6 +4,10 @@ import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { requireAuth } from '@/lib/auth';
 import { recordAuditLog } from '@/lib/audit';
+import { encryptSecret } from '@/lib/crypto';
+import { getPaymentGatewayAdapter } from '@/lib/adapters/payment-gateway';
+import { getShippingCarrierAdapter } from '@/lib/adapters/shipping-carrier';
+import { getEInvoiceAdapter } from '@/lib/adapters/einvoice';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,6 +58,15 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    const [vnpaySt, momoSt, ghnSt, ghtkSt, vtpSt, vnptSt] = await Promise.all([
+      getPaymentGatewayAdapter('VNPAY').getStatus(),
+      getPaymentGatewayAdapter('MOMO').getStatus(),
+      getShippingCarrierAdapter('GHN').getStatus(),
+      getShippingCarrierAdapter('GHTK').getStatus(),
+      getShippingCarrierAdapter('VIETTEL_POST').getStatus(),
+      getEInvoiceAdapter('VNPT').getStatus(),
+    ]);
+
     return apiSuccess({
       ...cs,
       webhookSecret: cs.webhookSecret ? '********' : '',
@@ -62,6 +75,20 @@ export async function GET(req: NextRequest) {
       whatsappUrl: siteRes?.whatsappUrl || storeRes?.whatsappUrl || '',
       announcement: storeRes?.announcement ?? '',
       announcementEn: storeRes?.announcementEn ?? '',
+      adapterStatuses: {
+        paymentGateways: [
+          { provider: 'VNPAY', ...vnpaySt },
+          { provider: 'MOMO', ...momoSt },
+        ],
+        shippingCarriers: [
+          { provider: 'GHN', ...ghnSt },
+          { provider: 'GHTK', ...ghtkSt },
+          { provider: 'VIETTEL_POST', ...vtpSt },
+        ],
+        eInvoices: [
+          { provider: 'VNPT', ...vnptSt },
+        ],
+      },
     });
   } catch (error) {
     console.error('Error loading commerce settings:', error);
@@ -107,7 +134,14 @@ export async function PATCH(req: NextRequest) {
       updateData.defaultFreeShipThreshold = Math.max(0, Math.round(body.defaultFreeShipThreshold));
     }
     if (body.orderNotificationEmail !== undefined) updateData.orderNotificationEmail = body.orderNotificationEmail || null;
-    if (body.webhookSecret && body.webhookSecret !== '********') updateData.webhookSecret = body.webhookSecret;
+    if (typeof body.webhookSecret === 'string') {
+      const trimmedSecret = body.webhookSecret.trim();
+      if (trimmedSecret === '') {
+        updateData.webhookSecret = null;
+      } else if (trimmedSecret !== '********' && !trimmedSecret.includes('••••')) {
+        updateData.webhookSecret = encryptSecret(trimmedSecret);
+      }
+    }
 
     const updated = await prisma.commerceSettings.upsert({
       where: { id: 'commerce-settings' },

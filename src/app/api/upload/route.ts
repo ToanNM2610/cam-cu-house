@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import fs from 'fs';
 import path from 'path';
 import { put } from '@vercel/blob';
@@ -145,13 +146,80 @@ export async function PATCH(request: NextRequest) {
     }
 
     const dataToUpdate: Record<string, unknown> = {};
-    if (imageUrl) dataToUpdate.imageUrl = imageUrl;
+    if (imageUrl !== undefined) dataToUpdate.imageUrl = imageUrl;
     if (customGlbUrl !== undefined) dataToUpdate.customGlbUrl = customGlbUrl;
 
-    const updated = await prisma.spatialFigure.update({
-      where: { id: plateId },
-      data: dataToUpdate,
+    if (Object.keys(dataToUpdate).length === 0) {
+      return apiError('Không có dữ liệu media cần cập nhật', 400);
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const existingFig = await tx.spatialFigure.findUnique({ where: { id: plateId } });
+      const existingPlate = await tx.galleryPlate.findFirst({
+        where: { OR: [{ id: plateId }, { code: plateId }] },
+      });
+
+      if (!existingFig && !existingPlate) {
+        return null;
+      }
+
+      const fig = existingFig
+        ? await tx.spatialFigure.update({
+            where: { id: plateId },
+            data: dataToUpdate,
+          })
+        : await tx.spatialFigure.create({
+            data: {
+              id: plateId,
+              chapter: existingPlate!.chapter,
+              chapterTitleVi: existingPlate!.chapterTitleVi,
+              chapterTitleEn: existingPlate!.chapterTitleEn,
+              titleVi: existingPlate!.titleVi,
+              titleEn: existingPlate!.titleEn,
+              locationVi: existingPlate!.zoneTag,
+              locationEn: existingPlate!.zoneTag,
+              descriptionVi: existingPlate!.captionVi,
+              descriptionEn: existingPlate!.captionEn,
+              imageUrl: imageUrl !== undefined ? String(imageUrl) : existingPlate!.imageUrl,
+              customGlbUrl: customGlbUrl !== undefined ? customGlbUrl : null,
+              aspectRatio: existingPlate!.chapter % 2 === 1 ? '4/5' : '3/2',
+            },
+          });
+
+      if (imageUrl !== undefined) {
+        if (existingPlate) {
+          await tx.galleryPlate.update({
+            where: { id: existingPlate.id },
+            data: { imageUrl: String(imageUrl) },
+          });
+        } else {
+          await tx.galleryPlate.create({
+            data: {
+              id: plateId,
+              code: plateId,
+              titleVi: fig.titleVi,
+              titleEn: fig.titleEn,
+              captionVi: fig.descriptionVi,
+              captionEn: fig.descriptionEn,
+              zoneTag: fig.locationVi || 'Bờ suối',
+              imageUrl: String(imageUrl),
+              chapter: fig.chapter,
+              chapterTitleVi: fig.chapterTitleVi,
+              chapterTitleEn: fig.chapterTitleEn,
+            },
+          });
+        }
+      }
+
+      return fig;
     });
+
+    if (!updated) {
+      return apiError('Không tìm thấy ảnh không gian tương ứng', 404);
+    }
+
+    revalidatePath('/', 'layout');
+    revalidatePath('/khong-gian');
 
     return apiSuccess(updated, { message: 'Gắn liên kết media vào không gian thành công' });
   } catch (error: any) {

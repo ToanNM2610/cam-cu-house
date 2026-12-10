@@ -91,20 +91,24 @@ export default function AdminDualModeSettings() {
     }
   };
 
-  const Toggle = ({ field, label, desc }: { field: string; label: string; desc?: string }) => (
-    <label className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
-      <div>
-        <div className="text-sm font-semibold text-slate-900">{label}</div>
-        {desc && <div className="text-xs text-slate-500 mt-0.5">{desc}</div>}
-      </div>
-      <input
-        type="checkbox"
-        checked={Boolean(form[field])}
-        onChange={(e) => setForm((p: any) => ({ ...p, [field]: e.target.checked }))}
-        className="w-5 h-5 accent-emerald-600"
-      />
-    </label>
-  );
+  const Toggle = ({ field, label, desc }: { field: string; label: string; desc?: string }) => {
+    const inputId = `dual-toggle-${field}`;
+    return (
+      <label htmlFor={inputId} className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
+        <div>
+          <div className="text-sm font-semibold text-slate-900">{label}</div>
+          {desc && <div className="text-xs text-slate-500 mt-0.5">{desc}</div>}
+        </div>
+        <input
+          id={inputId}
+          type="checkbox"
+          checked={Boolean(form[field])}
+          onChange={(e) => setForm((p: any) => ({ ...p, [field]: e.target.checked }))}
+          className="w-5 h-5 accent-emerald-600"
+        />
+      </label>
+    );
+  };
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
@@ -171,8 +175,9 @@ export default function AdminDualModeSettings() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-2 border-t border-slate-100">
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Liên kết Zalo</label>
+            <label htmlFor="dual-zalo-url" className="block font-mono text-slate-600 mb-1">Liên kết Zalo</label>
             <input
+              id="dual-zalo-url"
               type="url"
               value={form.zaloUrl || ''}
               onChange={(e) => setForm((p: any) => ({ ...p, zaloUrl: e.target.value }))}
@@ -181,8 +186,9 @@ export default function AdminDualModeSettings() {
             />
           </div>
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Liên kết Messenger</label>
+            <label htmlFor="dual-messenger-url" className="block font-mono text-slate-600 mb-1">Liên kết Messenger</label>
             <input
+              id="dual-messenger-url"
               type="url"
               value={form.messengerUrl || ''}
               onChange={(e) => setForm((p: any) => ({ ...p, messengerUrl: e.target.value }))}
@@ -191,8 +197,9 @@ export default function AdminDualModeSettings() {
             />
           </div>
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Liên kết WhatsApp</label>
+            <label htmlFor="dual-whatsapp-url" className="block font-mono text-slate-600 mb-1">Liên kết WhatsApp</label>
             <input
+              id="dual-whatsapp-url"
               type="url"
               value={form.whatsappUrl || ''}
               onChange={(e) => setForm((p: any) => ({ ...p, whatsappUrl: e.target.value }))}
@@ -203,8 +210,9 @@ export default function AdminDualModeSettings() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2 border-t border-slate-100">
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Thông báo khẩn đầu trang (VI — để trống để ẩn)</label>
+            <label htmlFor="dual-announcement-vi" className="block font-mono text-slate-600 mb-1">Thông báo khẩn đầu trang (VI — để trống để ẩn)</label>
             <input
+              id="dual-announcement-vi"
               type="text"
               value={form.announcement || ''}
               onChange={(e) => setForm((p: any) => ({ ...p, announcement: e.target.value }))}
@@ -213,8 +221,9 @@ export default function AdminDualModeSettings() {
             />
           </div>
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Top Announcement Banner (EN)</label>
+            <label htmlFor="dual-announcement-en" className="block font-mono text-slate-600 mb-1">Top Announcement Banner (EN)</label>
             <input
+              id="dual-announcement-en"
               type="text"
               value={form.announcementEn || ''}
               onChange={(e) => setForm((p: any) => ({ ...p, announcementEn: e.target.value }))}
@@ -229,12 +238,13 @@ export default function AdminDualModeSettings() {
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <QrCode className="w-4 h-4 text-emerald-700" />
-          <span>3. Cấu hình VietQR, Thanh toán & Thuế VAT</span>
+          <span>3. Cấu hình VietQR, Thanh toán &amp; Thuế VAT</span>
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Ngân hàng VietQR</label>
+            <label htmlFor="dual-bank-id" className="block font-mono text-slate-600 mb-1">Ngân hàng VietQR</label>
             <select
+              id="dual-bank-id"
               value={form.bankId}
               onChange={(e) => setForm((p: any) => ({ ...p, bankId: e.target.value }))}
               className="w-full px-3 py-2 border rounded-xl"
@@ -247,8 +257,9 @@ export default function AdminDualModeSettings() {
             </select>
           </div>
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Số tài khoản</label>
+            <label htmlFor="dual-bank-no" className="block font-mono text-slate-600 mb-1">Số tài khoản</label>
             <input
+              id="dual-bank-no"
               type="text"
               value={form.bankAccountNo}
               onChange={(e) => setForm((p: any) => ({ ...p, bankAccountNo: e.target.value }))}
@@ -256,8 +267,9 @@ export default function AdminDualModeSettings() {
             />
           </div>
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Tên chủ tài khoản (Không dấu)</label>
+            <label htmlFor="dual-bank-name" className="block font-mono text-slate-600 mb-1">Tên chủ tài khoản (Không dấu)</label>
             <input
+              id="dual-bank-name"
               type="text"
               value={form.bankAccountName}
               onChange={(e) => setForm((p: any) => ({ ...p, bankAccountName: e.target.value }))}
@@ -265,8 +277,9 @@ export default function AdminDualModeSettings() {
             />
           </div>
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Thuế VAT (%)</label>
+            <label htmlFor="dual-vat-percent" className="block font-mono text-slate-600 mb-1">Thuế VAT (%)</label>
             <input
+              id="dual-vat-percent"
               type="number"
               min={0}
               max={20}
@@ -276,8 +289,9 @@ export default function AdminDualModeSettings() {
             />
           </div>
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Ngưỡng Freeship mặc định (VNĐ)</label>
+            <label htmlFor="dual-freeship-threshold" className="block font-mono text-slate-600 mb-1">Ngưỡng Freeship mặc định (VNĐ)</label>
             <input
+              id="dual-freeship-threshold"
               type="number"
               value={form.defaultFreeShipThreshold}
               onChange={(e) => setForm((p: any) => ({ ...p, defaultFreeShipThreshold: e.target.value }))}
@@ -285,8 +299,9 @@ export default function AdminDualModeSettings() {
             />
           </div>
           <div>
-            <label className="block font-mono text-slate-600 mb-1">Webhook Secret (Che kín)</label>
+            <label htmlFor="dual-webhook-secret" className="block font-mono text-slate-600 mb-1">Webhook Secret (AES-256-GCM)</label>
             <input
+              id="dual-webhook-secret"
               type="password"
               value={form.webhookSecret}
               onChange={(e) => setForm((p: any) => ({ ...p, webhookSecret: e.target.value }))}
@@ -294,6 +309,78 @@ export default function AdminDualModeSettings() {
               className="w-full px-3 py-2 border rounded-xl font-mono"
             />
           </div>
+        </div>
+      </div>
+
+      {/* Standby Adapter Statuses (AGENTS.md Rule 4: Chưa kết nối — không dùng số giả) */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">
+            4. Trạng thái Kết Nối Cổng Thanh Toán, 3PL &amp; Hóa Đơn Điện Tử (Cấu trúc chờ)
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Khi chưa cấu hình khóa API đối tác thực tế, mọi adapter mặc định giữ trạng thái &quot;Chưa kết nối&quot; và không phát sinh dữ liệu giả.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div className="font-mono font-bold text-slate-700 uppercase">Cổng thanh toán online</div>
+            {(form.adapterStatuses?.paymentGateways || [
+              { provider: 'VNPAY', status: 'Chưa kết nối' },
+              { provider: 'MOMO', status: 'Chưa kết nối' },
+            ]).map((ad: any) => (
+              <div key={ad.provider} className="flex items-center justify-between py-1 border-b border-slate-200/70 last:border-0">
+                <span className="font-mono font-semibold text-slate-800">{ad.provider}</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-mono text-[11px] font-bold">
+                  {ad.status || 'Chưa kết nối'}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div className="font-mono font-bold text-slate-700 uppercase">Đơn vị vận chuyển 3PL</div>
+            {(form.adapterStatuses?.shippingCarriers || [
+              { provider: 'GHN', status: 'Chưa kết nối' },
+              { provider: 'GHTK', status: 'Chưa kết nối' },
+              { provider: 'VIETTEL_POST', status: 'Chưa kết nối' },
+            ]).map((ad: any) => (
+              <div key={ad.provider} className="flex items-center justify-between py-1 border-b border-slate-200/70 last:border-0">
+                <span className="font-mono font-semibold text-slate-800">{ad.provider}</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-mono text-[11px] font-bold">
+                  {ad.status || 'Chưa kết nối'}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div className="font-mono font-bold text-slate-700 uppercase">Hóa đơn điện tử</div>
+            {(form.adapterStatuses?.eInvoices || [
+              { provider: 'VNPT', status: 'Chưa kết nối' },
+            ]).map((ad: any) => (
+              <div key={ad.provider} className="flex items-center justify-between py-1 border-b border-slate-200/70 last:border-0">
+                <span className="font-mono font-semibold text-slate-800">{ad.provider}</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-mono text-[11px] font-bold">
+                  {ad.status || 'Chưa kết nối'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+          <Toggle
+            field="enableEwallet"
+            label="Cho phép ví điện tử (MoMo / ZaloPay — Standby)"
+            desc="Chỉ hiển thị khi đã cấu hình khóa API cổng thanh toán thực tế."
+          />
+          <Toggle
+            field="enableCard"
+            label="Cho phép thẻ nội địa / quốc tế (VNPay — Standby)"
+            desc="Mặc định TẮT ở quy mô hiện tại (ưu tiên VietQR & COD)."
+          />
         </div>
       </div>
     </form>

@@ -50,8 +50,8 @@ export async function GET() {
       prisma.commerceSettings.findUnique({ where: { id: 'commerce-settings' } }).catch(() => null),
       prisma.siteContent.findUnique({ where: { id: 'default' } }).catch(() => null),
       prisma.menuItem.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }).catch(() => []),
-      prisma.spatialFigure.findMany({ orderBy: { id: 'asc' } }).catch(() => []),
-      prisma.galleryPlate.findMany({ where: { isVisible: true }, orderBy: { sortOrder: 'asc' } }).catch(() => []),
+      prisma.spatialFigure.findMany({ orderBy: { id: 'asc' }, take: 30 }).catch(() => []),
+      prisma.galleryPlate.findMany({ where: { isVisible: true }, orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }], take: 30 }).catch(() => []),
       prisma.eventPost.findMany({ orderBy: { createdAt: 'desc' } }).catch(() => []),
       prisma.post.findMany({ where: { published: true }, orderBy: { sortOrder: 'asc' } }).catch(() => []),
       prisma.teamMember.findMany({ where: { active: true }, orderBy: { orderIndex: 'asc' } }).catch(() => []),
@@ -305,24 +305,33 @@ export async function GET() {
           }))
         : initialDbData.menu;
 
+    const spatialFigureMap = new Map<string, any>(
+      spatialFigures.map((f: any) => [f.id, f])
+    );
+
     const mappedPlates =
       galleryPlates.length > 0
-        ? galleryPlates.map((p: any) => ({
-            id: p.code || p.id,
-            chapter: (p.chapter || 1) as 1 | 2 | 3 | 4,
-            chapterTitleVi: p.chapterTitleVi || 'Chương I — Lối Nhỏ Vào Vườn',
-            chapterTitleEn: p.chapterTitleEn || undefined,
-            titleVi: p.titleVi,
-            titleEn: p.titleEn || undefined,
-            locationVi: p.zoneTag || 'Bờ suối',
-            locationEn: p.zoneTag || undefined,
-            descriptionVi: p.captionVi || '',
-            descriptionEn: p.captionEn || undefined,
-            imageUrl: p.imageUrl,
-            aspectRatio: p.chapter % 2 === 1 ? '4/5' : '3/2',
-          }))
+        ? galleryPlates.slice(0, 30).map((p: any) => {
+            const plateKey = p.code || p.id;
+            const fig = spatialFigureMap.get(plateKey);
+            return {
+              id: plateKey,
+              chapter: (p.chapter || fig?.chapter || 1) as 1 | 2 | 3 | 4,
+              chapterTitleVi: p.chapterTitleVi || fig?.chapterTitleVi || 'Chương I — Lối Nhỏ Vào Vườn',
+              chapterTitleEn: p.chapterTitleEn || fig?.chapterTitleEn || undefined,
+              titleVi: p.titleVi || fig?.titleVi || '',
+              titleEn: p.titleEn || fig?.titleEn || undefined,
+              locationVi: p.zoneTag || fig?.locationVi || 'Bờ suối',
+              locationEn: fig?.locationEn || p.zoneTag || undefined,
+              descriptionVi: p.captionVi || fig?.descriptionVi || '',
+              descriptionEn: p.captionEn || fig?.descriptionEn || undefined,
+              imageUrl: p.imageUrl || fig?.imageUrl || '',
+              customGlbUrl: fig?.customGlbUrl || undefined,
+              aspectRatio: fig?.aspectRatio || (p.chapter % 2 === 1 ? '4/5' : '3/2'),
+            };
+          })
         : spatialFigures.length > 0
-        ? spatialFigures.map((f: any) => ({
+        ? spatialFigures.slice(0, 30).map((f: any) => ({
             id: f.id,
             chapter: f.chapter as 1 | 2 | 3 | 4,
             chapterTitleVi: f.chapterTitleVi,
@@ -337,7 +346,7 @@ export async function GET() {
             customGlbUrl: f.customGlbUrl || undefined,
             aspectRatio: f.aspectRatio || '4/3',
           }))
-        : initialDbData.spatialPlates;
+        : initialDbData.spatialPlates.slice(0, 30);
 
     const mappedEvents =
       posts.length > 0

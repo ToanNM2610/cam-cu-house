@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { requireCommerceEnabled } from '@/lib/commerce-guard';
+import { decryptSecret } from '@/lib/crypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,14 +14,19 @@ export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text();
     const cs = await prisma.commerceSettings.findUnique({ where: { id: 'commerce-settings' } }).catch(() => null);
-    if (!cs?.webhookSecret) {
+    const plainWebhookSecret = cs?.webhookSecret ? decryptSecret(cs.webhookSecret).trim() : '';
+    if (!plainWebhookSecret) {
       return apiError('Chưa cấu hình chữ ký Webhook cổng thanh toán', 403);
     }
 
-    const signature = req.headers.get('x-signature') || req.headers.get('x-webhook-signature') || '';
-    const expected = crypto.createHmac('sha256', cs.webhookSecret).update(rawBody).digest('hex');
+    const signature = (req.headers.get('x-signature') || req.headers.get('x-webhook-signature') || '').trim();
+    const expected = crypto.createHmac('sha256', plainWebhookSecret).update(rawBody).digest('hex');
 
-    if (!signature || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+    if (
+      !signature ||
+      signature.length !== expected.length ||
+      !crypto.timingSafeEqual(Buffer.from(signature, 'utf8'), Buffer.from(expected, 'utf8'))
+    ) {
       return apiError('Chữ ký Webhook không hợp lệ', 401);
     }
 

@@ -10,11 +10,38 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   try {
     const item = await prisma.menuItem.findUnique({
       where: { id: params.id },
-      include: { category: true },
+      include: {
+        category: true,
+        variantsList: {
+          where: { isActive: true },
+          orderBy: { sortOrder: 'asc' },
+        },
+      },
     });
 
     if (!item) {
       return apiError('Không tìm thấy món', 404);
+    }
+
+    const globalOptionGroups = await prisma.productOptionGroup
+      .findMany({
+        where: { isActive: true },
+        orderBy: { createdAt: 'asc' },
+      })
+      .catch(() => []);
+
+    const resolvedOptionGroups: any[] = [];
+    const rawGroups = Array.isArray(item.optionGroups) ? item.optionGroups : [];
+    for (const entry of rawGroups) {
+      if (typeof entry === 'string') {
+        const found = globalOptionGroups.find((g) => g.id === entry);
+        if (found) resolvedOptionGroups.push(found);
+      } else if (entry && typeof entry === 'object' && Array.isArray((entry as any).options)) {
+        resolvedOptionGroups.push(entry);
+      }
+    }
+    if (resolvedOptionGroups.length === 0 && globalOptionGroups.length > 0 && rawGroups.length > 0) {
+      resolvedOptionGroups.push(...globalOptionGroups);
     }
 
     return apiSuccess({
@@ -23,6 +50,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       variantsEn: item.variantsEn ? JSON.parse(item.variantsEn) : undefined,
       moodTags: item.moodTags ? JSON.parse(item.moodTags) : undefined,
       ingredients: item.ingredients ? JSON.parse(item.ingredients) : undefined,
+      variantsList: item.variantsList || [],
+      resolvedOptionGroups,
     });
   } catch (error) {
     console.error('Error fetching menu item by id:', error);

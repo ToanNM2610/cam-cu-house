@@ -367,8 +367,12 @@ export default function IntegrationsTab({ onShowToast }: Props) {
 
                   {/* Center: Input field */}
                   <div className="flex-1 max-w-xl flex flex-col gap-1">
+                    <label htmlFor={`integration-input-${item.key}`} className="sr-only">
+                      {item.name}
+                    </label>
                     {item.key === "google_service_account_json" ? (
                       <textarea
+                        id={`integration-input-${item.key}`}
                         rows={3}
                         placeholder={
                           item.hasValue
@@ -382,6 +386,7 @@ export default function IntegrationsTab({ onShowToast }: Props) {
                     ) : (
                       <div className="relative">
                         <input
+                          id={`integration-input-${item.key}`}
                           type="text"
                           placeholder={
                             item.isSecret && item.hasValue
@@ -450,25 +455,25 @@ export default function IntegrationsTab({ onShowToast }: Props) {
       </div>
 
       {/* Audit Log Table */}
-      <div className="bg-white dark:bg-[#1E2B22] border border-stone-200/80 dark:border-stone-700/60 rounded-2xl shadow-sm p-5 sm:p-6 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 font-bold text-stone-800 dark:text-stone-100 text-sm sm:text-base">
-            <History className="w-4 h-4 text-[#3E5C46] dark:text-[#9DC183]" />
+      <div className="admin-card p-5 sm:p-6 flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 font-bold text-[var(--text)] text-sm sm:text-base">
+            <History className="w-4 h-4 text-[var(--accent)]" />
             <span>Nhật Ký Thao Tác Bảo Mật (Audit Log)</span>
           </div>
-          <span className="text-xs text-stone-500">
-            Ghi nhận an toàn: Tuyệt đối không lưu giá trị khóa nhạy cảm
+          <span className="admin-subtle text-xs">
+            Ghi nhận an toàn trên PostgreSQL: Tuyệt đối không lưu giá trị khóa nhạy cảm
           </span>
         </div>
 
         {auditLogs.length === 0 ? (
-          <div className="text-xs text-stone-400 py-4 text-center italic">
-            Chưa có ghi nhận thao tác nào trong phiên này.
+          <div className="admin-subtle text-xs py-4 text-center italic">
+            Chưa có ghi nhận thao tác nào.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-stone-50 dark:bg-stone-900/60 text-stone-500 font-semibold border-b border-stone-200 dark:border-stone-800">
+              <thead className="bg-[var(--surface-2)] text-[var(--text-subtle)] font-semibold border-b border-[var(--border)]">
                 <tr>
                   <th className="py-2.5 px-3">Thời gian</th>
                   <th className="py-2.5 px-3">Người thực hiện</th>
@@ -477,14 +482,14 @@ export default function IntegrationsTab({ onShowToast }: Props) {
                   <th className="py-2.5 px-3">Địa chỉ IP</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60 text-stone-700 dark:text-stone-300">
+              <tbody className="divide-y divide-[var(--border)] text-[var(--text)]">
                 {auditLogs.slice(0, 10).map((log) => (
-                  <tr key={log.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30">
+                  <tr key={log.id} className="hover:bg-[var(--surface-2)]/60">
                     <td className="py-2.5 px-3 font-mono">{formatDate(log.timestamp)}</td>
                     <td className="py-2.5 px-3 font-semibold">{log.user}</td>
                     <td className="py-2.5 px-3">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${
                           log.action === "update"
                             ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                             : log.action === "delete"
@@ -500,7 +505,7 @@ export default function IntegrationsTab({ onShowToast }: Props) {
                       </span>
                     </td>
                     <td className="py-2.5 px-3 font-mono">{log.keyName}</td>
-                    <td className="py-2.5 px-3 text-stone-400">{log.ip}</td>
+                    <td className="py-2.5 px-3 admin-subtle font-mono">{log.ip}</td>
                   </tr>
                 ))}
               </tbody>

@@ -2,54 +2,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { ReviewStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { runAntiSpamGuard, commitSubmission } from "@/lib/antiSpam";
+import { mergeCommentsAndReviews } from "@/lib/review-sync";
 import rawBackupData from "@/data/backup/camcu_raw_backup.json";
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    let reviews: any[] = await prisma.customerReview
-      .findMany({
-        where: { status: ReviewStatus.APPROVED },
-        orderBy: { createdAt: 'desc' },
-      })
-      .catch((err) => {
-        console.warn('GET /api/reviews customerReview query warning:', err?.message || err);
-        return [];
-      });
-
-    let sourceType = reviews.length > 0 ? 'database' : 'fallback';
-
-    if (!reviews || reviews.length === 0) {
-      // Fallback to guest comments
-      const guestComments = await prisma.guestComment
+    let dbError = false;
+    const [allCustomerReviews, allGuestComments] = await Promise.all([
+      prisma.customerReview
         .findMany({
-          where: { status: 'APPROVED' },
           orderBy: { createdAt: 'desc' },
         })
         .catch((err) => {
+          dbError = true;
+          console.warn('GET /api/reviews customerReview query warning:', err?.message || err);
+          return [];
+        }),
+      prisma.guestComment
+        .findMany({
+          orderBy: { createdAt: 'desc' },
+        })
+        .catch((err) => {
+          dbError = true;
           console.warn('GET /api/reviews guestComment query warning:', err?.message || err);
           return [];
-        });
+        }),
+    ]);
 
-      if (guestComments.length > 0) {
-        sourceType = 'database';
-        reviews = guestComments.map((c) => ({
-          id: c.id,
-          authorName: c.authorName,
-          rating: c.rating,
-          contentVi: c.content,
-          contentEn: null,
-          replyVi: null,
-          replyEn: null,
-          status: c.status,
-          isFeatured: c.isFeatured,
-          visitDate: c.visitDate || null,
-          createdAt: c.createdAt,
-          updatedAt: c.updatedAt,
-        }));
-      }
-    }
+    const mergedReviews = mergeCommentsAndReviews(allGuestComments, allCustomerReviews, {
+      includeAll: false,
+    });
+
+    const hasAnyDbRecords = allCustomerReviews.length > 0 || allGuestComments.length > 0;
+    const useFallback = !hasAnyDbRecords && (dbError || mergedReviews.length === 0);
+    const sourceType = hasAnyDbRecords && !dbError ? 'database' : 'fallback';
 
     const fallbackReviews = (rawBackupData.reviews || []).map((r: any, idx: number) => ({
       id: r.id || `fallback-${idx}`,
@@ -66,7 +54,7 @@ export async function GET() {
       updatedAt: new Date(),
     }));
 
-    const displayReviews = reviews.length > 0 ? reviews : fallbackReviews;
+    const displayReviews = useFallback ? fallbackReviews : mergedReviews;
     const totalCount = displayReviews.length;
     const avgRating =
       totalCount > 0
@@ -129,17 +117,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const review = await prisma.customerReview.create({
-      data: {
-        authorName: String(authorName).trim(),
-        rating: Math.min(5, Math.max(1, Number(rating) || 5)),
-        contentVi: finalContent,
-        contentEn: contentEn ? String(contentEn).trim() : null,
-        visitDate: visitDate ? String(visitDate).trim() : null,
-        ipAddress: antiSpamResult.ip,
-        status: ReviewStatus.PENDING,
-        isFeatured: false,
-      },
+    const cleanAuthor = String(authorName).trim();
+    const cleanRating = Math.min(5, Math.max(1, Number(rating) || 5));
+    const cleanVisitDate = visitDate ? String(visitDate).trim() : null;
+
+    const review = await prisma.$transaction(async (tx) => {
+      const createdReview = await tx.customerReview.create({
+        data: {
+          authorName: cleanAuthor,
+          rating: cleanRating,
+          contentVi: finalContent,
+          contentEn: contentEn ? String(contentEn).trim() : null,
+          visitDate: cleanVisitDate,
+          ipAddress: antiSpamResult.ip,
+          status: ReviewStatus.PENDING,
+          isFeatured: false,
+        },
+      });
+
+      await tx.guestComment.create({
+        data: {
+          id: createdReview.id,
+          authorName: cleanAuthor,
+          rating: cleanRating,
+          content: finalContent,
+          visitDate: cleanVisitDate || 'Ghé thăm gần đây',
+          ipAddress: antiSpamResult.ip,
+          status: 'PENDING',
+          isFeatured: false,
+        },
+      });
+
+      return createdReview;
     });
 
     commitSubmission(antiSpamResult.ip);

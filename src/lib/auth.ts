@@ -16,8 +16,29 @@ export interface SessionPayload {
 }
 
 const SESSION_COOKIE_NAME = 'camcu_admin_session';
-const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || 'camcu_house_gmt7_admin_secret_key_2026_botanical';
+const DEV_ONLY_ADMIN_SESSION_SECRET = 'camcu_dev_admin_session_secret_only';
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+function getAdminSessionSecret(): string {
+  const envSecret = (
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.AUTH_SECRET ||
+    process.env.APP_ENCRYPTION_KEY ||
+    ''
+  ).trim();
+  if (envSecret) return envSecret;
+  const dbSeed = (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.ADMIN_INITIAL_PASSWORD ||
+    ''
+  ).trim();
+  if (dbSeed) {
+    return crypto.createHash('sha256').update(`camcu-admin:${dbSeed}`).digest('hex');
+  }
+  if (process.env.NODE_ENV === 'production') return '';
+  return DEV_ONLY_ADMIN_SESSION_SECRET;
+}
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -64,6 +85,11 @@ export function createSessionToken(
   user: { id: string; username: string; fullName: string; role: string },
   sessionId?: string
 ): string {
+  const secret = getAdminSessionSecret();
+  if (!secret) {
+    throw new Error('[Auth] Missing ADMIN_SESSION_SECRET or AUTH_SECRET in production environment');
+  }
+
   const payload: SessionPayload = {
     userId: user.id,
     username: user.username,
@@ -77,7 +103,7 @@ export function createSessionToken(
   const encodedPayload = base64UrlEncode(payloadString);
 
   const signature = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', secret)
     .update(encodedPayload)
     .digest('hex');
 
@@ -143,16 +169,23 @@ export async function createPersistedAdminSession(
     }
   }
 
-  return { token: persisted ? token : createSessionToken(user), sessionId };
+  if (!persisted) {
+    throw new Error('Không thể lưu phiên đăng nhập quản trị vào cơ sở dữ liệu');
+  }
+
+  return { token, sessionId };
 }
 
 export function verifySessionToken(token: string): SessionPayload | null {
   try {
+    const secret = getAdminSessionSecret();
+    if (!secret) return null;
+
     const [encodedPayload, signature] = token.split('.');
     if (!encodedPayload || !signature) return null;
 
     const expectedSignature = crypto
-      .createHmac('sha256', SESSION_SECRET)
+      .createHmac('sha256', secret)
       .update(encodedPayload)
       .digest('hex');
 
@@ -196,22 +229,24 @@ export async function getSessionUser(req?: NextRequest): Promise<AdminUserSafe |
     if (!token) return null;
 
     const payload = verifySessionToken(token);
-    if (!payload || !payload.userId) return null;
+    if (!payload || !payload.userId || !payload.sessionId) return null;
 
-    // If token was minted with a persistent AdminSession ID, verify it was not revoked (fail CLOSED on DB error)
-    if (payload.sessionId) {
-      try {
-        const dbSession = await prisma.adminSession.findUnique({
-          where: { id: payload.sessionId },
-          select: { id: true, expiresAt: true },
-        });
-        if (!dbSession || dbSession.expiresAt.getTime() < Date.now()) {
-          return null;
-        }
-      } catch (sessionErr) {
-        console.error('AdminSession revocation check failed (fail-closed):', sessionErr);
+    // Verify persistent AdminSession exists and was not revoked (fail CLOSED on DB error)
+    try {
+      const dbSession = await prisma.adminSession.findUnique({
+        where: { id: payload.sessionId },
+        select: { id: true, userId: true, expiresAt: true },
+      });
+      if (
+        !dbSession ||
+        dbSession.userId !== payload.userId ||
+        dbSession.expiresAt.getTime() < Date.now()
+      ) {
         return null;
       }
+    } catch (sessionErr) {
+      console.error('AdminSession revocation check failed (fail-closed):', sessionErr);
+      return null;
     }
 
     const user = await prisma.adminUser.findUnique({

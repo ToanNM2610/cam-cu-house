@@ -13,9 +13,51 @@ import {
   ShoppingBag,
   Loader2,
   QrCode,
+  MapPin,
+  Heart,
+  Coins,
+  ShieldAlert,
+  Download,
+  Trash2,
+  Plus,
+  Edit3,
+  Check,
+  Truck,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import FooterSection from '@/components/home/FooterSection';
+
+interface AddressRecord {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  addressLine: string;
+  wardDistrict: string;
+  provinceCity: string;
+  note?: string | null;
+  isDefault: boolean;
+}
+
+interface WishlistEntry {
+  id: string;
+  menuItemId: string;
+  createdAt: string;
+  item: {
+    id: string;
+    categoryId: string;
+    nameVi: string;
+    nameEn?: string | null;
+    vietnameseTitle?: string | null;
+    name?: string | null;
+    priceVnd: number;
+    salePriceVnd?: number | null;
+    isAvailable: boolean;
+    isVisible: boolean;
+  } | null;
+}
+
+type PortalTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty' | 'privacy';
 
 export default function CustomerPortalPage() {
   const { data, language } = useApp();
@@ -25,6 +67,7 @@ export default function CustomerPortalPage() {
   );
 
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
+  const [portalTab, setPortalTab] = useState<PortalTab>('orders');
   const [checking, setChecking] = useState(true);
   const [customer, setCustomer] = useState<any | null>(null);
   const [dbConnected, setDbConnected] = useState(true);
@@ -43,6 +86,62 @@ export default function CustomerPortalPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Addresses CRUD state
+  const [addresses, setAddresses] = useState<AddressRecord[]>([]);
+  const [addressesLoading, setAddressesLoading] = useState(false);
+  const [addrFormOpen, setAddrFormOpen] = useState(false);
+  const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
+  const [addrLabel, setAddrLabel] = useState('Nhà riêng');
+  const [addrRecipient, setAddrRecipient] = useState('');
+  const [addrPhone, setAddrPhone] = useState('');
+  const [addrLine, setAddrLine] = useState('');
+  const [addrWard, setAddrWard] = useState('');
+  const [addrProvince, setAddrProvince] = useState('Đắk Nông / Lâm Đồng');
+  const [addrNote, setAddrNote] = useState('');
+  const [addrDefault, setAddrDefault] = useState(false);
+  const [addrBusy, setAddrBusy] = useState(false);
+  const [addrFeedback, setAddrFeedback] = useState('');
+
+  // Wishlist state
+  const [wishlist, setWishlist] = useState<WishlistEntry[]>([]);
+  const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [wishlistFeedback, setWishlistFeedback] = useState('');
+
+  // Privacy state
+  const [privacyBusy, setPrivacyBusy] = useState(false);
+  const [privacyFeedback, setPrivacyFeedback] = useState('');
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  const loadAddresses = useCallback(async () => {
+    setAddressesLoading(true);
+    try {
+      const res = await fetch('/api/customer/addresses', { cache: 'no-store', credentials: 'include' });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && Array.isArray(json.data)) {
+        setAddresses(json.data);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setAddressesLoading(false);
+    }
+  }, []);
+
+  const loadWishlist = useCallback(async () => {
+    setWishlistLoading(true);
+    try {
+      const res = await fetch('/api/customer/wishlist', { cache: 'no-store', credentials: 'include' });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && Array.isArray(json.data)) {
+        setWishlist(json.data);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setWishlistLoading(false);
+    }
+  }, []);
+
   const loadMe = useCallback(async () => {
     if (!enableCustomerPortal) {
       setChecking(false);
@@ -54,7 +153,12 @@ export default function CustomerPortalPage() {
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success) {
         setDbConnected(json.dbConnected !== false);
-        setCustomer(json.authenticated ? json.data : null);
+        const me = json.authenticated ? json.data : null;
+        setCustomer(me);
+        if (me) {
+          loadAddresses();
+          loadWishlist();
+        }
       } else {
         setCustomer(null);
       }
@@ -64,7 +168,7 @@ export default function CustomerPortalPage() {
     } finally {
       setChecking(false);
     }
-  }, [enableCustomerPortal]);
+  }, [enableCustomerPortal, loadAddresses, loadWishlist]);
 
   useEffect(() => {
     loadMe();
@@ -131,6 +235,178 @@ export default function CustomerPortalPage() {
       // ignore
     } finally {
       setCustomer(null);
+      setAddresses([]);
+      setWishlist([]);
+    }
+  };
+
+  const openNewAddressForm = () => {
+    setEditingAddrId(null);
+    setAddrLabel(isEn ? 'Home' : 'Nhà riêng');
+    setAddrRecipient(customer?.fullName || '');
+    setAddrPhone(customer?.phone || '');
+    setAddrLine('');
+    setAddrWard('');
+    setAddrProvince('Đắk Nông / Lâm Đồng');
+    setAddrNote('');
+    setAddrDefault(addresses.length === 0);
+    setAddrFeedback('');
+    setAddrFormOpen(true);
+  };
+
+  const openEditAddressForm = (addr: AddressRecord) => {
+    setEditingAddrId(addr.id);
+    setAddrLabel(addr.label);
+    setAddrRecipient(addr.recipientName);
+    setAddrPhone(addr.phone);
+    setAddrLine(addr.addressLine);
+    setAddrWard(addr.wardDistrict);
+    setAddrProvince(addr.provinceCity);
+    setAddrNote(addr.note || '');
+    setAddrDefault(addr.isDefault);
+    setAddrFeedback('');
+    setAddrFormOpen(true);
+  };
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddrBusy(true);
+    setAddrFeedback('');
+    try {
+      const method = editingAddrId ? 'PATCH' : 'POST';
+      const payload = {
+        ...(editingAddrId ? { id: editingAddrId } : {}),
+        label: addrLabel.trim(),
+        recipientName: addrRecipient.trim(),
+        phone: addrPhone.trim(),
+        addressLine: addrLine.trim(),
+        wardDistrict: addrWard.trim(),
+        provinceCity: addrProvince.trim(),
+        note: addrNote.trim() || null,
+        isDefault: addrDefault,
+      };
+      const res = await fetch('/api/customer/addresses', {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setAddrFormOpen(false);
+        await loadAddresses();
+      } else {
+        setAddrFeedback(json?.error || (isEn ? 'Unable to save address' : 'Không thể lưu địa chỉ'));
+      }
+    } catch {
+      setAddrFeedback(isEn ? 'Connection error' : 'Lỗi kết nối');
+    } finally {
+      setAddrBusy(false);
+    }
+  };
+
+  const handleSetDefaultAddress = async (id: string) => {
+    setAddrBusy(true);
+    try {
+      const res = await fetch('/api/customer/addresses', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ id, isDefault: true }),
+      });
+      if (res.ok) await loadAddresses();
+    } finally {
+      setAddrBusy(false);
+    }
+  };
+
+  const handleDeleteAddress = async (id: string) => {
+    setAddrBusy(true);
+    try {
+      const res = await fetch(`/api/customer/addresses?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (res.ok) await loadAddresses();
+    } finally {
+      setAddrBusy(false);
+    }
+  };
+
+  const handleRemoveWishlist = async (menuItemId: string) => {
+    setWishlistFeedback('');
+    try {
+      const res = await fetch(
+        `/api/customer/wishlist?menuItemId=${encodeURIComponent(menuItemId)}`,
+        { method: 'DELETE', credentials: 'include' }
+      );
+      if (res.ok) {
+        setWishlist((prev) => prev.filter((w) => w.menuItemId !== menuItemId));
+      } else {
+        setWishlistFeedback(isEn ? 'Could not remove item.' : 'Không thể xóa khỏi yêu thích.');
+      }
+    } catch {
+      setWishlistFeedback(isEn ? 'Connection error.' : 'Lỗi kết nối.');
+    }
+  };
+
+  const handleExportPersonalData = async () => {
+    setPrivacyBusy(true);
+    setPrivacyFeedback('');
+    try {
+      const res = await fetch('/api/customer/privacy', {
+        cache: 'no-store',
+        credentials: 'include',
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && json.data) {
+        const blob = new Blob([JSON.stringify(json.data, null, 2)], {
+          type: 'application/json;charset=utf-8',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `camcu-personal-data-${customer?.id || 'export'}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        setPrivacyFeedback(
+          isEn
+            ? 'Your personal data export (JSON) has been downloaded.'
+            : 'Đã tải xuống tệp dữ liệu cá nhân (JSON) theo NĐ 13/2023.'
+        );
+      } else {
+        setPrivacyFeedback(json?.error || (isEn ? 'Export failed.' : 'Không thể xuất dữ liệu cá nhân.'));
+      }
+    } catch {
+      setPrivacyFeedback(isEn ? 'Connection error.' : 'Lỗi kết nối.');
+    } finally {
+      setPrivacyBusy(false);
+    }
+  };
+
+  const handleAnonymizeAccount = async () => {
+    setPrivacyBusy(true);
+    setPrivacyFeedback('');
+    try {
+      const res = await fetch('/api/customer/privacy', {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setConfirmDeleteOpen(false);
+        setCustomer(null);
+        setAddresses([]);
+        setWishlist([]);
+      } else {
+        setPrivacyFeedback(json?.error || (isEn ? 'Action failed.' : 'Không thể xóa/ẩn danh tài khoản.'));
+      }
+    } catch {
+      setPrivacyFeedback(isEn ? 'Connection error.' : 'Lỗi kết nối.');
+    } finally {
+      setPrivacyBusy(false);
     }
   };
 
@@ -180,9 +456,17 @@ export default function CustomerPortalPage() {
     );
   }
 
+  const portalTabs: Array<{ id: PortalTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: 'orders', label: isEn ? 'Orders' : 'Đơn hàng', icon: ShoppingBag },
+    { id: 'addresses', label: isEn ? 'Addresses' : 'Sổ địa chỉ', icon: MapPin },
+    { id: 'wishlist', label: isEn ? 'Favorites' : 'Yêu thích', icon: Heart },
+    { id: 'loyalty', label: isEn ? 'Loyalty Log' : 'Điểm Loyalty', icon: Coins },
+    { id: 'privacy', label: isEn ? 'Privacy Hub' : 'Quyền riêng tư', icon: ShieldAlert },
+  ];
+
   return (
     <main className="min-h-screen pt-[72px] bg-paper text-ink-primary">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-8">
         {checking ? (
           <div className="py-16 text-center space-y-3">
             <Loader2 className="w-8 h-8 animate-spin text-accent-botanical mx-auto" />
@@ -274,43 +558,527 @@ export default function CustomerPortalPage() {
               </div>
             </div>
 
-            {/* Order History */}
-            <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-4">
-              <div className="flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-accent-botanical" />
-                <h2 className="font-serif text-xl font-bold">
-                  {isEn ? 'Recent Orders' : 'Lịch Sử Đơn Hàng'}
-                </h2>
-              </div>
-              {!customer.orders || customer.orders.length === 0 ? (
-                <p className="text-sm text-ink-muted py-4">
-                  {isEn ? 'No orders placed yet.' : 'Chưa có đơn hàng nào.'}
-                </p>
-              ) : (
-                <div className="divide-y terroir-rule">
-                  {customer.orders.map((ord: any) => (
-                    <div key={ord.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <div className="font-mono font-bold text-accent-botanical">{ord.orderCode}</div>
-                        <div className="text-sm text-ink-muted">
-                          {(ord.items || [])
-                            .map((i: any) => `${i.quantity}× ${isEn && i.itemNameEn ? i.itemNameEn : i.itemNameVi}`)
-                            .join(', ')}
+            {/* Portal Section Navigation */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 border-b terroir-rule">
+              {portalTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = portalTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setPortalTab(tab.id)}
+                    className={`mb-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap inline-flex items-center gap-2 transition-colors ${
+                      active
+                        ? 'bg-accent-botanical text-white'
+                        : 'bg-white dark:bg-forest-900 border terroir-rule text-ink-muted hover:text-ink-primary'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tab 1: Orders & Shipments */}
+            {portalTab === 'orders' && (
+              <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-4">
+                <div className="flex items-center gap-2">
+                  <ShoppingBag className="w-5 h-5 text-accent-botanical" />
+                  <h2 className="font-serif text-xl font-bold">
+                    {isEn ? 'Order & Shipment History' : 'Lịch Sử Đơn Hàng & Vận Đơn'}
+                  </h2>
+                </div>
+                {!customer.orders || customer.orders.length === 0 ? (
+                  <p className="text-sm text-ink-muted py-4">
+                    {isEn ? 'No orders placed yet.' : 'Chưa có đơn hàng nào.'}
+                  </p>
+                ) : (
+                  <div className="divide-y terroir-rule">
+                    {customer.orders.map((ord: any) => (
+                      <div key={ord.id} className="py-4 space-y-2.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <div className="font-mono font-bold text-accent-botanical">{ord.orderCode}</div>
+                            <div className="text-sm text-ink-muted">
+                              {(ord.items || [])
+                                .map((i: any) => `${i.quantity}× ${isEn && i.itemNameEn ? i.itemNameEn : i.itemNameVi}`)
+                                .join(', ')}
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="px-2.5 py-1 rounded bg-moss-soft border terroir-rule text-xs font-mono uppercase">
+                              {ord.orderStatus}
+                            </span>
+                            <span className="px-2.5 py-1 rounded bg-moss-soft border terroir-rule text-xs font-mono uppercase">
+                              {ord.paymentStatus}
+                            </span>
+                            <span className="font-mono font-bold text-base">
+                              {Number(ord.totalAmount).toLocaleString('vi-VN')}₫
+                            </span>
+                          </div>
                         </div>
+
+                        {Array.isArray(ord.shipments) && ord.shipments.length > 0 && (
+                          <div className="pl-3 border-l-2 border-accent-botanical/40 space-y-1.5">
+                            {ord.shipments.map((sh: any) => (
+                              <div key={sh.id} className="text-sm text-ink-muted flex flex-wrap items-center gap-2">
+                                <Truck className="w-3.5 h-3.5 text-accent-botanical shrink-0" />
+                                <span className="font-semibold text-ink-primary">{sh.carrier}</span>
+                                {sh.trackingCode && <span className="font-mono">({sh.trackingCode})</span>}
+                                <span className="px-2 py-0.5 rounded bg-moss-soft text-xs font-mono uppercase font-bold text-accent-earth">
+                                  {sh.status}
+                                </span>
+                                {sh.note && <span>· {sh.note}</span>}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className="px-2.5 py-1 rounded bg-moss-soft border terroir-rule text-xs font-mono uppercase">
-                          {ord.orderStatus}
-                        </span>
-                        <span className="font-mono font-bold">
-                          {Number(ord.totalAmount).toLocaleString('vi-VN')}₫
-                        </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tab 2: Saved Addresses CRUD */}
+            {portalTab === 'addresses' && (
+              <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-5 h-5 text-accent-botanical" />
+                    <h2 className="font-serif text-xl font-bold">
+                      {isEn ? 'Saved Delivery Addresses' : 'Sổ Địa Chỉ Giao Hàng'}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openNewAddressForm}
+                    className="px-4 py-2 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{isEn ? 'Add Address' : 'Thêm địa chỉ'}</span>
+                  </button>
+                </div>
+
+                {addrFormOpen && (
+                  <form onSubmit={handleSaveAddress} className="p-5 rounded-xl bg-moss-soft/70 border terroir-rule space-y-4">
+                    <h3 className="font-serif text-lg font-bold">
+                      {editingAddrId
+                        ? isEn
+                          ? 'Edit Address'
+                          : 'Chỉnh Sửa Địa Chỉ'
+                        : isEn
+                        ? 'New Delivery Address'
+                        : 'Thêm Địa Chỉ Mới'}
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <label htmlFor="addr-label" className="block text-sm font-medium mb-1">
+                          {isEn ? 'Label *' : 'Nhãn (vd: Nhà riêng) *'}
+                        </label>
+                        <input
+                          id="addr-label"
+                          name="label"
+                          type="text"
+                          required
+                          value={addrLabel}
+                          onChange={(e) => setAddrLabel(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="addr-recipient" className="block text-sm font-medium mb-1">
+                          {isEn ? 'Recipient Name *' : 'Người nhận *'}
+                        </label>
+                        <input
+                          id="addr-recipient"
+                          name="recipientName"
+                          type="text"
+                          required
+                          value={addrRecipient}
+                          onChange={(e) => setAddrRecipient(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="addr-phone" className="block text-sm font-medium mb-1">
+                          {isEn ? 'Phone Number *' : 'Số điện thoại *'}
+                        </label>
+                        <input
+                          id="addr-phone"
+                          name="phone"
+                          type="tel"
+                          required
+                          value={addrPhone}
+                          onChange={(e) => setAddrPhone(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
+                        />
                       </div>
                     </div>
-                  ))}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <label htmlFor="addr-line" className="block text-sm font-medium mb-1">
+                          {isEn ? 'Street / House No. *' : 'Số nhà, đường *'}
+                        </label>
+                        <input
+                          id="addr-line"
+                          name="addressLine"
+                          type="text"
+                          required
+                          value={addrLine}
+                          onChange={(e) => setAddrLine(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="addr-ward" className="block text-sm font-medium mb-1">
+                          {isEn ? 'Ward / District *' : 'Phường / Xã *'}
+                        </label>
+                        <input
+                          id="addr-ward"
+                          name="wardDistrict"
+                          type="text"
+                          required
+                          value={addrWard}
+                          onChange={(e) => setAddrWard(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="addr-province" className="block text-sm font-medium mb-1">
+                          {isEn ? 'City / Province *' : 'Tỉnh / Thành phố *'}
+                        </label>
+                        <input
+                          id="addr-province"
+                          name="provinceCity"
+                          type="text"
+                          required
+                          value={addrProvince}
+                          onChange={(e) => setAddrProvince(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="addr-note" className="block text-sm font-medium mb-1">
+                        {isEn ? 'Delivery Note (optional)' : 'Ghi chú chỉ đường (không bắt buộc)'}
+                      </label>
+                      <input
+                        id="addr-note"
+                        name="note"
+                        type="text"
+                        value={addrNote}
+                        onChange={(e) => setAddrNote(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border terroir-rule bg-paper text-sm"
+                      />
+                    </div>
+
+                    <label htmlFor="addr-default" className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+                      <input
+                        id="addr-default"
+                        name="isDefault"
+                        type="checkbox"
+                        checked={addrDefault}
+                        onChange={(e) => setAddrDefault(e.target.checked)}
+                        className="accent-accent-botanical w-4 h-4"
+                      />
+                      <span>{isEn ? 'Set as default address' : 'Đặt làm địa chỉ mặc định'}</span>
+                    </label>
+
+                    {addrFeedback && <p className="text-sm text-red-600 dark:text-red-400">{addrFeedback}</p>}
+
+                    <div className="flex flex-wrap gap-2.5">
+                      <button
+                        type="submit"
+                        disabled={addrBusy}
+                        className="px-5 py-2.5 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-2"
+                      >
+                        {addrBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                        <span>{isEn ? 'Save Address' : 'Lưu địa chỉ'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAddrFormOpen(false)}
+                        className="px-4 py-2.5 rounded-xl bg-paper border terroir-rule text-sm font-semibold"
+                      >
+                        {isEn ? 'Cancel' : 'Hủy'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {addressesLoading ? (
+                  <p className="text-sm text-ink-muted py-4">{isEn ? 'Loading addresses...' : 'Đang tải sổ địa chỉ...'}</p>
+                ) : addresses.length === 0 ? (
+                  <p className="text-sm text-ink-muted py-4">
+                    {isEn ? 'No saved addresses yet.' : 'Bạn chưa lưu địa chỉ giao hàng nào.'}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {addresses.map((addr) => (
+                      <div key={addr.id} className="p-4 rounded-xl bg-paper border terroir-rule flex flex-col justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-moss-soft border terroir-rule font-bold text-accent-botanical">
+                              {addr.label}
+                            </span>
+                            {addr.isDefault && (
+                              <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-accent-botanical text-white font-bold inline-flex items-center gap-1">
+                                <Check className="w-3 h-3" />
+                                <span>{isEn ? 'Default' : 'Mặc định'}</span>
+                              </span>
+                            )}
+                          </div>
+                          <div className="font-semibold text-base text-ink-primary">
+                            {addr.recipientName} · <span className="font-mono">{addr.phone}</span>
+                          </div>
+                          <p className="text-sm text-ink-muted">
+                            {addr.addressLine}, {addr.wardDistrict}, {addr.provinceCity}
+                          </p>
+                          {addr.note && <p className="text-sm text-ink-muted italic">{addr.note}</p>}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t terroir-rule">
+                          {!addr.isDefault && (
+                            <button
+                              type="button"
+                              disabled={addrBusy}
+                              onClick={() => handleSetDefaultAddress(addr.id)}
+                              className="text-sm font-semibold text-accent-botanical hover:underline"
+                            >
+                              {isEn ? 'Set default' : 'Đặt mặc định'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openEditAddressForm(addr)}
+                            className="inline-flex items-center gap-1 text-sm font-medium text-ink-primary hover:text-accent-botanical ml-auto"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>{isEn ? 'Edit' : 'Sửa'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={addrBusy}
+                            onClick={() => handleDeleteAddress(addr.id)}
+                            aria-label={isEn ? 'Delete address' : 'Xóa địa chỉ'}
+                            className="inline-flex items-center gap-1 text-sm font-medium text-red-600 dark:text-red-400 hover:underline"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{isEn ? 'Delete' : 'Xóa'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tab 3: Wishlist (Zero image tags) */}
+            {portalTab === 'wishlist' && (
+              <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-4">
+                <div className="flex items-center gap-2">
+                  <Heart className="w-5 h-5 text-accent-earth" />
+                  <h2 className="font-serif text-xl font-bold">
+                    {isEn ? 'Favorite Menu Items' : 'Món Yêu Thích (Thuần Chữ)'}
+                  </h2>
                 </div>
-              )}
-            </div>
+
+                {wishlistFeedback && <p className="text-sm text-red-600">{wishlistFeedback}</p>}
+
+                {wishlistLoading ? (
+                  <p className="text-sm text-ink-muted py-4">{isEn ? 'Loading favorites...' : 'Đang tải danh sách yêu thích...'}</p>
+                ) : wishlist.length === 0 ? (
+                  <div className="py-6 space-y-3">
+                    <p className="text-sm text-ink-muted">
+                      {isEn
+                        ? 'You have not saved any favorite drinks or dishes yet.'
+                        : 'Bạn chưa lưu món yêu thích nào.'}
+                    </p>
+                    <Link
+                      href={isEn ? '/en/menu' : '/thuc-don'}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-botanical text-white text-sm font-semibold"
+                    >
+                      {isEn ? 'Browse 67 Menu Items' : 'Khám phá Thực đơn 67 món'}
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {wishlist.map((entry) => {
+                      const itemTitle = entry.item
+                        ? isEn && entry.item.nameEn
+                          ? entry.item.nameEn
+                          : entry.item.vietnameseTitle || entry.item.nameVi || entry.item.name || entry.menuItemId
+                        : entry.menuItemId;
+                      const price = entry.item
+                        ? entry.item.salePriceVnd && entry.item.salePriceVnd < entry.item.priceVnd
+                          ? entry.item.salePriceVnd
+                          : entry.item.priceVnd
+                        : null;
+
+                      return (
+                        <div
+                          key={entry.id}
+                          className="p-4 rounded-xl bg-paper border terroir-rule flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <Link
+                              href={
+                                isEn
+                                  ? `/en/menu/${encodeURIComponent(entry.menuItemId)}`
+                                  : `/thuc-don/${encodeURIComponent(entry.menuItemId)}`
+                              }
+                              className="font-serif font-bold text-base text-ink-primary hover:text-accent-botanical block truncate"
+                            >
+                              {itemTitle}
+                            </Link>
+                            {price !== null && (
+                              <span className="font-mono text-sm font-semibold text-accent-botanical">
+                                {price.toLocaleString('vi-VN')}₫
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveWishlist(entry.menuItemId)}
+                            aria-label={isEn ? 'Remove from favorites' : 'Bỏ khỏi yêu thích'}
+                            className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tab 4: Loyalty Points History */}
+            {portalTab === 'loyalty' && (
+              <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-4">
+                <div className="flex items-center gap-2">
+                  <Coins className="w-5 h-5 text-accent-botanical" />
+                  <h2 className="font-serif text-xl font-bold">
+                    {isEn ? 'Loyalty Points History' : 'Lịch Sử Điểm Thành Viên'}
+                  </h2>
+                </div>
+
+                {!customer.loyaltyLogs || customer.loyaltyLogs.length === 0 ? (
+                  <p className="text-sm text-ink-muted py-4">
+                    {isEn ? 'No loyalty point transactions yet.' : 'Chưa có giao dịch tích/đổi điểm nào.'}
+                  </p>
+                ) : (
+                  <div className="divide-y terroir-rule">
+                    {customer.loyaltyLogs.map((log: any) => (
+                      <div key={log.id} className="py-3.5 flex items-center justify-between gap-4">
+                        <div className="space-y-0.5">
+                          <div className="font-medium text-sm text-ink-primary">{log.reason}</div>
+                          <div className="text-sm text-ink-muted font-mono">
+                            {new Date(log.createdAt).toLocaleDateString(isEn ? 'en-US' : 'vi-VN')}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-moss-soft border terroir-rule">
+                            {log.type}
+                          </span>
+                          <span
+                            className={`font-mono text-base font-bold ${
+                              log.points >= 0 ? 'text-accent-botanical' : 'text-accent-earth'
+                            }`}
+                          >
+                            {log.points >= 0 ? `+${log.points}` : log.points}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tab 5: Privacy Hub (Nghị định 13/2023/NĐ-CP) */}
+            {portalTab === 'privacy' && (
+              <div className="bg-white dark:bg-forest-900 p-6 rounded-2xl border terroir-rule space-y-5">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-accent-botanical" />
+                  <h2 className="font-serif text-xl font-bold">
+                    {isEn ? 'Personal Data & Privacy Hub (Decree 13/2023)' : 'Trung Tâm Quyền Riêng Tư (NĐ 13/2023)'}
+                  </h2>
+                </div>
+
+                <p className="text-sm text-ink-muted leading-relaxed">
+                  {isEn
+                    ? 'Under Vietnam Personal Data Protection Decree 13/2023/ND-CP, you can export a copy of your stored personal data (profile, addresses, favorites, orders, loyalty logs) or permanently anonymize your account.'
+                    : 'Theo Nghị định 13/2023/NĐ-CP về Bảo vệ dữ liệu cá nhân, bạn có quyền tải xuống bản sao dữ liệu cá nhân (hồ sơ, sổ địa chỉ, yêu thích, đơn hàng, điểm thưởng) hoặc yêu cầu xóa/ẩn danh tài khoản.'}
+                </p>
+
+                {privacyFeedback && (
+                  <div className="p-3.5 rounded-xl bg-moss-soft border terroir-rule text-sm font-medium text-ink-primary">
+                    {privacyFeedback}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    disabled={privacyBusy}
+                    onClick={handleExportPersonalData}
+                    className="px-5 py-3 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95"
+                  >
+                    {privacyBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    <span>{isEn ? 'Download Personal Data (JSON)' : 'Tải dữ liệu cá nhân (JSON)'}</span>
+                  </button>
+
+                  {!confirmDeleteOpen && (
+                    <button
+                      type="button"
+                      disabled={privacyBusy}
+                      onClick={() => setConfirmDeleteOpen(true)}
+                      className="px-5 py-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-semibold inline-flex items-center gap-2"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>{isEn ? 'Delete / Anonymize Account' : 'Xóa / Ẩn danh tài khoản'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {confirmDeleteOpen && (
+                  <div className="p-5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800 space-y-3">
+                    <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+                      {isEn
+                        ? 'Are you sure? This will remove your saved addresses & wishlist, anonymize your profile/order contact info, and sign you out permanently.'
+                        : 'Bạn chắc chắn muốn xóa & ẩn danh tài khoản? Thao tác này sẽ xóa sổ địa chỉ, món yêu thích, ẩn danh thông tin liên hệ và đăng xuất ngay lập tức.'}
+                    </p>
+                    <div className="flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        disabled={privacyBusy}
+                        onClick={handleAnonymizeAccount}
+                        className="px-4 py-2.5 rounded-xl bg-red-700 text-white text-sm font-bold inline-flex items-center gap-2"
+                      >
+                        {privacyBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                        <span>{isEn ? 'Confirm Anonymize & Sign Out' : 'Xác nhận ẩn danh & Đăng xuất'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={privacyBusy}
+                        onClick={() => setConfirmDeleteOpen(false)}
+                        className="px-4 py-2.5 rounded-xl bg-paper border terroir-rule text-sm font-semibold"
+                      >
+                        {isEn ? 'Cancel' : 'Hủy'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="max-w-md mx-auto bg-white dark:bg-forest-900 p-6 sm:p-8 rounded-2xl border terroir-rule shadow-subtle space-y-6">
@@ -367,10 +1135,12 @@ export default function CustomerPortalPage() {
             {authTab === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label htmlFor="customer-login-identifier" className="block text-sm font-medium mb-1">
                     {isEn ? 'Email or Phone *' : 'Email hoặc Số điện thoại *'}
                   </label>
                   <input
+                    id="customer-login-identifier"
+                    name="identifier"
                     type="text"
                     required
                     value={identifier}
@@ -380,10 +1150,12 @@ export default function CustomerPortalPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label htmlFor="customer-login-password" className="block text-sm font-medium mb-1">
                     {isEn ? 'Password *' : 'Mật khẩu *'}
                   </label>
                   <input
+                    id="customer-login-password"
+                    name="password"
                     type="password"
                     required
                     value={loginPassword}
@@ -420,10 +1192,12 @@ export default function CustomerPortalPage() {
             ) : (
               <form onSubmit={handleRegister} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label htmlFor="customer-reg-fullname" className="block text-sm font-medium mb-1">
                     {isEn ? 'Full Name *' : 'Họ và tên *'}
                   </label>
                   <input
+                    id="customer-reg-fullname"
+                    name="fullName"
                     type="text"
                     required
                     minLength={2}
@@ -433,10 +1207,12 @@ export default function CustomerPortalPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label htmlFor="customer-reg-phone" className="block text-sm font-medium mb-1">
                     {isEn ? 'Phone Number' : 'Số điện thoại'}
                   </label>
                   <input
+                    id="customer-reg-phone"
+                    name="phone"
                     type="tel"
                     value={regPhone}
                     onChange={(e) => setRegPhone(e.target.value)}
@@ -444,8 +1220,12 @@ export default function CustomerPortalPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Email</label>
+                  <label htmlFor="customer-reg-email" className="block text-sm font-medium mb-1">
+                    Email
+                  </label>
                   <input
+                    id="customer-reg-email"
+                    name="email"
                     type="email"
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
@@ -453,10 +1233,12 @@ export default function CustomerPortalPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label htmlFor="customer-reg-password" className="block text-sm font-medium mb-1">
                     {isEn ? 'Password (min 6 characters) *' : 'Mật khẩu (tối thiểu 6 ký tự) *'}
                   </label>
                   <input
+                    id="customer-reg-password"
+                    name="password"
                     type="password"
                     required
                     minLength={6}

@@ -1,7 +1,15 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { getSessionUser, hashPassword, createSessionToken, getSessionCookieOptions } from '@/lib/auth';
+import {
+  getSessionUser,
+  hashPassword,
+  createSessionToken,
+  createPersistedAdminSession,
+  verifySessionToken,
+  hashSessionToken,
+  getSessionCookieOptions,
+} from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -156,14 +164,34 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
     const response = apiSuccess(updatedUser, { message: 'Cập nhật tài khoản thành công' });
 
-    // Self-Edit Session Sync: refresh/re-sign session cookie if logged-in user edited their own account
+    // Self-Edit Session Sync: refresh/re-sign persisted session cookie if logged-in user edited their own account
     if (currentUser.id === target.id) {
-      const newToken = createSessionToken({
-        id: updatedUser.id,
-        username: updatedUser.username,
-        fullName: updatedUser.fullName,
-        role: updatedUser.role,
-      });
+      const currentRawToken = req.cookies.get('camcu_admin_session')?.value;
+      const currentPayload = currentRawToken ? verifySessionToken(currentRawToken) : null;
+      let newToken = '';
+
+      if (currentPayload?.sessionId) {
+        newToken = createSessionToken(
+          {
+            id: updatedUser.id,
+            username: updatedUser.username,
+            fullName: updatedUser.fullName,
+            role: updatedUser.role,
+          },
+          currentPayload.sessionId
+        );
+        await prisma.adminSession.update({
+          where: { id: currentPayload.sessionId },
+          data: { sessionToken: hashSessionToken(newToken) },
+        }).catch(async () => {
+          const fresh = await createPersistedAdminSession(updatedUser, req);
+          newToken = fresh.token;
+        });
+      } else {
+        const fresh = await createPersistedAdminSession(updatedUser, req);
+        newToken = fresh.token;
+      }
+
       const cookieOptions = getSessionCookieOptions();
       response.cookies.set({
         name: cookieOptions.name,

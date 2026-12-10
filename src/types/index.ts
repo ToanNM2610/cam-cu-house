@@ -8,6 +8,34 @@ export interface MenuItemVariant {
   price: number;
 }
 
+export interface ProductVariantItem {
+  id: string;
+  menuItemId?: string;
+  nameVi: string;
+  nameEn?: string | null;
+  sku?: string | null;
+  priceVnd: number;
+  salePriceVnd?: number | null;
+  stockOnHand?: number;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface ProductOptionChoice {
+  labelVi: string;
+  labelEn?: string;
+  priceDelta?: number;
+}
+
+export interface ProductOptionGroupItem {
+  id: string;
+  nameVi: string;
+  nameEn?: string | null;
+  type: 'SINGLE' | 'MULTIPLE' | string;
+  required?: boolean;
+  options: ProductOptionChoice[];
+}
+
 export interface MenuItem {
   id: string;
   categoryId: CategoryId;
@@ -25,6 +53,9 @@ export interface MenuItem {
   servingSize?: string | null;
   variants?: MenuItemVariant[];
   variantsEn?: MenuItemVariant[];
+  variantsList?: ProductVariantItem[];
+  optionGroups?: unknown;
+  resolvedOptionGroups?: ProductOptionGroupItem[];
   highlight?: 'Best-seller' | 'Signature' | 'Đặc sản thảo mộc xanh sạch' | 'Đăk Nông mùa bơ sáp' | 'Signature béo ngậy' | 'Green Detox xanh sạch' | 'Hạt đác rim dẻo giòn' | 'Giải nhiệt bên suối' | 'Điểm tâm đậm đà' | string;
   highlightEn?: string;
   editorialNote?: string;

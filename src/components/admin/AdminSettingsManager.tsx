@@ -49,7 +49,7 @@ export default function AdminSettingsManager() {
 
   // English translation fields (EN)
   const [taglineEn, setTaglineEn] = useState(s.taglineEn || 'Botanical Eco-Coffee & Streamside Sanctuary — Fresh, serene, and harmonized with rainforest nature in the heart of Gia Nghia.');
-  const [addressEn, setAddressEn] = useState(s.addressEn || 'Alley 437 Hung Vuong, Nghia Thanh Ward, Gia Nghia City, Dak Nong');
+  const [addressEn, setAddressEn] = useState(s.addressEn || 'Alley 437 Hung Vuong, Nghia Trung Ward, Gia Nghia City, Dak Nong');
   const [hoursMonThuEn, setHoursMonThuEn] = useState(s.hours.monThuEn || 'Mon – Thu: 07:00 – 18:00');
   const [hoursFriSunEn, setHoursFriSunEn] = useState(s.hours.friSunEn || 'Fri – Sun: 07:00 – 22:00');
   const [socialProofEn, setSocialProofEn] = useState(s.socialProofEn || '100% Recommended (Based on 8/8 customer reviews)');
@@ -61,9 +61,9 @@ export default function AdminSettingsManager() {
   const [defaultTheme, setDefaultTheme] = useState<'light' | 'dark' | 'auto'>(s.defaultTheme || 'light');
   const [fontPreset, setFontPreset] = useState<string>(s.fontPreset || 'sans-be-vietnam');
   const [lightBgHex, setLightBgHex] = useState(s.lightBgHex || '#F6F3EC');
-  const [lightAccentHex, setLightAccentHex] = useState(s.lightAccentHex || '#2E5A3C');
-  const [darkBgHex, setDarkBgHex] = useState(s.darkBgHex || '#111915');
-  const [darkAccentHex, setDarkAccentHex] = useState(s.darkAccentHex || '#4C9A67');
+  const [lightAccentHex, setLightAccentHex] = useState(s.lightAccentHex || '#233B2D');
+  const [darkBgHex, setDarkBgHex] = useState(s.darkBgHex || '#131613');
+  const [darkAccentHex, setDarkAccentHex] = useState(s.darkAccentHex || '#3A5E49');
   const [enableAnimations, setEnableAnimations] = useState<boolean>(s.enableAnimations ?? true);
   const [motionIntensity, setMotionIntensity] = useState<'OFF' | 'SUBTLE' | 'VIVID'>(
     (s.motionIntensity as 'OFF' | 'SUBTLE' | 'VIVID') || (s.enableAnimations === false ? 'OFF' : 'VIVID')
@@ -77,10 +77,9 @@ export default function AdminSettingsManager() {
   const [introSubtitleVi, setIntroSubtitleVi] = useState<string>(s.introSubtitleVi || 'Cà phê sinh thái bên bờ suối — Xanh sạch & Trong lành');
   const [introSubtitleEn, setIntroSubtitleEn] = useState<string>(s.introSubtitleEn || 'Streamside Ecological Café — Clean & Lush Sanctuary');
 
-  // Media & 3D model uploader
+  // Media uploader (Gallery / News / Brand only — Thực đơn thuần chữ không dùng ảnh)
   const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [uploadCategory, setUploadCategory] = useState<'models' | 'images'>('models');
-  const [bindTargetItemId, setBindTargetItemId] = useState<string>(data.menu[0]?.id || '');
+  const [uploadCategory, setUploadCategory] = useState<'gallery' | 'news' | 'brand'>('gallery');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadSuccessUrl, setUploadSuccessUrl] = useState<string | null>(null);
 
@@ -119,9 +118,9 @@ export default function AdminSettingsManager() {
     setDefaultTheme(s.defaultTheme || 'light');
     setFontPreset(s.fontPreset || 'sans-be-vietnam');
     setLightBgHex(s.lightBgHex || '#F6F3EC');
-    setLightAccentHex(s.lightAccentHex || '#2E5A3C');
-    setDarkBgHex(s.darkBgHex || '#111915');
-    setDarkAccentHex(s.darkAccentHex || '#4C9A67');
+    setLightAccentHex(s.lightAccentHex || '#233B2D');
+    setDarkBgHex(s.darkBgHex || '#131613');
+    setDarkAccentHex(!s.darkAccentHex || s.darkAccentHex.toUpperCase() === '#4C9A67' ? '#3A5E49' : s.darkAccentHex);
     setEnableAnimations(s.enableAnimations ?? true);
     setMotionIntensity(
       (s.motionIntensity as 'OFF' | 'SUBTLE' | 'VIVID') || (s.enableAnimations === false ? 'OFF' : 'VIVID')
@@ -138,9 +137,9 @@ export default function AdminSettingsManager() {
   const handleResetColors = () => {
     setFontPreset('sans-be-vietnam');
     setLightBgHex('#F6F3EC');
-    setLightAccentHex('#2E5A3C');
-    setDarkBgHex('#111915');
-    setDarkAccentHex('#4C9A67');
+    setLightAccentHex('#233B2D');
+    setDarkBgHex('#131613');
+    setDarkAccentHex('#3A5E49');
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -225,7 +224,7 @@ export default function AdminSettingsManager() {
 
     const formData = new FormData();
     formData.append('file', uploadFile);
-    formData.append('folder', uploadCategory === 'models' ? 'brand' : 'gallery');
+    formData.append('folder', uploadCategory);
 
     try {
       const uploadRes = await fetch('/api/upload', {
@@ -238,20 +237,6 @@ export default function AdminSettingsManager() {
 
       if (uploadRes.ok && uploadedUrl) {
         setUploadSuccessUrl(uploadedUrl);
-
-        // If a target menu item was chosen, bind it immediately
-        if (bindTargetItemId) {
-          const payload: any = { id: bindTargetItemId };
-          if (uploadCategory === 'models') payload.customGlbUrl = uploadedUrl;
-          else payload.photoUrl = uploadedUrl;
-
-          await fetch(`/api/menu/${bindTargetItemId}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(payload),
-          });
-        }
         await refreshData();
       } else {
         alert('Lỗi tải tệp: ' + (uploadData.error || 'Thất bại'));
@@ -1121,51 +1106,42 @@ export default function AdminSettingsManager() {
         </div>
       </div>
 
-      {/* 4. Media & Image Uploader */}
+      {/* 4. Media & Image Uploader (Không gian / Tin tức / Thương hiệu — Thực đơn thuần chữ) */}
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
         <h3 className="text-base font-bold text-slate-800 border-b border-slate-100 pb-3 flex items-center gap-2">
           <Box className="w-4 h-4 text-emerald-600" />
-          <span>4. Tải Lên Tệp Media & Hình Ảnh</span>
+          <span>4. Tải Lên Hình Ảnh Không Gian, Tin Tức &amp; Thương Hiệu</span>
         </h3>
         <p className="text-xs text-slate-500">
-          Tải hình ảnh chất lượng cao lên máy chủ và gán trực tiếp cho món trong thực đơn.
+          Tải hình ảnh chất lượng cao (PNG/JPG/WebP) cho 30 bản khắc Không gian, bài viết Tin tức hoặc nhận diện quán. Thực đơn Cẩm Cù House luôn hiển thị thuần chữ để giữ phong cách biên tập tinh gọn.
         </p>
 
         <form onSubmit={handleUploadFile} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Loại tệp tải lên:</label>
+              <label htmlFor="settings-upload-category" className="block text-xs font-semibold text-slate-700 mb-1">
+                Thư mục lưu trữ:
+              </label>
               <select
+                id="settings-upload-category"
                 value={uploadCategory}
-                onChange={(e) => setUploadCategory(e.target.value as any)}
+                onChange={(e) => setUploadCategory(e.target.value as 'gallery' | 'news' | 'brand')}
                 className="w-full px-3 py-2 text-xs border rounded-xl bg-white focus:outline-none"
               >
-                <option value="models">Mô hình 3D (.glb, .gltf)</option>
-                <option value="images">Hình ảnh (.jpg, .png, .webp)</option>
+                <option value="gallery">Ảnh Không gian (gallery)</option>
+                <option value="news">Ảnh Tin tức &amp; Sự kiện (news)</option>
+                <option value="brand">Logo &amp; Nhận diện thương hiệu (brand)</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Gán trực tiếp cho món:</label>
-              <select
-                value={bindTargetItemId}
-                onChange={(e) => setBindTargetItemId(e.target.value)}
-                className="w-full px-3 py-2 text-xs border rounded-xl bg-white focus:outline-none"
-              >
-                <option value="">-- Không gán tự động --</option>
-                {data.menu.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.id}: {m.vietnameseTitle} ({m.priceDisplay || `${m.price}đ`})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Chọn tệp từ máy:</label>
+              <label htmlFor="settings-upload-file" className="block text-xs font-semibold text-slate-700 mb-1">
+                Chọn tệp hình ảnh từ máy:
+              </label>
               <input
+                id="settings-upload-file"
                 type="file"
-                accept={uploadCategory === 'models' ? '.glb,.gltf' : 'image/*'}
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
                 onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                 className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100"
               />

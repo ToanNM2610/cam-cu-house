@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { getDecryptedIntegrationValue, getIntegration } from "@/data/store";
+import { getDecryptedIntegrationValueFromDb } from "@/lib/integrations";
 
 interface GoogleServiceAccountKey {
   type?: string;
@@ -20,10 +20,10 @@ export function getLastGoogleAuthError(): string | null {
 }
 
 /**
- * Parses and validates Google Service Account JSON from store
+ * Parses and validates Google Service Account JSON from PostgreSQL IntegrationSetting
  */
-export function getServiceAccountCredentials(): GoogleServiceAccountKey | null {
-  const raw = getDecryptedIntegrationValue("google_service_account_json");
+export async function getServiceAccountCredentials(): Promise<GoogleServiceAccountKey | null> {
+  const raw = await getDecryptedIntegrationValueFromDb("google_service_account_json");
   let parsed: any = null;
 
   if (raw && raw.trim()) {
@@ -62,7 +62,7 @@ export function getServiceAccountCredentials(): GoogleServiceAccountKey | null {
  */
 export async function getGoogleOAuth2Token(scopes: string[]): Promise<string | null> {
   lastGoogleAuthError = null;
-  const credentials = getServiceAccountCredentials();
+  const credentials = await getServiceAccountCredentials();
   if (!credentials || !credentials.client_email || !credentials.private_key) {
     lastGoogleAuthError = "Chưa cấu hình hoặc thiếu client_email/private_key trong Google Service Account JSON.";
     return null;
@@ -190,14 +190,20 @@ export interface Ga4ReportData {
 }
 
 export async function fetchGa4Analytics(days = 7): Promise<Ga4ReportData> {
+  const [dbMeasurementId, dbPropertyId, creds] = await Promise.all([
+    getDecryptedIntegrationValueFromDb("ga4_measurement_id"),
+    getDecryptedIntegrationValueFromDb("ga4_property_id"),
+    getServiceAccountCredentials(),
+  ]);
+
   const measurementId = (
-    getDecryptedIntegrationValue("ga4_measurement_id") ||
+    dbMeasurementId ||
     process.env.NEXT_PUBLIC_GA_ID ||
     "GTM-M78P32L4"
   ).trim();
 
   const propertyId = (
-    getDecryptedIntegrationValue("ga4_property_id") ||
+    dbPropertyId ||
     process.env.GA4_PROPERTY_ID ||
     "552993380"
   ).trim();
@@ -206,7 +212,6 @@ export async function fetchGa4Analytics(days = 7): Promise<Ga4ReportData> {
   const dashboardUrl = `https://analytics.google.com/analytics/web/#/p${cleanPropId}/reports/intelligenthome`;
   const hasTrackingId = Boolean(measurementId || propertyId);
 
-  const creds = getServiceAccountCredentials();
   const hasServiceAccount = Boolean(creds?.client_email && creds?.private_key);
 
   // If Service Account JSON is missing/empty, do NOT report an error screen if tracking IDs exist
@@ -609,14 +614,20 @@ export interface SearchConsoleReportData {
 }
 
 export async function fetchSearchConsoleData(days = 7): Promise<SearchConsoleReportData> {
+  const [dbVerification, dbProperty, creds] = await Promise.all([
+    getDecryptedIntegrationValueFromDb("search_console_verification"),
+    getDecryptedIntegrationValueFromDb("search_console_property"),
+    getServiceAccountCredentials(),
+  ]);
+
   const verificationToken = (
-    getDecryptedIntegrationValue("search_console_verification") ||
+    dbVerification ||
     process.env.GOOGLE_SITE_VERIFICATION ||
     ""
   ).trim();
 
   const scProperty = (
-    getDecryptedIntegrationValue("search_console_property") ||
+    dbProperty ||
     process.env.SEARCH_CONSOLE_PROPERTY ||
     "https://camcuhouse.online/"
   ).trim();
@@ -624,7 +635,6 @@ export async function fetchSearchConsoleData(days = 7): Promise<SearchConsoleRep
   const dashboardUrl = "https://search.google.com/search-console?resource_id=https%3A%2F%2Fcamcuhouse.online%2F";
   const hasTrackingId = Boolean(verificationToken || scProperty);
 
-  const creds = getServiceAccountCredentials();
   const hasServiceAccount = Boolean(creds?.client_email && creds?.private_key);
 
   // If Service Account JSON is missing/empty, do NOT report an error screen if tracking/verification is configured
@@ -950,7 +960,7 @@ export async function fetchSearchConsoleData(days = 7): Promise<SearchConsoleRep
  */
 export async function submitSitemapToGoogle(sitemapUrl = "https://camcuhouse.online/sitemap.xml"): Promise<{ success: boolean; message: string }> {
   const scProperty = (
-    getDecryptedIntegrationValue("search_console_property") ||
+    (await getDecryptedIntegrationValueFromDb("search_console_property")) ||
     process.env.SEARCH_CONSOLE_PROPERTY ||
     "sc-domain:camcuhouse.online"
   ).trim();
@@ -1002,7 +1012,7 @@ export async function submitSitemapToGoogle(sitemapUrl = "https://camcuhouse.onl
 export async function testIntegrationConnection(key: string): Promise<{ success: boolean; message: string; details?: string }> {
   switch (key) {
     case "ga4_measurement_id": {
-      const id = getDecryptedIntegrationValue("ga4_measurement_id");
+      const id = await getDecryptedIntegrationValueFromDb("ga4_measurement_id");
       if (!id || !/^(G-[A-Z0-9]+|GTM-[A-Z0-9]+)$/i.test(id.trim())) {
         return {
           success: false,
@@ -1016,7 +1026,7 @@ export async function testIntegrationConnection(key: string): Promise<{ success:
     }
 
     case "ga4_property_id": {
-      const pid = getDecryptedIntegrationValue("ga4_property_id");
+      const pid = await getDecryptedIntegrationValueFromDb("ga4_property_id");
       if (!pid || !/^\d+$/.test(pid.trim())) {
         return {
           success: false,
@@ -1030,7 +1040,7 @@ export async function testIntegrationConnection(key: string): Promise<{ success:
     }
 
     case "search_console_verification": {
-      const code = getDecryptedIntegrationValue("search_console_verification");
+      const code = await getDecryptedIntegrationValueFromDb("search_console_verification");
       if (!code || code.trim().length < 10) {
         return {
           success: false,
@@ -1044,7 +1054,7 @@ export async function testIntegrationConnection(key: string): Promise<{ success:
     }
 
     case "search_console_property": {
-      const prop = getDecryptedIntegrationValue("search_console_property");
+      const prop = await getDecryptedIntegrationValueFromDb("search_console_property");
       if (!prop || (!prop.startsWith("sc-domain:") && !prop.startsWith("http"))) {
         return {
           success: false,
@@ -1058,7 +1068,7 @@ export async function testIntegrationConnection(key: string): Promise<{ success:
     }
 
     case "google_service_account_json": {
-      const creds = getServiceAccountCredentials();
+      const creds = await getServiceAccountCredentials();
       if (!creds || !creds.client_email || !creds.private_key) {
         return {
           success: false,
@@ -1082,14 +1092,14 @@ export async function testIntegrationConnection(key: string): Promise<{ success:
     }
 
     case "google_places_api_key": {
-      const apiKey = getDecryptedIntegrationValue("google_places_api_key");
-      const placeId = getDecryptedIntegrationValue("google_place_id") || "ChIJW9cIF37-czERpYzfAXjLt8M";
+      const apiKey = await getDecryptedIntegrationValueFromDb("google_places_api_key");
+      const placeId = (await getDecryptedIntegrationValueFromDb("google_place_id")) || "ChIJW9cIF37-czERpYzfAXjLt8M";
       if (!apiKey) {
         return { success: false, message: "Chưa nhập Google Places API Key." };
       }
       try {
         const testRes = await fetch(
-          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,rating&key=${apiKey}`
+          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(placeId)}&fields=name,rating&key=${encodeURIComponent(apiKey)}`
         );
         const data = await testRes.json();
         if (data.status === "OK") {
@@ -1107,7 +1117,7 @@ export async function testIntegrationConnection(key: string): Promise<{ success:
           success: true,
           message: `Khóa Places API đã được lưu trữ (Phản hồi: ${data.status}).`,
         };
-      } catch (e) {
+      } catch {
         return {
           success: false,
           message: "Không thể gửi yêu cầu thử nghiệm đến Google Places API.",
@@ -1116,7 +1126,7 @@ export async function testIntegrationConnection(key: string): Promise<{ success:
     }
 
     case "google_place_id": {
-      const pid = getDecryptedIntegrationValue("google_place_id");
+      const pid = await getDecryptedIntegrationValueFromDb("google_place_id");
       if (!pid || pid.trim().length < 15) {
         return { success: false, message: "Google Place ID không đúng định dạng chuẩn." };
       }
@@ -1124,7 +1134,7 @@ export async function testIntegrationConnection(key: string): Promise<{ success:
     }
 
     case "google_maps_embed_url": {
-      const url = getDecryptedIntegrationValue("google_maps_embed_url");
+      const url = await getDecryptedIntegrationValueFromDb("google_maps_embed_url");
       if (!url || !url.startsWith("https://")) {
         return { success: false, message: "URL nhúng Google Maps phải bắt đầu bằng https://" };
       }

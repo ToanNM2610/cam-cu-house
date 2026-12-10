@@ -6,8 +6,35 @@ import { AntiSpamConfig, BlockedIp } from '@prisma/client';
 // ==========================================
 // CONSTANTS & SECRETS
 // ==========================================
-const HMAC_SECRET = process.env.SECURITY_HMAC_SECRET || process.env.ADMIN_SESSION_SECRET || 'camcu_house_security_antispam_hmac_secret_2026_botanical';
+const DEV_ONLY_ANTISPAM_HMAC_SECRET = 'camcu_dev_antispam_hmac_secret_only';
 const CONFIG_CACHE_TTL_MS = 60 * 1000; // 60 seconds
+
+const globalForAntiSpam = globalThis as unknown as {
+  __CAMCU_ANTISPAM_EPHEMERAL_SECRET__?: string;
+};
+
+function getAntiSpamHmacSecret(): string {
+  const direct = process.env.SECURITY_HMAC_SECRET?.trim();
+  if (direct) return direct;
+  const shared = (
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.AUTH_SECRET ||
+    process.env.APP_ENCRYPTION_KEY ||
+    ''
+  ).trim();
+  if (shared) return `antispam:${shared}`;
+  const dbSecret = (process.env.DATABASE_URL || process.env.POSTGRES_PRISMA_URL || '').trim();
+  if (dbSecret) {
+    return crypto.createHash('sha256').update(`camcu-antispam:${dbSecret}`).digest('hex');
+  }
+  if (process.env.NODE_ENV === 'production') {
+    if (!globalForAntiSpam.__CAMCU_ANTISPAM_EPHEMERAL_SECRET__) {
+      globalForAntiSpam.__CAMCU_ANTISPAM_EPHEMERAL_SECRET__ = crypto.randomBytes(32).toString('hex');
+    }
+    return globalForAntiSpam.__CAMCU_ANTISPAM_EPHEMERAL_SECRET__;
+  }
+  return DEV_ONLY_ANTISPAM_HMAC_SECRET;
+}
 
 // Default fallback configuration matching Prisma schema defaults
 export const DEFAULT_ANTISPAM_CONFIG: Omit<AntiSpamConfig, 'updatedAt'> = {
@@ -233,8 +260,13 @@ export function generateMathChallenge(): { question: string; token: string } {
   const payloadString = JSON.stringify(payload);
   const encodedPayload = base64UrlEncode(payloadString);
 
+  const secret = getAntiSpamHmacSecret();
+  if (!secret) {
+    throw new Error('[AntiSpam] Missing SECURITY_HMAC_SECRET or AUTH_SECRET in production environment');
+  }
+
   const signature = crypto
-    .createHmac('sha256', HMAC_SECRET)
+    .createHmac('sha256', secret)
     .update(encodedPayload)
     .digest('hex');
 
@@ -257,9 +289,14 @@ export function verifyMathChallenge(
     return { valid: false, reason: 'Mã xác thực bảo mật không hợp lệ' };
   }
 
+  const secret = getAntiSpamHmacSecret();
+  if (!secret) {
+    return { valid: false, reason: 'Thiếu khóa bảo mật xác thực trên máy chủ' };
+  }
+
   // Validate HMAC signature
   const expectedSignature = crypto
-    .createHmac('sha256', HMAC_SECRET)
+    .createHmac('sha256', secret)
     .update(encodedPayload)
     .digest('hex');
 

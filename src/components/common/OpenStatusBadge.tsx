@@ -75,8 +75,8 @@ export default function OpenStatusBadge({ compact = false }: { compact?: boolean
   return (
     <div
       title={message}
-      className={`inline-flex items-center gap-1.5 rounded-full font-sans tracking-wide border shadow-subtle transition-colors whitespace-nowrap ${
-        compact ? 'px-2.5 py-1 text-xs font-mono' : 'gap-2 px-3.5 py-1.5 text-sm'
+      className={`inline-flex items-center gap-1.5 rounded-full font-sans tracking-wide border shadow-subtle transition-colors ${
+        compact ? 'px-2.5 py-1 text-xs font-mono whitespace-nowrap' : 'gap-2 px-3.5 py-1.5 text-sm max-w-full whitespace-normal text-left leading-snug'
       } ${
         status.isOpen
           ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'

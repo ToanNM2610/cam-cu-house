@@ -31,8 +31,11 @@ export default function AdminOrdersManager() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
+  const [refundRef, setRefundRef] = useState('');
+  const [refundReason, setRefundReason] = useState('');
   const [showDraftModal, setShowDraftModal] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
@@ -56,6 +59,7 @@ export default function AdminOrdersManager() {
       setLoading(true);
       const params = new URLSearchParams();
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
+      if (paymentStatusFilter !== 'ALL') params.set('paymentStatus', paymentStatusFilter);
       if (search.trim()) params.set('q', search.trim());
       const res = await fetch(`/api/admin/commerce/orders?${params.toString()}`, {
         cache: 'no-store',
@@ -70,7 +74,7 @@ export default function AdminOrdersManager() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, search]);
+  }, [statusFilter, paymentStatusFilter, search]);
 
   useEffect(() => {
     fetchOrders();
@@ -242,15 +246,37 @@ export default function AdminOrdersManager() {
           ))}
         </div>
 
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm mã đơn, tên, SĐT..."
-            className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
-          />
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <label htmlFor="admin-orders-payment-filter" className="sr-only">
+            Lọc trạng thái thanh toán
+          </label>
+          <select
+            id="admin-orders-payment-filter"
+            value={paymentStatusFilter}
+            onChange={(e) => setPaymentStatusFilter(e.target.value)}
+            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-semibold"
+          >
+            <option value="ALL">Mọi thanh toán</option>
+            <option value="UNPAID">Chưa thanh toán (UNPAID)</option>
+            <option value="PAID">Đã thu tiền (PAID)</option>
+            <option value="REFUNDED">Đã hoàn tiền (REFUNDED)</option>
+            <option value="FAILED">Lỗi thanh toán (FAILED)</option>
+          </select>
+
+          <div className="relative flex-1 md:w-72">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <label htmlFor="admin-orders-search" className="sr-only">
+              Tìm kiếm đơn hàng
+            </label>
+            <input
+              id="admin-orders-search"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm mã đơn, tên, SĐT..."
+              className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+            />
+          </div>
         </div>
       </div>
 
@@ -305,7 +331,11 @@ export default function AdminOrdersManager() {
                   </td>
                   <td className="px-4 py-3 text-right space-x-1.5">
                     <button
-                      onClick={() => setSelectedOrder(o)}
+                      onClick={() => {
+                        setSelectedOrder(o);
+                        setRefundRef(o.paymentRef || '');
+                        setRefundReason(o.cancelReason || '');
+                      }}
                       className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono font-bold"
                     >
                       Chi tiết
@@ -383,23 +413,67 @@ export default function AdminOrdersManager() {
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   <span>Đối soát thanh toán ({selectedOrder.paymentMethod})</span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
-                    onClick={() => handleUpdateOrder(selectedOrder.id, { paymentStatus: 'PAID' })}
+                    onClick={() => handleUpdateOrder(selectedOrder.id, { paymentStatus: 'PAID', paymentRef: refundRef.trim() || undefined })}
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-mono font-bold"
                   >
                     Xác nhận ĐÃ THU TIỀN
                   </button>
                   <button
-                    onClick={() => handleUpdateOrder(selectedOrder.id, { paymentStatus: 'REFUNDED' })}
+                    onClick={() => {
+                      if (!refundRef.trim()) {
+                        showToast('error', 'Vui lòng nhập mã giao dịch hoàn tiền để đối soát');
+                        return;
+                      }
+                      handleUpdateOrder(selectedOrder.id, {
+                        paymentStatus: 'REFUNDED',
+                        paymentRef: refundRef.trim(),
+                        cancelReason: refundReason.trim() || 'Hoàn tiền qua Admin OMS',
+                      });
+                    }}
                     className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-mono font-bold"
                   >
                     Hoàn tiền
                   </button>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label htmlFor="order-refund-ref" className="block font-mono text-[11px] text-slate-500 mb-1">
+                      Mã tham chiếu thu / hoàn tiền
+                    </label>
+                    <input
+                      id="order-refund-ref"
+                      type="text"
+                      value={refundRef}
+                      onChange={(e) => setRefundRef(e.target.value)}
+                      placeholder="VD: FT2612-REFUND..."
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="order-refund-reason" className="block font-mono text-[11px] text-slate-500 mb-1">
+                      Lý do hoàn / hủy (nếu có)
+                    </label>
+                    <input
+                      id="order-refund-reason"
+                      type="text"
+                      value={refundReason}
+                      onChange={(e) => setRefundReason(e.target.value)}
+                      placeholder="Khách đổi món / Hủy bàn..."
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs"
+                    />
+                  </div>
+                </div>
+
                 <div className="pt-2 flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-slate-500" />
+                  <Truck className="w-4 h-4 text-slate-500 shrink-0" />
+                  <label htmlFor="order-tracking-code" className="sr-only">
+                    Mã vận đơn giao hàng
+                  </label>
                   <input
+                    id="order-tracking-code"
                     type="text"
                     defaultValue={selectedOrder.shipments?.[0]?.trackingCode || ''}
                     placeholder="Mã vận đơn (GHN/GHTK)..."
@@ -411,6 +485,25 @@ export default function AdminOrdersManager() {
                     className="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono text-xs"
                   />
                 </div>
+
+                {/* PaymentTransaction Audit List */}
+                {Array.isArray(selectedOrder.payments) && selectedOrder.payments.length > 0 && (
+                  <div className="pt-2 space-y-1">
+                    <div className="font-mono text-[11px] font-bold text-slate-500 uppercase">
+                      Lịch sử giao dịch PaymentTransaction ({selectedOrder.payments.length})
+                    </div>
+                    <div className="space-y-1 max-h-28 overflow-y-auto">
+                      {selectedOrder.payments.map((p: any) => (
+                        <div key={p.id} className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between font-mono text-[11px]">
+                          <span>
+                            {p.method} · <strong>{p.status}</strong> {p.referenceCode ? `(${p.referenceCode})` : ''}
+                          </span>
+                          <span>{Number(p.amount).toLocaleString('vi-VN')}đ</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -442,8 +535,9 @@ export default function AdminOrdersManager() {
             <h3 className="text-base font-bold text-slate-900">Tạo Đơn Thủ Công (Zalo / Hotline)</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-mono text-slate-600 mb-1">Nguồn đơn</label>
+                <label htmlFor="draft-order-source" className="block font-mono text-slate-600 mb-1">Nguồn đơn</label>
                 <select
+                  id="draft-order-source"
                   value={draftSource}
                   onChange={(e) => setDraftSource(e.target.value as any)}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl"
@@ -454,8 +548,9 @@ export default function AdminOrdersManager() {
                 </select>
               </div>
               <div>
-                <label className="block font-mono text-slate-600 mb-1">Thanh toán</label>
+                <label htmlFor="draft-order-payment" className="block font-mono text-slate-600 mb-1">Thanh toán</label>
                 <select
+                  id="draft-order-payment"
                   value={draftPayment}
                   onChange={(e) => setDraftPayment(e.target.value as any)}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl"
@@ -465,48 +560,68 @@ export default function AdminOrdersManager() {
                 </select>
               </div>
             </div>
-            <input
-              type="text"
-              required
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              placeholder="Tên khách hàng"
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs"
-            />
-            <input
-              type="text"
-              required
-              value={draftPhone}
-              onChange={(e) => setDraftPhone(e.target.value)}
-              placeholder="Số điện thoại"
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono"
-            />
-            <input
-              type="text"
-              value={draftAddress}
-              onChange={(e) => setDraftAddress(e.target.value)}
-              placeholder="Địa chỉ giao (để trống nếu nhận tại quán)"
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs"
-            />
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              <select
-                value={draftItemId}
-                onChange={(e) => setDraftItemId(e.target.value)}
-                className="col-span-2 px-3 py-2 border border-slate-200 rounded-xl"
-              >
-                {data.menu.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.vietnameseTitle} ({m.price.toLocaleString('vi-VN')}đ)
-                  </option>
-                ))}
-              </select>
+            <div>
+              <label htmlFor="draft-customer-name" className="block font-mono text-slate-600 mb-1 text-xs">Tên khách hàng</label>
               <input
-                type="number"
-                min={1}
-                value={draftQty}
-                onChange={(e) => setDraftQty(e.target.value)}
-                className="px-3 py-2 border border-slate-200 rounded-xl font-mono"
+                id="draft-customer-name"
+                type="text"
+                required
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder="Tên khách hàng"
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs"
               />
+            </div>
+            <div>
+              <label htmlFor="draft-customer-phone" className="block font-mono text-slate-600 mb-1 text-xs">Số điện thoại</label>
+              <input
+                id="draft-customer-phone"
+                type="text"
+                required
+                value={draftPhone}
+                onChange={(e) => setDraftPhone(e.target.value)}
+                placeholder="Số điện thoại"
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="draft-customer-address" className="block font-mono text-slate-600 mb-1 text-xs">Địa chỉ giao</label>
+              <input
+                id="draft-customer-address"
+                type="text"
+                value={draftAddress}
+                onChange={(e) => setDraftAddress(e.target.value)}
+                placeholder="Địa chỉ giao (để trống nếu nhận tại quán)"
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="col-span-2">
+                <label htmlFor="draft-item-select" className="block font-mono text-slate-600 mb-1">Chọn món</label>
+                <select
+                  id="draft-item-select"
+                  value={draftItemId}
+                  onChange={(e) => setDraftItemId(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl"
+                >
+                  {data.menu.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.vietnameseTitle} ({m.price.toLocaleString('vi-VN')}đ)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="draft-item-qty" className="block font-mono text-slate-600 mb-1">Số lượng</label>
+                <input
+                  id="draft-item-qty"
+                  type="number"
+                  min={1}
+                  value={draftQty}
+                  onChange={(e) => setDraftQty(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowDraftModal(false)} className="px-4 py-2 rounded-xl border text-xs">

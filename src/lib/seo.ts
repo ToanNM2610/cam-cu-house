@@ -12,6 +12,7 @@ const VI_TO_EN_ROUTE_MAP: Record<string, string> = {
   '/tin-tuc': '/news',
   '/su-kien': '/events',
   '/lien-he': '/contact',
+  '/tim-kiem': '/search',
 };
 
 const EN_DEFAULTS: Record<string, { title: string; desc: string }> = {
@@ -46,6 +47,10 @@ const EN_DEFAULTS: Record<string, { title: string; desc: string }> = {
   '/lien-he': {
     title: 'Contact & Directions — Cẩm Cù House | Alley 437 Hung Vuong',
     desc: 'Visit Cẩm Cù House at Alley 437 Hung Vuong, Dong Gia Nghia, Lam Dong. Direct hotlines and Google Maps directions.',
+  },
+  '/tim-kiem': {
+    title: 'Search — Cẩm Cù House | Menu, Spaces, News & Policies',
+    desc: 'Search across Cẩm Cù House menu items, 30 streamside spatial plates, events, FAQs, and official policies.',
   },
 };
 

@@ -7,6 +7,8 @@ export default function AdminSecurityAuditManager({ isSuperAdmin }: { isSuperAdm
   const [sessions, setSessions] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [moduleFilter, setModuleFilter] = useState('ALL');
+  const [auditQuery, setAuditQuery] = useState('');
+  const [expandedDiffId, setExpandedDiffId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (m: string) => {
@@ -15,10 +17,12 @@ export default function AdminSecurityAuditManager({ isSuperAdmin }: { isSuperAdm
   };
 
   const fetchAll = useCallback(async () => {
+    const params = new URLSearchParams({ module: moduleFilter });
+    if (auditQuery.trim()) params.set('q', auditQuery.trim());
     const [sRes, aRes] = await Promise.all([
       fetch('/api/admin/sessions', { cache: 'no-store', credentials: 'include' }),
       isSuperAdmin
-        ? fetch(`/api/admin/audit-logs?module=${moduleFilter}`, { cache: 'no-store', credentials: 'include' })
+        ? fetch(`/api/admin/audit-logs?${params.toString()}`, { cache: 'no-store', credentials: 'include' })
         : Promise.resolve(null),
     ]);
     const sJson = await sRes.json().catch(() => ({}));
@@ -27,7 +31,7 @@ export default function AdminSecurityAuditManager({ isSuperAdmin }: { isSuperAdm
       const aJson = await aRes.json().catch(() => ({}));
       if (aJson.success) setAuditLogs(aJson.data || []);
     }
-  }, [isSuperAdmin, moduleFilter]);
+  }, [isSuperAdmin, moduleFilter, auditQuery]);
 
   useEffect(() => {
     fetchAll();
@@ -118,41 +122,88 @@ export default function AdminSecurityAuditManager({ isSuperAdmin }: { isSuperAdm
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <FileClock className="w-4 h-4 text-emerald-700" />
-              <span>Nhật Ký Kiểm Toán Hệ Thống (Audit Log)</span>
+              <span>Nhật Ký Kiểm Toán Hệ Thống (Audit Log &amp; Diff)</span>
             </div>
-            <select
-              value={moduleFilter}
-              onChange={(e) => setModuleFilter(e.target.value)}
-              className="px-3 py-1.5 border rounded-xl text-xs font-mono"
-            >
-              <option value="ALL">Tất cả phân hệ</option>
-              <option value="AUTH">AUTH (Đăng nhập / Khóa IP)</option>
-              <option value="PIM">PIM (Sản phẩm)</option>
-              <option value="INVENTORY">INVENTORY (Kho)</option>
-              <option value="OMS">OMS (Đơn hàng)</option>
-              <option value="CRM">CRM (Khách hàng / Voucher)</option>
-              <option value="SYSTEM">SYSTEM (Chế độ Kép / Cài đặt)</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="audit-search-input" className="sr-only">Tìm kiếm nhật ký Audit</label>
+              <input
+                id="audit-search-input"
+                type="text"
+                value={auditQuery}
+                onChange={(e) => setAuditQuery(e.target.value)}
+                placeholder="Tìm action, username..."
+                className="px-3 py-1.5 border rounded-xl text-xs"
+              />
+              <label htmlFor="audit-module-filter" className="sr-only">Lọc theo phân hệ</label>
+              <select
+                id="audit-module-filter"
+                value={moduleFilter}
+                onChange={(e) => setModuleFilter(e.target.value)}
+                className="px-3 py-1.5 border rounded-xl text-xs font-mono"
+              >
+                <option value="ALL">Tất cả phân hệ</option>
+                <option value="AUTH">AUTH (Đăng nhập / Khóa IP)</option>
+                <option value="PIM">PIM (Sản phẩm)</option>
+                <option value="INVENTORY">INVENTORY (Kho)</option>
+                <option value="OMS">OMS (Đơn hàng)</option>
+                <option value="CRM">CRM (Khách hàng / Voucher)</option>
+                <option value="SYSTEM">SYSTEM (Chế độ Kép / Cài đặt)</option>
+              </select>
+            </div>
           </div>
 
           <div className="divide-y border rounded-xl max-h-96 overflow-y-auto">
             {auditLogs.length === 0 ? (
               <div className="p-4 text-xs text-slate-500">Chưa có bản ghi kiểm toán nào.</div>
             ) : (
-              auditLogs.map((log) => (
-                <div key={log.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div>
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px] mr-2">
-                      {log.module}
-                    </span>
-                    <span className="font-mono font-bold text-slate-900">{log.action}</span>
-                    {log.details && <span className="ml-2 text-slate-500">{log.details}</span>}
+              auditLogs.map((log) => {
+                const hasDiff = Boolean(log.beforeData || log.afterData);
+                const isExpanded = expandedDiffId === log.id;
+                return (
+                  <div key={log.id} className="p-3 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px] mr-2">
+                          {log.module}
+                        </span>
+                        <span className="font-mono font-bold text-slate-900">{log.action}</span>
+                        {log.details && <span className="ml-2 text-slate-500">{log.details}</span>}
+                      </div>
+                      <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
+                        {hasDiff && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedDiffId(isExpanded ? null : log.id)}
+                            className="px-2 py-0.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold"
+                          >
+                            {isExpanded ? 'Ẩn Diff' : 'Xem Diff'}
+                          </button>
+                        )}
+                        <span>
+                          @{log.username || 'system'} · {new Date(log.createdAt).toLocaleString('vi-VN')}
+                        </span>
+                      </div>
+                    </div>
+
+                    {isExpanded && hasDiff && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px]">
+                        <div>
+                          <div className="font-bold text-rose-700 mb-1">Trước (Before)</div>
+                          <pre className="whitespace-pre-wrap break-all text-slate-700 max-h-40 overflow-auto">
+                            {log.beforeData ? JSON.stringify(log.beforeData, null, 2) : '—'}
+                          </pre>
+                        </div>
+                        <div>
+                          <div className="font-bold text-emerald-700 mb-1">Sau (After)</div>
+                          <pre className="whitespace-pre-wrap break-all text-slate-700 max-h-40 overflow-auto">
+                            {log.afterData ? JSON.stringify(log.afterData, null, 2) : '—'}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="font-mono text-[11px] text-slate-500">
-                    @{log.username || 'system'} · {new Date(log.createdAt).toLocaleString('vi-VN')}
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

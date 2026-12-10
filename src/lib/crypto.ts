@@ -2,14 +2,48 @@ import crypto from "crypto";
 
 /**
  * AES-256-GCM Encryption / Decryption Module for Cẩm Cù House
- * Secures API keys, Service Account JSONs, and secret credentials.
+ * Secures API keys, Service Account JSONs, Webhook Secrets, and SMTP App Passwords.
  */
 
-// Derive a 32-byte (256-bit) encryption key from APP_ENCRYPTION_KEY
+const ALGORITHM = "aes-256-gcm";
+const ENCRYPTED_PAYLOAD_REGEX = /^[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]*$/i;
+const DEV_ONLY_FALLBACK_KEY = "camcu_house_default_fallback_secret_encryption_key_2026";
+
+function resolveRawEncryptionKey(): string {
+  const envKey = (
+    process.env.APP_ENCRYPTION_KEY ||
+    process.env.CAMCU_STUDIO_MASTER_KEY ||
+    process.env.AUTH_SECRET ||
+    process.env.ADMIN_SESSION_SECRET ||
+    ""
+  ).trim();
+
+  if (envKey) return envKey;
+
+  const dbSeed = (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    ""
+  ).trim();
+  if (dbSeed) return `camcu-vault:${dbSeed}`;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "[Crypto] Missing APP_ENCRYPTION_KEY or AUTH_SECRET in production environment"
+    );
+  }
+
+  return DEV_ONLY_FALLBACK_KEY;
+}
+
+// Derive a strictly 32-byte (256-bit) encryption key via SHA-256
 function getMasterKey(): Buffer {
-  const envKey = process.env.APP_ENCRYPTION_KEY || process.env.AUTH_SECRET || "camcu_house_default_fallback_secret_encryption_key_2026";
-  // Always derive a strictly 32-byte key via SHA-256
-  return crypto.createHash("sha256").update(envKey).digest();
+  return crypto.createHash("sha256").update(resolveRawEncryptionKey()).digest();
+}
+
+export function isEncryptedSecret(value: string | null | undefined): boolean {
+  if (!value) return false;
+  return ENCRYPTED_PAYLOAD_REGEX.test(value.trim());
 }
 
 /**
@@ -20,40 +54,50 @@ export function encryptSecret(plainText: string): string {
   if (!plainText) return "";
   const iv = crypto.randomBytes(12); // 96-bit IV recommended for GCM
   const key = getMasterKey();
-  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
 
-  let encrypted = cipher.update(plainText, "utf8", "hex");
-  encrypted += cipher.final("hex");
-  const authTag = cipher.getAuthTag().toString("hex");
+  const encrypted = Buffer.concat([
+    cipher.update(plainText, "utf8"),
+    cipher.final(),
+  ]);
+  const authTag = cipher.getAuthTag();
 
-  return `${iv.toString("hex")}:${authTag}:${encrypted}`;
+  return `${iv.toString("hex")}:${authTag.toString("hex")}:${encrypted.toString("hex")}`;
 }
 
 /**
- * Decrypt an AES-256-GCM encrypted secret string
+ * Decrypt an AES-256-GCM encrypted secret string.
+ * Supports reading legacy plaintext strings when payload does not match GCM format,
+ * while all newly written secrets are encrypted with AES-256-GCM.
  */
 export function decryptSecret(encryptedPayload: string): string {
   if (!encryptedPayload) return "";
-  const parts = encryptedPayload.split(":");
-  if (parts.length !== 3) {
-    // Return original if not in encrypted format (backward-compatibility)
+  const trimmed = encryptedPayload.trim();
+  if (!trimmed) return "";
+
+  if (!ENCRYPTED_PAYLOAD_REGEX.test(trimmed)) {
+    // Backward-compatible read for legacy plaintext records
     return encryptedPayload;
   }
 
+  const [ivHex, authTagHex, encryptedHex] = trimmed.split(":");
+  const key = getMasterKey();
+
   try {
-    const [ivHex, authTagHex, encryptedHex] = parts;
     const iv = Buffer.from(ivHex, "hex");
     const authTag = Buffer.from(authTagHex, "hex");
-    const key = getMasterKey();
+    const encryptedBuf = Buffer.from(encryptedHex, "hex");
 
-    const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
     decipher.setAuthTag(authTag);
 
-    let decrypted = decipher.update(encryptedHex, "hex", "utf8");
-    decrypted += decipher.final("utf8");
-    return decrypted;
-  } catch (error) {
-    console.error("[Crypto] Decryption failed for payload");
+    const decrypted = Buffer.concat([
+      decipher.update(encryptedBuf),
+      decipher.final(),
+    ]);
+    return decrypted.toString("utf8");
+  } catch {
+    console.error("[Crypto] Decryption failed for encrypted payload");
     return "";
   }
 }
@@ -67,10 +111,14 @@ export function maskSecret(value: string): string {
   if (!value) return "";
   const clean = value.trim();
   if (clean.length <= 4) {
-    return "••••";
+    return "••••••••";
   }
   const last4 = clean.slice(-4);
   return `••••${last4}`;
+}
+
+export function maskSecretForClient(value: string): string {
+  return maskSecret(value);
 }
 
 /**
