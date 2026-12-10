@@ -288,7 +288,11 @@ export async function middleware(request: NextRequest) {
           sameSite: "lax",
         });
       } else if (isEnSubpath) {
-        const subpath = url.pathname.replace(/^\/en/, "") || "/";
+        const rawSubpath = url.pathname.replace(/^\/en/, "") || "/";
+        const subpath =
+          rawSubpath.length > 1 && rawSubpath.endsWith("/")
+            ? rawSubpath.slice(0, -1)
+            : rawSubpath;
         const enToViTargetMap: Record<string, string> = {
           "/": "/",
           "": "/",
@@ -300,6 +304,8 @@ export async function middleware(request: NextRequest) {
           "/events": "/su-kien",
           "/contact": "/lien-he",
           "/search": "/tim-kiem",
+          "/checkout": "/thanh-toan",
+          "/account": "/tai-khoan",
         };
 
         let targetPath = enToViTargetMap[subpath] || subpath;

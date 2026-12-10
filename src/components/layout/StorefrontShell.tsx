@@ -161,8 +161,11 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
         <CinematicIntro8K />
       </Suspense>
       <Navbar />
-      <AnnouncementBar />
-      {children}
+      {/* Compensate for desktop Topbar (32px) + main header (68px) = 100px vs pages' built-in pt-[72px] */}
+      <div className="lg:pt-[28px] bg-paper">
+        <AnnouncementBar />
+        {children}
+      </div>
       {/* Global Interactive Modals, Cart Drawer, Cookie Consent & Quick Chat */}
       <GalleryLightboxModal />
       <CartDrawer />

@@ -43,9 +43,9 @@ model SiteSettings {
   enableWhatsApp        Boolean  @default(false)
   whatsappUrl           String   @default("https://wa.me/84382851688")
 
-  // Dual-Mode Switch (Giai đoạn 1 Showcase OFF by default -> Giai đoạn 3 Commerce ON)
-  commerceEnabled       Boolean  @default(false)
-  enableCustomerPortal  Boolean  @default(false)
+  // Dual-Mode Switch (Commerce ON by default, toggleable in Admin)
+  commerceEnabled       Boolean  @default(true)
+  enableCustomerPortal  Boolean  @default(true)
   enableNewsletter      Boolean  @default(false)
 
   // Global SEO & Tracking
@@ -1131,7 +1131,7 @@ model ShippingZone {
 
 model CommerceSettings {
   id                       String   @id @default("commerce-settings")
-  commerceEnabled          Boolean  @default(false)
+  commerceEnabled          Boolean  @default(true)
   enableDelivery           Boolean  @default(true)
   enablePickup             Boolean  @default(true)
   enableDineInBbq          Boolean  @default(true)
@@ -1147,7 +1147,7 @@ model CommerceSettings {
   vatPercent               Int      @default(0)
   defaultFreeShipThreshold Int      @default(300000)
   orderNotificationEmail   String?
-  enableCustomerPortal     Boolean  @default(false)
+  enableCustomerPortal     Boolean  @default(true)
   enableNewsletter         Boolean  @default(false)
   enableQuickSupportWidget Boolean  @default(true)
   enableSupportHotline     Boolean  @default(true)

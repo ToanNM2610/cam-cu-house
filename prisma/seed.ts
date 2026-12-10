@@ -86,8 +86,8 @@ export async function seedDatabase() {
       messengerUrl: 'https://m.me/camcuhousedaknong',
       enableWhatsApp: false,
       whatsappUrl: 'https://wa.me/84382851688',
-      commerceEnabled: false,
-      enableCustomerPortal: false,
+      commerceEnabled: true,
+      enableCustomerPortal: true,
       enableNewsletter: false,
       metaTitleVi: 'Cẩm Cù House — Cà Phê Sinh Thái Bên Bờ Suối Gia Nghĩa, Đắk Nông',
       metaTitleEn: 'Cẩm Cù House — Streamside Eco-Sanctuary Café Dong Gia Nghia, Lam Dong',
@@ -176,8 +176,8 @@ export async function seedDatabase() {
     await prisma.commerceSettings.create({
       data: {
         id: 'commerce-settings',
-        commerceEnabled: false,
-        enableCustomerPortal: false,
+        commerceEnabled: true,
+        enableCustomerPortal: true,
         enableNewsletter: false,
         enableQuickSupportWidget: true,
         enableSupportHotline: true,
@@ -186,6 +186,34 @@ export async function seedDatabase() {
         enableSupportWhatsApp: false,
       },
     }).catch((err) => console.warn('CommerceSettings seed warning:', err));
+  }
+
+  const shippingZoneCount = await prisma.shippingZone.count().catch(() => 0);
+  if (shippingZoneCount === 0) {
+    await prisma.shippingZone.createMany({
+      data: [
+        {
+          nameVi: 'Nội ô Đông Gia Nghĩa / Nghĩa Trung',
+          nameEn: 'Central Dong Gia Nghia / Nghia Trung',
+          fee: 15000,
+          freeShipThreshold: 250000,
+          estimatedTimeVi: '20 – 35 phút',
+          estimatedTimeEn: '20 – 35 mins',
+          sortOrder: 1,
+          isActive: true,
+        },
+        {
+          nameVi: 'Khu vực TP. Gia Nghĩa mở rộng',
+          nameEn: 'Extended Gia Nghia City Area',
+          fee: 25000,
+          freeShipThreshold: 350000,
+          estimatedTimeVi: '35 – 55 phút',
+          estimatedTimeEn: '35 – 55 mins',
+          sortOrder: 2,
+          isActive: true,
+        },
+      ],
+    }).catch((err) => console.warn('ShippingZone seed warning:', err));
   }
 
   // 2. PageConfig (7 rows)

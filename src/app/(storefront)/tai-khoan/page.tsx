@@ -59,12 +59,235 @@ interface WishlistEntry {
 
 type PortalTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty' | 'privacy';
 
+interface StatusBadgeInfo {
+  label: string;
+  className: string;
+}
+
+function getCustomerSegmentLabel(rawSegment: string | undefined, isEn: boolean): string {
+  const key = String(rawSegment || 'NEW').toUpperCase();
+  const map: Record<string, { vi: string; en: string }> = {
+    NEW: { vi: 'Thành viên mới', en: 'New Member' },
+    REGULAR: { vi: 'Khách thân thiết', en: 'Regular Member' },
+    VIP: { vi: 'Thành viên VIP', en: 'VIP Member' },
+    INACTIVE: { vi: 'Tạm ngưng', en: 'Inactive' },
+    BLACKLIST: { vi: 'Hạn chế', en: 'Restricted' },
+  };
+  const found = map[key];
+  return found ? (isEn ? found.en : found.vi) : key;
+}
+
+function getOrderStatusBadge(rawStatus: string | undefined, isEn: boolean): StatusBadgeInfo {
+  const key = String(rawStatus || 'PENDING').toUpperCase();
+  const map: Record<string, { vi: string; en: string; className: string }> = {
+    PENDING: {
+      vi: 'Chờ xác nhận',
+      en: 'Pending',
+      className:
+        'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
+    },
+    CONFIRMED: {
+      vi: 'Đã xác nhận',
+      en: 'Confirmed',
+      className:
+        'bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 border-sky-300 dark:border-sky-800',
+    },
+    PREPARING: {
+      vi: 'Đang pha chế',
+      en: 'Preparing',
+      className:
+        'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border-indigo-300 dark:border-indigo-800',
+    },
+    READY: {
+      vi: 'Sẵn sàng giao',
+      en: 'Ready',
+      className:
+        'bg-teal-100 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-800',
+    },
+    SHIPPING: {
+      vi: 'Đang giao hàng',
+      en: 'Delivering',
+      className:
+        'bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-800',
+    },
+    COMPLETED: {
+      vi: 'Hoàn thành',
+      en: 'Completed',
+      className:
+        'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800',
+    },
+    CANCELLED: {
+      vi: 'Đã hủy',
+      en: 'Cancelled',
+      className:
+        'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200 border-red-300 dark:border-red-800',
+    },
+  };
+  const entry = map[key];
+  if (entry) {
+    return { label: isEn ? entry.en : entry.vi, className: entry.className };
+  }
+  return { label: key, className: 'bg-moss-soft text-ink-primary terroir-rule' };
+}
+
+function getPaymentStatusBadge(rawStatus: string | undefined, isEn: boolean): StatusBadgeInfo {
+  const key = String(rawStatus || 'UNPAID').toUpperCase();
+  const map: Record<string, { vi: string; en: string; className: string }> = {
+    UNPAID: {
+      vi: 'Chưa thanh toán',
+      en: 'Unpaid',
+      className:
+        'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
+    },
+    PENDING: {
+      vi: 'Chờ đối soát',
+      en: 'Pending',
+      className:
+        'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
+    },
+    PAID: {
+      vi: 'Đã thanh toán',
+      en: 'Paid',
+      className:
+        'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800',
+    },
+    REFUNDED: {
+      vi: 'Đã hoàn tiền',
+      en: 'Refunded',
+      className:
+        'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
+    },
+    FAILED: {
+      vi: 'Thanh toán lỗi',
+      en: 'Failed',
+      className:
+        'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200 border-red-300 dark:border-red-800',
+    },
+  };
+  const entry = map[key];
+  if (entry) {
+    return { label: isEn ? entry.en : entry.vi, className: entry.className };
+  }
+  return { label: key, className: 'bg-moss-soft text-ink-primary terroir-rule' };
+}
+
+function getShipmentStatusBadge(rawStatus: string | undefined, isEn: boolean): StatusBadgeInfo {
+  const key = String(rawStatus || 'PENDING').toUpperCase();
+  const map: Record<string, { vi: string; en: string; className: string }> = {
+    PENDING: {
+      vi: 'Chờ lấy hàng',
+      en: 'Pending Pickup',
+      className:
+        'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
+    },
+    PICKED_UP: {
+      vi: 'Đã lấy hàng',
+      en: 'Picked Up',
+      className:
+        'bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 border-sky-300 dark:border-sky-800',
+    },
+    IN_TRANSIT: {
+      vi: 'Đang vận chuyển',
+      en: 'In Transit',
+      className:
+        'bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-800',
+    },
+    SHIPPING: {
+      vi: 'Đang giao hàng',
+      en: 'Shipping',
+      className:
+        'bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-800',
+    },
+    OUT_FOR_DELIVERY: {
+      vi: 'Đang giao tới bạn',
+      en: 'Out for Delivery',
+      className:
+        'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border-indigo-300 dark:border-indigo-800',
+    },
+    READY: {
+      vi: 'Sẵn sàng giao',
+      en: 'Ready',
+      className:
+        'bg-teal-100 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-800',
+    },
+    DELIVERED: {
+      vi: 'Đã giao thành công',
+      en: 'Delivered',
+      className:
+        'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800',
+    },
+    FAILED: {
+      vi: 'Giao không thành công',
+      en: 'Delivery Failed',
+      className:
+        'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200 border-red-300 dark:border-red-800',
+    },
+    RETURNED: {
+      vi: 'Hoàn trả',
+      en: 'Returned',
+      className:
+        'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
+    },
+  };
+  const entry = map[key];
+  if (entry) {
+    return { label: isEn ? entry.en : entry.vi, className: entry.className };
+  }
+  return { label: key, className: 'bg-moss-soft text-ink-primary terroir-rule' };
+}
+
+function getLoyaltyLogTypeBadge(rawType: string | undefined, isEn: boolean): StatusBadgeInfo {
+  const key = String(rawType || 'EARN').toUpperCase();
+  const map: Record<string, { vi: string; en: string; className: string }> = {
+    EARN: {
+      vi: 'Tích điểm',
+      en: 'Earned',
+      className:
+        'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800',
+    },
+    BONUS: {
+      vi: 'Điểm thưởng',
+      en: 'Bonus',
+      className:
+        'bg-teal-100 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-800',
+    },
+    REDEEM: {
+      vi: 'Đổi điểm',
+      en: 'Redeemed',
+      className:
+        'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
+    },
+    ADJUST: {
+      vi: 'Điều chỉnh',
+      en: 'Adjusted',
+      className:
+        'bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 border-sky-300 dark:border-sky-800',
+    },
+    EXPIRE: {
+      vi: 'Hết hạn',
+      en: 'Expired',
+      className:
+        'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
+    },
+  };
+  const entry = map[key];
+  if (entry) {
+    return { label: isEn ? entry.en : entry.vi, className: entry.className };
+  }
+  return { label: key, className: 'bg-moss-soft text-ink-primary terroir-rule' };
+}
+
 export default function CustomerPortalPage() {
-  const { data, language } = useApp();
+  const { data, language, addToCart } = useApp();
   const isEn = language === 'en';
+  const commerceEnabled = Boolean(
+    data.commerceSettings?.commerceEnabled ?? data.settings?.commerceEnabled ?? false
+  );
   const enableCustomerPortal = Boolean(
     data.commerceSettings?.enableCustomerPortal ?? data.settings?.enableCustomerPortal ?? false
   );
+  const menuHref = isEn ? '/en/menu' : '/thuc-don';
+  const checkoutHref = isEn ? '/en/checkout' : '/thanh-toan';
 
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
   const [portalTab, setPortalTab] = useState<PortalTab>('orders');
@@ -106,6 +329,7 @@ export default function CustomerPortalPage() {
   const [wishlist, setWishlist] = useState<WishlistEntry[]>([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [wishlistFeedback, setWishlistFeedback] = useState('');
+  const [addedWishlistId, setAddedWishlistId] = useState<string | null>(null);
 
   // Privacy state
   const [privacyBusy, setPrivacyBusy] = useState(false);
@@ -115,7 +339,10 @@ export default function CustomerPortalPage() {
   const loadAddresses = useCallback(async () => {
     setAddressesLoading(true);
     try {
-      const res = await fetch('/api/customer/addresses', { cache: 'no-store', credentials: 'include' });
+      const res = await fetch('/api/customer/addresses', {
+        cache: 'no-store',
+        credentials: 'include',
+      });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success && Array.isArray(json.data)) {
         setAddresses(json.data);
@@ -130,7 +357,10 @@ export default function CustomerPortalPage() {
   const loadWishlist = useCallback(async () => {
     setWishlistLoading(true);
     try {
-      const res = await fetch('/api/customer/wishlist', { cache: 'no-store', credentials: 'include' });
+      const res = await fetch('/api/customer/wishlist', {
+        cache: 'no-store',
+        credentials: 'include',
+      });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success && Array.isArray(json.data)) {
         setWishlist(json.data);
@@ -350,6 +580,27 @@ export default function CustomerPortalPage() {
     }
   };
 
+  const handleQuickAddWishlistItem = (entry: WishlistEntry) => {
+    if (!entry.item || entry.item.isAvailable === false) return;
+    const unitPrice =
+      entry.item.salePriceVnd && entry.item.salePriceVnd < entry.item.priceVnd
+        ? entry.item.salePriceVnd
+        : entry.item.priceVnd;
+    addToCart(
+      {
+        menuItemId: entry.item.id || entry.menuItemId,
+        nameVi: entry.item.vietnameseTitle || entry.item.nameVi || entry.item.name || entry.menuItemId,
+        nameEn: entry.item.nameEn || undefined,
+        unitPrice,
+      },
+      1
+    );
+    setAddedWishlistId(entry.menuItemId);
+    window.setTimeout(() => {
+      setAddedWishlistId((curr) => (curr === entry.menuItemId ? null : curr));
+    }, 1500);
+  };
+
   const handleExportPersonalData = async () => {
     setPrivacyBusy(true);
     setPrivacyFeedback('');
@@ -377,7 +628,9 @@ export default function CustomerPortalPage() {
             : 'Đã tải xuống tệp dữ liệu cá nhân (JSON) theo NĐ 13/2023.'
         );
       } else {
-        setPrivacyFeedback(json?.error || (isEn ? 'Export failed.' : 'Không thể xuất dữ liệu cá nhân.'));
+        setPrivacyFeedback(
+          json?.error || (isEn ? 'Export failed.' : 'Không thể xuất dữ liệu cá nhân.')
+        );
       }
     } catch {
       setPrivacyFeedback(isEn ? 'Connection error.' : 'Lỗi kết nối.');
@@ -401,7 +654,9 @@ export default function CustomerPortalPage() {
         setAddresses([]);
         setWishlist([]);
       } else {
-        setPrivacyFeedback(json?.error || (isEn ? 'Action failed.' : 'Không thể xóa/ẩn danh tài khoản.'));
+        setPrivacyFeedback(
+          json?.error || (isEn ? 'Action failed.' : 'Không thể xóa/ẩn danh tài khoản.')
+        );
       }
     } catch {
       setPrivacyFeedback(isEn ? 'Connection error.' : 'Lỗi kết nối.');
@@ -414,7 +669,7 @@ export default function CustomerPortalPage() {
     return (
       <main className="min-h-screen pt-[72px] bg-paper text-ink-primary">
         <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-6">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-moss-soft border border-forest-200 flex items-center justify-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-moss-soft border terroir-rule flex items-center justify-center">
             <UserCheck className="w-7 h-7 text-accent-botanical" />
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl font-bold">
@@ -422,12 +677,12 @@ export default function CustomerPortalPage() {
           </h1>
           <p className="text-[15px] text-ink-muted leading-relaxed">
             {isEn
-              ? 'Customer accounts are currently disabled in Showcase Mode. Please explore our 67-item botanical menu or call our hotline directly.'
-              : 'Hiện website đang vận hành ở chế độ Giới thiệu (Giai đoạn 1) nên tính năng Tài khoản khách hàng đang được tạm ẩn. Quý khách vui lòng xem Thực đơn 67 món hoặc gọi trực tiếp Hotline.'}
+              ? 'Customer accounts are currently paused. Please explore our 67-item botanical menu or call our hotline directly.'
+              : 'Tính năng Tài khoản khách hàng hiện đang tạm ẩn. Quý khách vui lòng xem Thực đơn 67 món hoặc gọi trực tiếp Hotline để được quán phục vụ.'}
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
-              href={isEn ? '/en/menu' : '/thuc-don'}
+              href={menuHref}
               className="px-5 py-3 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-2"
             >
               <UtensilsCrossed className="w-4 h-4" />
@@ -435,7 +690,7 @@ export default function CustomerPortalPage() {
             </Link>
             <a
               href="tel:0382851688"
-              className="px-5 py-3 rounded-xl bg-moss-soft border border-forest-200 text-ink-primary text-sm font-semibold inline-flex items-center gap-2"
+              className="px-5 py-3 rounded-xl bg-moss-soft border terroir-rule text-ink-primary text-sm font-semibold inline-flex items-center gap-2"
             >
               <PhoneCall className="w-4 h-4 text-accent-earth" />
               <span>Hotline: 0382 851 688</span>
@@ -456,7 +711,11 @@ export default function CustomerPortalPage() {
     );
   }
 
-  const portalTabs: Array<{ id: PortalTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  const portalTabs: Array<{
+    id: PortalTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
     { id: 'orders', label: isEn ? 'Orders' : 'Đơn hàng', icon: ShoppingBag },
     { id: 'addresses', label: isEn ? 'Addresses' : 'Sổ địa chỉ', icon: MapPin },
     { id: 'wishlist', label: isEn ? 'Favorites' : 'Yêu thích', icon: Heart },
@@ -496,41 +755,45 @@ export default function CustomerPortalPage() {
               </button>
             </div>
 
-            {/* Loyalty Member Card */}
+            {/* Loyalty Member Card — Hardcoded deep forest bg-[#1B2F24] & cream text-[#FAF6EE] for >10:1 contrast in BOTH Light & Dark modes */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-2 p-6 rounded-2xl bg-forest-800 text-paper border border-forest-700 flex flex-col justify-between gap-5">
+              <div className="md:col-span-2 p-6 rounded-2xl bg-[#1B2F24] text-[#FAF6EE] border border-[#2F4D3C] shadow-md flex flex-col justify-between gap-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-mono uppercase tracking-wider text-emerald-300">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[#86EFAC] font-semibold">
                       {isEn ? 'LOYALTY TIER' : 'HẠNG THÀNH VIÊN'}
                     </div>
-                    <div className="font-serif text-2xl font-bold mt-1">{customer.segment || 'NEW'}</div>
+                    <div className="font-serif text-2xl font-bold mt-1 text-[#FAF6EE]">
+                      {getCustomerSegmentLabel(customer.segment, isEn)}
+                    </div>
                   </div>
-                  <div className="px-3 py-1.5 rounded-lg bg-white/10 font-mono text-xs uppercase tracking-wider inline-flex items-center gap-1.5">
-                    <QrCode className="w-4 h-4 text-emerald-300" />
+                  <div className="px-3 py-1.5 rounded-lg bg-white/15 text-[#FAF6EE] font-mono text-xs uppercase tracking-wider inline-flex items-center gap-1.5">
+                    <QrCode className="w-4 h-4 text-[#86EFAC]" />
                     <span>CCH-{String(customer.id).slice(-6).toUpperCase()}</span>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/15">
+                <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/20">
                   <div>
-                    <div className="text-xs font-mono uppercase text-forest-200">
+                    <div className="text-xs font-mono uppercase text-[#D5E3D9]">
                       {isEn ? 'Points' : 'Điểm tích lũy'}
                     </div>
-                    <div className="text-2xl font-mono font-bold text-emerald-300">
+                    <div className="text-2xl font-mono font-bold text-[#86EFAC]">
                       {customer.loyaltyPoints ?? 0}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs font-mono uppercase text-forest-200">
+                    <div className="text-xs font-mono uppercase text-[#D5E3D9]">
                       {isEn ? 'Orders' : 'Số đơn'}
                     </div>
-                    <div className="text-2xl font-mono font-bold">{customer.orderCount ?? 0}</div>
+                    <div className="text-2xl font-mono font-bold text-[#FAF6EE]">
+                      {customer.orderCount ?? 0}
+                    </div>
                   </div>
                   <div>
-                    <div className="text-xs font-mono uppercase text-forest-200">
+                    <div className="text-xs font-mono uppercase text-[#D5E3D9]">
                       {isEn ? 'Spent' : 'Tổng chi'}
                     </div>
-                    <div className="text-xl font-mono font-bold">
+                    <div className="text-xl font-mono font-bold text-[#FAF6EE]">
                       {Number(customer.totalSpent ?? 0).toLocaleString('vi-VN')}₫
                     </div>
                   </div>
@@ -549,12 +812,22 @@ export default function CustomerPortalPage() {
                       : 'Đọc số điện thoại hoặc mã thành viên khi thưởng thức tại quầy bên suối để tích điểm tự động.'}
                   </p>
                 </div>
-                <Link
-                  href={isEn ? '/en/menu' : '/thuc-don'}
-                  className="w-full py-2.5 px-4 rounded-xl bg-accent-botanical text-white text-sm font-semibold text-center"
-                >
-                  {isEn ? 'Explore Menu' : 'Xem Thực Đơn'}
-                </Link>
+                <div className="space-y-2">
+                  <Link
+                    href={menuHref}
+                    className="w-full py-2.5 px-4 rounded-xl bg-accent-botanical text-white text-sm font-semibold text-center block hover:opacity-95"
+                  >
+                    {isEn ? 'Explore Menu' : 'Xem Thực Đơn'}
+                  </Link>
+                  {commerceEnabled && (
+                    <Link
+                      href={checkoutHref}
+                      className="w-full py-2.5 px-4 rounded-xl bg-moss-soft border terroir-rule text-ink-primary text-sm font-semibold text-center block hover:border-accent-botanical"
+                    >
+                      {isEn ? 'Go to Checkout' : 'Đi tới Giỏ hàng & Thanh toán'}
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -596,47 +869,72 @@ export default function CustomerPortalPage() {
                   </p>
                 ) : (
                   <div className="divide-y terroir-rule">
-                    {customer.orders.map((ord: any) => (
-                      <div key={ord.id} className="py-4 space-y-2.5">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <div>
-                            <div className="font-mono font-bold text-accent-botanical">{ord.orderCode}</div>
-                            <div className="text-sm text-ink-muted">
-                              {(ord.items || [])
-                                .map((i: any) => `${i.quantity}× ${isEn && i.itemNameEn ? i.itemNameEn : i.itemNameVi}`)
-                                .join(', ')}
+                    {customer.orders.map((ord: any) => {
+                      const orderBadge = getOrderStatusBadge(ord.orderStatus, isEn);
+                      const paymentBadge = getPaymentStatusBadge(ord.paymentStatus, isEn);
+                      return (
+                        <div key={ord.id} className="py-4 space-y-2.5">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                              <div className="font-mono font-bold text-accent-botanical">
+                                {ord.orderCode}
+                              </div>
+                              <div className="text-sm text-ink-muted">
+                                {(ord.items || [])
+                                  .map(
+                                    (i: any) =>
+                                      `${i.quantity}× ${isEn && i.itemNameEn ? i.itemNameEn : i.itemNameVi}`
+                                  )
+                                  .join(', ')}
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`px-2.5 py-1 rounded-full border text-xs font-sans font-bold ${orderBadge.className}`}
+                              >
+                                {orderBadge.label}
+                              </span>
+                              <span
+                                className={`px-2.5 py-1 rounded-full border text-xs font-sans font-bold ${paymentBadge.className}`}
+                              >
+                                {paymentBadge.label}
+                              </span>
+                              <span className="font-mono font-bold text-base">
+                                {Number(ord.totalAmount).toLocaleString('vi-VN')}₫
+                              </span>
                             </div>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="px-2.5 py-1 rounded bg-moss-soft border terroir-rule text-xs font-mono uppercase">
-                              {ord.orderStatus}
-                            </span>
-                            <span className="px-2.5 py-1 rounded bg-moss-soft border terroir-rule text-xs font-mono uppercase">
-                              {ord.paymentStatus}
-                            </span>
-                            <span className="font-mono font-bold text-base">
-                              {Number(ord.totalAmount).toLocaleString('vi-VN')}₫
-                            </span>
-                          </div>
-                        </div>
 
-                        {Array.isArray(ord.shipments) && ord.shipments.length > 0 && (
-                          <div className="pl-3 border-l-2 border-accent-botanical/40 space-y-1.5">
-                            {ord.shipments.map((sh: any) => (
-                              <div key={sh.id} className="text-sm text-ink-muted flex flex-wrap items-center gap-2">
-                                <Truck className="w-3.5 h-3.5 text-accent-botanical shrink-0" />
-                                <span className="font-semibold text-ink-primary">{sh.carrier}</span>
-                                {sh.trackingCode && <span className="font-mono">({sh.trackingCode})</span>}
-                                <span className="px-2 py-0.5 rounded bg-moss-soft text-xs font-mono uppercase font-bold text-accent-earth">
-                                  {sh.status}
-                                </span>
-                                {sh.note && <span>· {sh.note}</span>}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                          {Array.isArray(ord.shipments) && ord.shipments.length > 0 && (
+                            <div className="pl-3 border-l-2 border-accent-botanical/40 space-y-1.5">
+                              {ord.shipments.map((sh: any) => {
+                                const shipBadge = getShipmentStatusBadge(sh.status, isEn);
+                                return (
+                                  <div
+                                    key={sh.id}
+                                    className="text-sm text-ink-muted flex flex-wrap items-center gap-2"
+                                  >
+                                    <Truck className="w-3.5 h-3.5 text-accent-botanical shrink-0" />
+                                    <span className="font-semibold text-ink-primary">
+                                      {sh.carrier}
+                                    </span>
+                                    {sh.trackingCode && (
+                                      <span className="font-mono">({sh.trackingCode})</span>
+                                    )}
+                                    <span
+                                      className={`px-2.5 py-0.5 rounded-full border text-xs font-sans font-bold ${shipBadge.className}`}
+                                    >
+                                      {shipBadge.label}
+                                    </span>
+                                    {sh.note && <span>· {sh.note}</span>}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -663,7 +961,10 @@ export default function CustomerPortalPage() {
                 </div>
 
                 {addrFormOpen && (
-                  <form onSubmit={handleSaveAddress} className="p-5 rounded-xl bg-moss-soft/70 border terroir-rule space-y-4">
+                  <form
+                    onSubmit={handleSaveAddress}
+                    className="p-5 rounded-xl bg-moss-soft/70 border terroir-rule space-y-4"
+                  >
                     <h3 className="font-serif text-lg font-bold">
                       {editingAddrId
                         ? isEn
@@ -778,7 +1079,10 @@ export default function CustomerPortalPage() {
                       />
                     </div>
 
-                    <label htmlFor="addr-default" className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+                    <label
+                      htmlFor="addr-default"
+                      className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer"
+                    >
                       <input
                         id="addr-default"
                         name="isDefault"
@@ -790,7 +1094,11 @@ export default function CustomerPortalPage() {
                       <span>{isEn ? 'Set as default address' : 'Đặt làm địa chỉ mặc định'}</span>
                     </label>
 
-                    {addrFeedback && <p className="text-sm text-red-600 dark:text-red-400">{addrFeedback}</p>}
+                    {addrFeedback && (
+                      <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 text-sm">
+                        {addrFeedback}
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap gap-2.5">
                       <button
@@ -813,7 +1121,9 @@ export default function CustomerPortalPage() {
                 )}
 
                 {addressesLoading ? (
-                  <p className="text-sm text-ink-muted py-4">{isEn ? 'Loading addresses...' : 'Đang tải sổ địa chỉ...'}</p>
+                  <p className="text-sm text-ink-muted py-4">
+                    {isEn ? 'Loading addresses...' : 'Đang tải sổ địa chỉ...'}
+                  </p>
                 ) : addresses.length === 0 ? (
                   <p className="text-sm text-ink-muted py-4">
                     {isEn ? 'No saved addresses yet.' : 'Bạn chưa lưu địa chỉ giao hàng nào.'}
@@ -821,7 +1131,10 @@ export default function CustomerPortalPage() {
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {addresses.map((addr) => (
-                      <div key={addr.id} className="p-4 rounded-xl bg-paper border terroir-rule flex flex-col justify-between gap-3">
+                      <div
+                        key={addr.id}
+                        className="p-4 rounded-xl bg-paper border terroir-rule flex flex-col justify-between gap-3"
+                      >
                         <div className="space-y-1">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-moss-soft border terroir-rule font-bold text-accent-botanical">
@@ -890,10 +1203,16 @@ export default function CustomerPortalPage() {
                   </h2>
                 </div>
 
-                {wishlistFeedback && <p className="text-sm text-red-600">{wishlistFeedback}</p>}
+                {wishlistFeedback && (
+                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 text-sm">
+                    {wishlistFeedback}
+                  </div>
+                )}
 
                 {wishlistLoading ? (
-                  <p className="text-sm text-ink-muted py-4">{isEn ? 'Loading favorites...' : 'Đang tải danh sách yêu thích...'}</p>
+                  <p className="text-sm text-ink-muted py-4">
+                    {isEn ? 'Loading favorites...' : 'Đang tải danh sách yêu thích...'}
+                  </p>
                 ) : wishlist.length === 0 ? (
                   <div className="py-6 space-y-3">
                     <p className="text-sm text-ink-muted">
@@ -902,7 +1221,7 @@ export default function CustomerPortalPage() {
                         : 'Bạn chưa lưu món yêu thích nào.'}
                     </p>
                     <Link
-                      href={isEn ? '/en/menu' : '/thuc-don'}
+                      href={menuHref}
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-botanical text-white text-sm font-semibold"
                     >
                       {isEn ? 'Browse 67 Menu Items' : 'Khám phá Thực đơn 67 món'}
@@ -914,44 +1233,94 @@ export default function CustomerPortalPage() {
                       const itemTitle = entry.item
                         ? isEn && entry.item.nameEn
                           ? entry.item.nameEn
-                          : entry.item.vietnameseTitle || entry.item.nameVi || entry.item.name || entry.menuItemId
+                          : entry.item.vietnameseTitle ||
+                            entry.item.nameVi ||
+                            entry.item.name ||
+                            entry.menuItemId
                         : entry.menuItemId;
                       const price = entry.item
                         ? entry.item.salePriceVnd && entry.item.salePriceVnd < entry.item.priceVnd
                           ? entry.item.salePriceVnd
                           : entry.item.priceVnd
                         : null;
+                      const canOrder =
+                        commerceEnabled && entry.item && entry.item.isAvailable !== false;
+                      const justAdded = addedWishlistId === entry.menuItemId;
 
                       return (
                         <div
                           key={entry.id}
-                          className="p-4 rounded-xl bg-paper border terroir-rule flex items-center justify-between gap-3"
+                          className="p-4 rounded-xl bg-paper border terroir-rule flex flex-col justify-between gap-3"
                         >
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <Link
-                              href={
-                                isEn
-                                  ? `/en/menu/${encodeURIComponent(entry.menuItemId)}`
-                                  : `/thuc-don/${encodeURIComponent(entry.menuItemId)}`
-                              }
-                              className="font-serif font-bold text-base text-ink-primary hover:text-accent-botanical block truncate"
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <Link
+                                href={
+                                  isEn
+                                    ? `/en/menu/${encodeURIComponent(entry.menuItemId)}`
+                                    : `/thuc-don/${encodeURIComponent(entry.menuItemId)}`
+                                }
+                                className="font-serif font-bold text-base text-ink-primary hover:text-accent-botanical block truncate"
+                              >
+                                {itemTitle}
+                              </Link>
+                              <div className="flex items-center gap-2">
+                                {price !== null && (
+                                  <span className="font-mono text-sm font-semibold text-accent-botanical">
+                                    {price.toLocaleString('vi-VN')}₫
+                                  </span>
+                                )}
+                                {entry.item && entry.item.isAvailable === false && (
+                                  <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-200 font-bold">
+                                    {isEn ? 'Sold Out' : 'Tạm hết'}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveWishlist(entry.menuItemId)}
+                              aria-label={isEn ? 'Remove from favorites' : 'Bỏ khỏi yêu thích'}
+                              className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 shrink-0"
                             >
-                              {itemTitle}
-                            </Link>
-                            {price !== null && (
-                              <span className="font-mono text-sm font-semibold text-accent-botanical">
-                                {price.toLocaleString('vi-VN')}₫
-                              </span>
-                            )}
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveWishlist(entry.menuItemId)}
-                            aria-label={isEn ? 'Remove from favorites' : 'Bỏ khỏi yêu thích'}
-                            className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+
+                          {canOrder && (
+                            <div className="pt-2 border-t terroir-rule flex items-center justify-between gap-2">
+                              <Link
+                                href={
+                                  isEn
+                                    ? `/en/menu/${encodeURIComponent(entry.menuItemId)}`
+                                    : `/thuc-don/${encodeURIComponent(entry.menuItemId)}`
+                                }
+                                className="text-sm font-medium text-accent-earth hover:underline"
+                              >
+                                {isEn ? 'Details →' : 'Chi tiết →'}
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => handleQuickAddWishlistItem(entry)}
+                                className="px-3.5 py-1.5 rounded-lg bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
+                              >
+                                {justAdded ? (
+                                  <Check className="w-3.5 h-3.5" />
+                                ) : (
+                                  <ShoppingBag className="w-3.5 h-3.5" />
+                                )}
+                                <span>
+                                  {justAdded
+                                    ? isEn
+                                      ? 'Added ✓'
+                                      : 'Đã thêm ✓'
+                                    : isEn
+                                    ? '+ Add to Cart'
+                                    : '+ Thêm vào giỏ'}
+                                </span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -972,32 +1341,41 @@ export default function CustomerPortalPage() {
 
                 {!customer.loyaltyLogs || customer.loyaltyLogs.length === 0 ? (
                   <p className="text-sm text-ink-muted py-4">
-                    {isEn ? 'No loyalty point transactions yet.' : 'Chưa có giao dịch tích/đổi điểm nào.'}
+                    {isEn
+                      ? 'No loyalty point transactions yet.'
+                      : 'Chưa có giao dịch tích/đổi điểm nào.'}
                   </p>
                 ) : (
                   <div className="divide-y terroir-rule">
-                    {customer.loyaltyLogs.map((log: any) => (
-                      <div key={log.id} className="py-3.5 flex items-center justify-between gap-4">
-                        <div className="space-y-0.5">
-                          <div className="font-medium text-sm text-ink-primary">{log.reason}</div>
-                          <div className="text-sm text-ink-muted font-mono">
-                            {new Date(log.createdAt).toLocaleDateString(isEn ? 'en-US' : 'vi-VN')}
+                    {customer.loyaltyLogs.map((log: any) => {
+                      const typeBadge = getLoyaltyLogTypeBadge(log.type, isEn);
+                      return (
+                        <div key={log.id} className="py-3.5 flex items-center justify-between gap-4">
+                          <div className="space-y-0.5">
+                            <div className="font-medium text-sm text-ink-primary">{log.reason}</div>
+                            <div className="text-sm text-ink-muted font-mono">
+                              {new Date(log.createdAt).toLocaleDateString(
+                                isEn ? 'en-US' : 'vi-VN'
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <span
+                              className={`text-xs font-sans font-bold px-2.5 py-0.5 rounded-full border ${typeBadge.className}`}
+                            >
+                              {typeBadge.label}
+                            </span>
+                            <span
+                              className={`font-mono text-base font-bold ${
+                                log.points >= 0 ? 'text-accent-botanical' : 'text-accent-earth'
+                              }`}
+                            >
+                              {log.points >= 0 ? `+${log.points}` : log.points}
+                            </span>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-moss-soft border terroir-rule">
-                            {log.type}
-                          </span>
-                          <span
-                            className={`font-mono text-base font-bold ${
-                              log.points >= 0 ? 'text-accent-botanical' : 'text-accent-earth'
-                            }`}
-                          >
-                            {log.points >= 0 ? `+${log.points}` : log.points}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1009,7 +1387,9 @@ export default function CustomerPortalPage() {
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-accent-botanical" />
                   <h2 className="font-serif text-xl font-bold">
-                    {isEn ? 'Personal Data & Privacy Hub (Decree 13/2023)' : 'Trung Tâm Quyền Riêng Tư (NĐ 13/2023)'}
+                    {isEn
+                      ? 'Personal Data & Privacy Hub (Decree 13/2023)'
+                      : 'Trung Tâm Quyền Riêng Tư (NĐ 13/2023)'}
                   </h2>
                 </div>
 
@@ -1032,8 +1412,14 @@ export default function CustomerPortalPage() {
                     onClick={handleExportPersonalData}
                     className="px-5 py-3 rounded-xl bg-accent-botanical text-white text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95"
                   >
-                    {privacyBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                    <span>{isEn ? 'Download Personal Data (JSON)' : 'Tải dữ liệu cá nhân (JSON)'}</span>
+                    {privacyBusy ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4" />
+                    )}
+                    <span>
+                      {isEn ? 'Download Personal Data (JSON)' : 'Tải dữ liệu cá nhân (JSON)'}
+                    </span>
                   </button>
 
                   {!confirmDeleteOpen && (
@@ -1041,7 +1427,7 @@ export default function CustomerPortalPage() {
                       type="button"
                       disabled={privacyBusy}
                       onClick={() => setConfirmDeleteOpen(true)}
-                      className="px-5 py-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-semibold inline-flex items-center gap-2"
+                      className="px-5 py-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-200 text-sm font-semibold inline-flex items-center gap-2"
                     >
                       <Trash2 className="w-4 h-4" />
                       <span>{isEn ? 'Delete / Anonymize Account' : 'Xóa / Ẩn danh tài khoản'}</span>
@@ -1050,7 +1436,7 @@ export default function CustomerPortalPage() {
                 </div>
 
                 {confirmDeleteOpen && (
-                  <div className="p-5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800 space-y-3">
+                  <div className="p-5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800 space-y-3">
                     <p className="text-sm font-semibold text-red-800 dark:text-red-200">
                       {isEn
                         ? 'Are you sure? This will remove your saved addresses & wishlist, anonymize your profile/order contact info, and sign you out permanently.'
@@ -1064,7 +1450,9 @@ export default function CustomerPortalPage() {
                         className="px-4 py-2.5 rounded-xl bg-red-700 text-white text-sm font-bold inline-flex items-center gap-2"
                       >
                         {privacyBusy && <Loader2 className="w-4 h-4 animate-spin" />}
-                        <span>{isEn ? 'Confirm Anonymize & Sign Out' : 'Xác nhận ẩn danh & Đăng xuất'}</span>
+                        <span>
+                          {isEn ? 'Confirm Anonymize & Sign Out' : 'Xác nhận ẩn danh & Đăng xuất'}
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -1092,7 +1480,7 @@ export default function CustomerPortalPage() {
             </div>
 
             {!dbConnected && (
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-sm">
                 {isEn
                   ? 'Database not connected — sign-in is temporarily unavailable.'
                   : 'Chưa kết nối cơ sở dữ liệu — tạm thời chưa thể đăng nhập.'}
@@ -1127,7 +1515,7 @@ export default function CustomerPortalPage() {
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 text-sm">
                 {error}
               </div>
             )}
@@ -1135,7 +1523,10 @@ export default function CustomerPortalPage() {
             {authTab === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label htmlFor="customer-login-identifier" className="block text-sm font-medium mb-1">
+                  <label
+                    htmlFor="customer-login-identifier"
+                    className="block text-sm font-medium mb-1"
+                  >
                     {isEn ? 'Email or Phone *' : 'Email hoặc Số điện thoại *'}
                   </label>
                   <input
@@ -1150,7 +1541,10 @@ export default function CustomerPortalPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="customer-login-password" className="block text-sm font-medium mb-1">
+                  <label
+                    htmlFor="customer-login-password"
+                    className="block text-sm font-medium mb-1"
+                  >
                     {isEn ? 'Password *' : 'Mật khẩu *'}
                   </label>
                   <input
@@ -1192,7 +1586,10 @@ export default function CustomerPortalPage() {
             ) : (
               <form onSubmit={handleRegister} className="space-y-4">
                 <div>
-                  <label htmlFor="customer-reg-fullname" className="block text-sm font-medium mb-1">
+                  <label
+                    htmlFor="customer-reg-fullname"
+                    className="block text-sm font-medium mb-1"
+                  >
                     {isEn ? 'Full Name *' : 'Họ và tên *'}
                   </label>
                   <input
@@ -1233,7 +1630,10 @@ export default function CustomerPortalPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="customer-reg-password" className="block text-sm font-medium mb-1">
+                  <label
+                    htmlFor="customer-reg-password"
+                    className="block text-sm font-medium mb-1"
+                  >
                     {isEn ? 'Password (min 6 characters) *' : 'Mật khẩu (tối thiểu 6 ký tự) *'}
                   </label>
                   <input

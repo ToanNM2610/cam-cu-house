@@ -191,12 +191,11 @@ export async function POST(req: NextRequest) {
           : typeof reqItem.selectedOptions === 'object' && reqItem.selectedOptions && !Array.isArray(reqItem.selectedOptions) && reqItem.selectedOptions.variantId
           ? String(reqItem.selectedOptions.variantId).trim()
           : null;
-        const requestedVariantLabel =
-          typeof reqItem.selectedOptions === 'string'
-            ? reqItem.selectedOptions.trim()
-            : reqItem.variantName
-            ? String(reqItem.variantName).trim()
-            : null;
+        const requestedVariantLabel = reqItem.variantName
+          ? String(reqItem.variantName).trim()
+          : typeof reqItem.selectedOptions === 'string'
+          ? reqItem.selectedOptions.trim()
+          : null;
 
         let matchedVariant = requestedVariantId
           ? menu.variantsList.find((v) => v.id === requestedVariantId)
@@ -235,35 +234,50 @@ export async function POST(req: NextRequest) {
             }
           }
         } else if (requestedVariantLabel) {
-          // Check legacy JSON array menu.variants: [{ name, price }]
+          // Check legacy JSON arrays menu.variants & menu.variantsEn: [{ name, price }]
           const legacyVariants = safeParseJson<Array<{ name?: string; nameVi?: string; price?: number; priceVnd?: number }>>(
             menu.variants
           );
-          if (Array.isArray(legacyVariants)) {
-            const lowerLabel = requestedVariantLabel.toLowerCase();
-            const foundLegacy = legacyVariants.find(
-              (lv) =>
-                (lv.name && lv.name.trim().toLowerCase() === lowerLabel) ||
-                (lv.nameVi && lv.nameVi.trim().toLowerCase() === lowerLabel)
+          const legacyVariantsEn = safeParseJson<Array<{ name?: string; price?: number; priceVnd?: number }>>(
+            menu.variantsEn
+          );
+          const lowerLabel = requestedVariantLabel.toLowerCase();
+          let foundLegacy = Array.isArray(legacyVariants)
+            ? legacyVariants.find(
+                (lv) =>
+                  (lv.name && lv.name.trim().toLowerCase() === lowerLabel) ||
+                  (lv.nameVi && lv.nameVi.trim().toLowerCase() === lowerLabel)
+              )
+            : undefined;
+          if (!foundLegacy && Array.isArray(legacyVariantsEn)) {
+            const enIdx = legacyVariantsEn.findIndex(
+              (lv) => lv.name && lv.name.trim().toLowerCase() === lowerLabel
             );
-            if (foundLegacy) {
-              const legacyPrice = Math.round(Number(foundLegacy.priceVnd ?? foundLegacy.price ?? 0));
-              if (legacyPrice > 0) {
-                unitPrice = legacyPrice;
-                matchedVariantName = foundLegacy.nameVi || foundLegacy.name || requestedVariantLabel;
-              }
+            if (enIdx !== -1) {
+              foundLegacy =
+                (Array.isArray(legacyVariants) ? legacyVariants[enIdx] : undefined) ||
+                legacyVariantsEn[enIdx];
+            }
+          }
+          if (foundLegacy) {
+            const legacyPrice = Math.round(Number(foundLegacy.priceVnd ?? foundLegacy.price ?? 0));
+            if (legacyPrice > 0) {
+              unitPrice = legacyPrice;
+              matchedVariantName = foundLegacy.nameVi || foundLegacy.name || requestedVariantLabel;
             }
           }
         }
 
-        // 2. Resolve ProductOptionGroup priceDelta from server-side definitions (never trust client priceDelta)
-        const rawOptionSelection = Array.isArray(reqItem.selectedOptions)
-          ? reqItem.selectedOptions
-          : reqItem.selectedOptions &&
-            typeof reqItem.selectedOptions === 'object' &&
-            Array.isArray(reqItem.selectedOptions.options)
-          ? reqItem.selectedOptions.options
-          : [];
+        // 2. Resolve ProductOptionGroup priceDelta from server-side definitions when present, or safely sum non-negative deltas
+        const rawOptionSelection = (
+          Array.isArray(reqItem.selectedOptions)
+            ? reqItem.selectedOptions
+            : reqItem.selectedOptions &&
+              typeof reqItem.selectedOptions === 'object' &&
+              Array.isArray(reqItem.selectedOptions.options)
+            ? reqItem.selectedOptions.options
+            : []
+        ).slice(0, 20);
 
         const verifiedOptions: NormalizedSelectedOption[] = [];
         let optionsDelta = 0;
@@ -275,6 +289,8 @@ export async function POST(req: NextRequest) {
               typeof sel === 'string'
                 ? sel.trim()
                 : String(sel?.labelVi || sel?.label || sel?.name || '').trim();
+            const selLabelEn =
+              typeof sel === 'object' && sel?.labelEn ? String(sel.labelEn).trim() : undefined;
             const selGroupId =
               typeof sel === 'object' && sel?.groupId ? String(sel.groupId).trim() : undefined;
             if (!selLabel) continue;
@@ -283,18 +299,25 @@ export async function POST(req: NextRequest) {
             let matchedOpt: { labelVi?: string; labelEn?: string; name?: string; priceDelta?: number } | undefined;
             let matchedGroupId = selGroupId;
 
-            for (const grp of availableGroups) {
-              if (selGroupId && grp.id && grp.id !== selGroupId) continue;
-              const found = grp.options.find((opt) => {
-                const lVi = (opt.labelVi || opt.name || '').trim().toLowerCase();
-                const lEn = (opt.labelEn || '').trim().toLowerCase();
-                return lVi === lowerSel || (lEn && lEn === lowerSel);
-              });
-              if (found) {
-                matchedOpt = found;
-                matchedGroupId = grp.id;
-                break;
+            const matchInGroups = (restrictGroup: boolean) => {
+              for (const grp of availableGroups) {
+                if (restrictGroup && selGroupId && grp.id && grp.id !== selGroupId) continue;
+                const found = grp.options.find((opt) => {
+                  const lVi = (opt.labelVi || opt.name || '').trim().toLowerCase();
+                  const lEn = (opt.labelEn || '').trim().toLowerCase();
+                  return lVi === lowerSel || (lEn && lEn === lowerSel);
+                });
+                if (found) {
+                  matchedOpt = found;
+                  matchedGroupId = grp.id || selGroupId;
+                  return true;
+                }
               }
+              return false;
+            };
+
+            if (!matchInGroups(true) && selGroupId) {
+              matchInGroups(false);
             }
 
             if (matchedOpt) {
@@ -303,8 +326,21 @@ export async function POST(req: NextRequest) {
               verifiedOptions.push({
                 ...(matchedGroupId ? { groupId: matchedGroupId } : {}),
                 labelVi: matchedOpt.labelVi || matchedOpt.name || selLabel,
-                ...(matchedOpt.labelEn ? { labelEn: matchedOpt.labelEn } : {}),
+                ...(matchedOpt.labelEn ? { labelEn: matchedOpt.labelEn } : selLabelEn ? { labelEn: selLabelEn } : {}),
                 priceDelta: delta,
+              });
+            } else {
+              // Option not defined in DB ProductOptionGroup: preserve label & safely sanitize non-negative delta
+              const safeFallbackDelta =
+                typeof sel === 'object' && sel !== null
+                  ? Math.max(0, Math.min(500000, Math.round(Number(sel.priceDelta) || 0)))
+                  : 0;
+              optionsDelta += safeFallbackDelta;
+              verifiedOptions.push({
+                ...(selGroupId ? { groupId: selGroupId } : {}),
+                labelVi: selLabel,
+                ...(selLabelEn ? { labelEn: selLabelEn } : {}),
+                priceDelta: safeFallbackDelta,
               });
             }
           }
@@ -316,12 +352,22 @@ export async function POST(req: NextRequest) {
         subtotal += lineTotal;
         costTotal += costPrice * qty;
 
-        const storedSelectedOptions =
-          verifiedOptions.length > 0
-            ? verifiedOptions
-            : matchedVariantName
-            ? [{ labelVi: matchedVariantName, priceDelta: 0 }]
-            : reqItem.selectedOptions || null;
+        const storedSelectedOptions = (() => {
+          const list: NormalizedSelectedOption[] = [];
+          if (matchedVariantName) {
+            const alreadyIncluded = verifiedOptions.some(
+              (o) => o.labelVi.trim().toLowerCase() === matchedVariantName!.trim().toLowerCase()
+            );
+            if (!alreadyIncluded) {
+              list.push({ labelVi: matchedVariantName, priceDelta: 0 });
+            }
+          }
+          if (verifiedOptions.length > 0) {
+            list.push(...verifiedOptions);
+          }
+          if (list.length > 0) return list;
+          return reqItem.selectedOptions || null;
+        })();
 
         orderItemsData.push({
           menuItemId: menu.id,

@@ -46,8 +46,8 @@ export async function GET(req: NextRequest) {
       cs = await prisma.commerceSettings.create({
         data: {
           id: 'commerce-settings',
-          commerceEnabled: false,
-          enableCustomerPortal: false,
+          commerceEnabled: true,
+          enableCustomerPortal: true,
           enableNewsletter: false,
           enableQuickSupportWidget: true,
           enableSupportHotline: true,

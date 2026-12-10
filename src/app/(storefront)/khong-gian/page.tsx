@@ -11,6 +11,7 @@ import {
   UtensilsCrossed,
   BookOpen,
   Phone,
+  Camera,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { SpatialPlate } from '@/types';
@@ -59,8 +60,16 @@ function PlateCard({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
-      className="group relative bg-white dark:bg-forest-900 rounded-[6px] border terroir-rule overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow duration-200 cursor-pointer flex flex-col justify-between h-full"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      className="group relative bg-white dark:bg-forest-900 rounded-2xl border terroir-rule overflow-hidden shadow-subtle hover:shadow-elevated hover:border-accent-botanical/50 transition-all duration-200 cursor-pointer flex flex-col justify-between h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-botanical"
     >
       <div className={`relative w-full ${aspectClass} overflow-hidden bg-moss-soft border-b terroir-rule`}>
         <img
@@ -72,34 +81,37 @@ function PlateCard({
           className="w-full h-full object-cover block opacity-100 group-hover:scale-105 transition-transform duration-300 ease-out"
         />
 
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/35 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
 
-        <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-[4px] text-xs font-mono font-bold text-white border border-white/15 shadow-sm z-10">
+        <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-md text-xs font-mono uppercase font-bold text-white border border-white/20 shadow-sm z-10">
           {plate.id}
         </div>
 
-        <div className="absolute top-3 right-3 p-1.5 bg-black/70 backdrop-blur-md rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-sm z-10">
+        <div className="absolute top-3 right-3 p-2 bg-black/75 backdrop-blur-md rounded-full text-white opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-sm z-10 border border-white/15">
           <Maximize2 className="w-4 h-4 text-emerald-300" />
         </div>
 
         <div className="absolute bottom-3 left-3 right-3 flex items-center gap-1.5 text-sm font-sans text-white z-10">
           <MapPin className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0" />
-          <span className="truncate">{location}</span>
+          <span className="truncate font-medium">{location}</span>
         </div>
       </div>
 
-      <div className="p-5 space-y-2 bg-white dark:bg-forest-900">
-        <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-semibold">
-          {chapter}
+      <div className="p-5 space-y-2 bg-white dark:bg-forest-900 flex-1 flex flex-col justify-between">
+        <div className="space-y-1.5">
+          <div className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-semibold">
+            {chapter}
+          </div>
+          <h3 className="font-serif text-lg font-bold text-ink-primary group-hover:text-accent-botanical transition-colors line-clamp-1">
+            {title}
+          </h3>
+          <p className="text-sm text-ink-muted leading-relaxed line-clamp-3 font-sans">
+            {description}
+          </p>
         </div>
-        <h3 className="font-serif text-lg font-bold text-ink-primary line-clamp-1">
-          {title}
-        </h3>
-        <p className="text-sm text-ink-muted leading-relaxed line-clamp-3 font-sans">
-          {description}
-        </p>
-        <span className="text-sm font-sans text-accent-botanical dark:text-emerald-300 font-medium block pt-1 group-hover:underline">
-          {isEn ? 'Enlarge Plate →' : 'Phóng to chi tiết →'}
+        <span className="text-sm font-sans text-accent-botanical font-semibold inline-flex items-center gap-1 pt-2 group-hover:underline">
+          <span>{isEn ? 'Enlarge plate' : 'Phóng to chi tiết'}</span>
+          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
     </div>
@@ -109,6 +121,7 @@ function PlateCard({
 export default function KhongGianPage() {
   const { data, content, openLightbox, language } = useApp();
   const c = content || data.content;
+  const s = data.settings;
   const isEn = language === 'en';
 
   const [selectedChapter, setSelectedChapter] = useState<number | 'all'>('all');
@@ -117,10 +130,18 @@ export default function KhongGianPage() {
   const maxFig = `FIG. ${String(totalCount).padStart(2, '0')}`;
   const ch4Range = totalCount >= 24 ? `FIG. 24 – ${String(totalCount).padStart(2, '0')}` : `FIG. 01 – ${String(totalCount).padStart(2, '0')}`;
 
-  const spaceEyebrow = isEn && c?.spaceEyebrowEn ? c.spaceEyebrowEn : (c?.spaceEyebrow || (isEn ? `SPATIAL GALLERY • FIG. 01 TO ${maxFig}` : `BỘ SƯU TẬP KHÔNG GIAN • FIG. 01 ĐẾN ${maxFig}`));
-  const spaceTitle = isEn && c?.spaceTitleEn ? c.spaceTitleEn : (c?.spaceTitle || (isEn ? `${totalCount} Streamside Spatial Plates` : `${totalCount} Bản Khắc Không Gian Bên Bờ Suối Mát`));
-  const spaceSubtitle = isEn && c?.spaceSubtitleEn ? c.spaceSubtitleEn : (c?.spaceSubtitle || (isEn ? '“Where each rustic frame captures the quiet poetry of flowing water and wax plant canopies”' : '“Nơi mỗi góc quán mộc mạc ghi lại vẻ đẹp tĩnh lặng của làn nước suối và vòm lá Cẩm Cù”'));
-  const spaceIntro = isEn && c?.spaceIntroEn ? c.spaceIntroEn : (c?.spaceIntro || (isEn ? `Explore all ${totalCount} curated visual plates of Cẩm Cù House organized across 4 chapters. Click any frame to inspect details, botanical coordinates, and high-resolution imagery in full-screen lightbox.` : `Khám phá trọn vẹn ${totalCount} bản khắc thị giác của Cẩm Cù House qua 4 chương không gian. Nhấn vào bất kỳ tấm hình nào để xem chi tiết tọa độ, câu chuyện thực vật và chế độ phóng to toàn màn hình.`));
+  const spaceEyebrow = isEn && c?.spaceEyebrowEn
+    ? c.spaceEyebrowEn
+    : (c?.spaceEyebrow || (isEn ? `SPATIAL GALLERY • FIG. 01 TO ${maxFig}` : `BỘ SƯU TẬP KHÔNG GIAN • FIG. 01 ĐẾN ${maxFig}`));
+  const spaceTitle = isEn && c?.spaceTitleEn
+    ? c.spaceTitleEn
+    : (c?.spaceTitle || (isEn ? `${totalCount} Streamside Spatial Plates` : `${totalCount} Bản Khắc Không Gian Bên Bờ Suối Mát`));
+  const spaceSubtitle = isEn && c?.spaceSubtitleEn
+    ? c.spaceSubtitleEn
+    : (c?.spaceSubtitle || (isEn ? '“Where each rustic frame captures the quiet poetry of flowing water and wax plant canopies”' : '“Nơi mỗi góc quán mộc mạc ghi lại vẻ đẹp tĩnh lặng của làn nước suối và vòm lá Cẩm Cù”'));
+  const spaceIntro = isEn && c?.spaceIntroEn
+    ? c.spaceIntroEn
+    : (c?.spaceIntro || (isEn ? `Explore all ${totalCount} curated visual plates of Cẩm Cù House organized across 4 chapters. Click any frame to inspect details, botanical coordinates, and high-resolution imagery in full-screen lightbox.` : `Khám phá trọn vẹn ${totalCount} bản khắc thị giác của Cẩm Cù House qua 4 chương không gian. Nhấn vào bất kỳ tấm hình nào để xem chi tiết tọa độ, câu chuyện thực vật và chế độ phóng to toàn màn hình.`));
 
   const chapters = isEn
     ? [
@@ -246,19 +267,26 @@ export default function KhongGianPage() {
 
   // 1. Header
   const renderHeader = () => (
-    <section key="header" className="relative overflow-hidden py-14 sm:py-20 border-b border-forest-200 dark:border-forest-700 bg-paper">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+    <section
+      key="header"
+      className="relative overflow-hidden py-12 sm:py-18 border-b border-forest-200/70 dark:border-forest-700/60 bg-paper"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-8">
         <div className="max-w-3xl space-y-4">
-          <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical font-semibold flex items-center gap-2">
-            <span className="w-8 h-px bg-accent-botanical" />
-            <span>{spaceEyebrow}</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-xs uppercase tracking-wider font-semibold bg-moss-soft border terroir-rule text-accent-earth">
+              11.99° N · 107.69° E
+            </span>
+            <span className="text-xs font-mono uppercase tracking-widest text-accent-botanical font-semibold">
+              {spaceEyebrow}
+            </span>
           </div>
 
-          <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-ink-primary leading-tight">
+          <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-ink-primary leading-[1.06]">
             {spaceTitle}
           </h1>
 
-          <p className="font-serif text-lg sm:text-xl text-accent-earth italic">
+          <p className="font-serif text-lg sm:text-xl text-accent-earth italic border-l-2 border-accent-earth/70 pl-4">
             {spaceSubtitle}
           </p>
 
@@ -266,259 +294,350 @@ export default function KhongGianPage() {
             {spaceIntro}
           </p>
 
-          {c?.spaceHeroBanner && (
-            <div className="pt-4">
-              <div className="w-full aspect-[21/9] sm:aspect-[24/9] rounded-3xl overflow-hidden border border-forest-200 dark:border-forest-700 shadow-elevated bg-forest-100 dark:bg-forest-900">
-                <img
-                  src={c.spaceHeroBanner}
-                  alt={spaceTitle}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-
-  // 2. Experience Zones
-  const renderZones = () => (
-    <section key="zones" className="py-16 sm:py-20 px-4 sm:px-8 max-w-7xl mx-auto border-b border-forest-200/60 dark:border-forest-700/50 bg-forest-50/30 dark:bg-forest-950/20">
-      <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-        <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical font-semibold flex items-center justify-center gap-2">
-          <Sparkles className="w-4 h-4 text-accent-botanical" />
-          <span>{isEn ? '4 BOTANICAL EXPERIENCE ZONES' : '4 PHÂN KHU TRẢI NGHIỆM ĐẶC TRƯNG'}</span>
-        </div>
-        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
-          {isEn ? 'Discover Your Favorite Corner' : 'Lựa Chọn Góc Quán Yêu Thích Của Bạn'}
-        </h2>
-      </div>
-
-      {zonesLayout === 'alternating' ? (
-        <div className="space-y-8">
-          {zones.map((zone: any, idx: number) => {
-            const name = isEn && zone.nameEn ? zone.nameEn : zone.nameVi;
-            const desc = isEn && zone.descEn ? zone.descEn : zone.descVi;
-            const highlight = isEn && zone.highlightEn ? zone.highlightEn : zone.highlightVi;
-            const isReversed = idx % 2 === 1;
-
-            return (
-              <div
-                key={zone.id || idx}
-                className="bg-white dark:bg-forest-900 rounded-3xl border border-forest-200 dark:border-forest-700 overflow-hidden shadow-subtle grid grid-cols-1 lg:grid-cols-12 items-stretch"
-              >
-                <div className={`relative aspect-[16/10] lg:aspect-auto lg:min-h-[260px] lg:col-span-6 overflow-hidden bg-forest-100 dark:bg-forest-800 ${isReversed ? 'lg:order-2' : 'lg:order-1'}`}>
-                  <img
-                    src={zone.imageUrl || `/uploads/gallery/fig-${String(idx * 7 + 1).padStart(2, '0')}.jpg`}
-                    alt={name}
-                    onError={(e) => {
-                      e.currentTarget.src = '/uploads/gallery/fig-01.jpg';
-                    }}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className={`p-6 sm:p-10 lg:col-span-6 flex flex-col justify-center space-y-3 ${isReversed ? 'lg:order-1' : 'lg:order-2'}`}>
-                  <span className="text-xs font-mono uppercase tracking-wider text-accent-botanical font-bold">
-                    0{idx + 1} · {highlight}
-                  </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
-                    {name}
-                  </h3>
-                  <p className="text-sm sm:text-base text-ink-muted leading-relaxed font-sans">
-                    {desc}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {zones.map((zone: any, idx: number) => {
-            const name = isEn && zone.nameEn ? zone.nameEn : zone.nameVi;
-            const desc = isEn && zone.descEn ? zone.descEn : zone.descVi;
-            const highlight = isEn && zone.highlightEn ? zone.highlightEn : zone.highlightVi;
-
-            return (
-              <div key={zone.id || idx} className="bg-white dark:bg-forest-900 rounded-2xl border border-forest-200 dark:border-forest-700 overflow-hidden shadow-subtle flex flex-col justify-between">
-                <div className="relative aspect-[16/10] overflow-hidden bg-forest-100 dark:bg-forest-800">
-                  <img
-                    src={zone.imageUrl || `/uploads/gallery/fig-${String(idx * 7 + 1).padStart(2, '0')}.jpg`}
-                    alt={name}
-                    onError={(e) => {
-                      e.currentTarget.src = '/uploads/gallery/fig-01.jpg';
-                    }}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="p-6 space-y-2">
-                  <span className="text-sm font-sans text-accent-botanical font-semibold block">
-                    {highlight}
-                  </span>
-                  <h3 className="font-serif text-xl font-bold text-ink-primary">
-                    {name}
-                  </h3>
-                  <p className="text-sm text-ink-muted leading-relaxed font-sans">
-                    {desc}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
-  );
-
-  // 3. Main Spatial Gallery
-  const renderGallery = () => (
-    <section key="gallery" className="py-14 sm:py-20 px-4 sm:px-8 max-w-7xl mx-auto">
-      {/* Chapter Filter Controls */}
-      <div className="space-y-6 mb-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-1">
-            <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical font-semibold flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{isEn ? 'FILTER BY CHAPTER' : 'PHÂN LOẠI THEO CHƯƠNG'}</span>
-            </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
-              {isEn ? 'Curated Visual Journey' : 'Hành Trình Khám Phá Thị Giác'}
-            </h2>
-          </div>
-
-          {/* Chapter Filter Tabs */}
-          {c?.showSpaceFilterBar !== false && (
-          <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-forest-900 p-1.5 rounded-2xl border border-forest-200 dark:border-forest-700 shadow-subtle">
-            <button
-              onClick={() => setSelectedChapter('all')}
-              className={`px-3.5 py-2 rounded-xl text-sm font-sans font-medium transition-colors ${
-                selectedChapter === 'all'
-                  ? 'bg-accent-botanical text-white font-semibold'
-                  : 'text-ink-muted hover:text-ink-primary'
-              }`}
+          {/* Quick Navigation Pills */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <a
+              href="#space-zones"
+              className="px-3.5 py-1.5 rounded-full bg-white dark:bg-forest-900 border terroir-rule text-sm font-sans font-medium text-ink-primary hover:border-accent-botanical hover:text-accent-botanical transition-colors"
             >
-              {isEn ? `All (${totalCount} Plates)` : `Tất cả (${totalCount} Plates)`}
-            </button>
-            {chapters.map((ch) => {
-              const isChActive = selectedChapter === ch.id;
-              return (
-                <button
-                  key={ch.id}
-                  onClick={() => setSelectedChapter(ch.id)}
-                  className={`px-3 py-2 rounded-xl text-sm font-sans font-medium transition-colors ${
-                    isChActive
-                      ? 'bg-accent-botanical text-white font-semibold'
-                      : 'text-ink-muted hover:text-ink-primary'
-                  }`}
-                >
-                  {isEn ? `Chapter ${ch.id}` : `Chương ${ch.id}`} ({ch.range})
-                </button>
-              );
-            })}
+              {isEn ? '4 Eco Zones' : '4 Phân khu sinh thái'}
+            </a>
+            <a
+              href="#space-gallery"
+              className="px-3.5 py-1.5 rounded-full bg-white dark:bg-forest-900 border terroir-rule text-sm font-sans font-medium text-ink-primary hover:border-accent-botanical hover:text-accent-botanical transition-colors"
+            >
+              {isEn ? `${totalCount} Visual Plates` : `${totalCount} Bản khắc thị giác`}
+            </a>
+            <Link
+              href={isEn ? '/en/menu' : '/thuc-don'}
+              className="px-3.5 py-1.5 rounded-full bg-accent-botanical text-white text-sm font-sans font-semibold hover:bg-forest-800 transition-colors"
+            >
+              {isEn ? '67-Item Menu →' : 'Thực đơn 67 món →'}
+            </Link>
           </div>
-          )}
         </div>
 
-        {/* Active Chapter Overview Banner */}
-        {selectedChapter !== 'all' && (
-          <div className="p-4 sm:p-5 bg-forest-50 dark:bg-forest-950 rounded-2xl border border-forest-200 dark:border-forest-700 text-sm text-ink-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <span className="font-sans font-bold text-accent-botanical uppercase">
-                {chapters.find((c) => c.id === selectedChapter)?.title}
+        {c?.spaceHeroBanner && (
+          <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-3xl overflow-hidden border terroir-rule shadow-elevated bg-moss-soft">
+            <img
+              src={c.spaceHeroBanner}
+              alt={spaceTitle}
+              className="w-full h-full object-cover"
+              loading="eager"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+            <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-wrap items-end justify-between gap-3 text-white">
+              <div className="space-y-1">
+                <span className="text-xs font-mono uppercase tracking-wider text-emerald-300 font-bold">
+                  {isEn ? 'STREAMSIDE SANCTUARY PANORAMA' : 'TOÀN CẢNH KHÔNG GIAN BÊN SUỐI'}
+                </span>
+                <p className="font-serif text-lg sm:text-2xl font-bold text-white">
+                  {isEn
+                    ? '18 Stream-View Tables · 4 Natural Botanical Zones'
+                    : '18 Bàn View Suối Tự Nhiên · 4 Phân Khu Sinh Thái'}
+                </p>
+              </div>
+              <span className="px-3 py-1.5 rounded-lg bg-black/70 backdrop-blur-md border border-white/20 text-xs font-mono uppercase text-white">
+                FIG. 01 – {maxFig}
               </span>
-              <p className="font-serif italic text-ink-primary">
-                {chapters.find((c) => c.id === selectedChapter)?.desc}
-              </p>
             </div>
-            <span className="font-sans text-ink-muted text-sm self-start sm:self-auto bg-white dark:bg-forest-900 px-3 py-1 rounded-lg border border-forest-200 dark:border-forest-700">
-              {chapters.find((c) => c.id === selectedChapter)?.range}
-            </span>
           </div>
         )}
       </div>
+    </section>
+  );
 
-      {/* Grid / Masonry of Plates */}
-      {galleryLayout === 'grid-3' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {filteredPlates.map((plate) => (
-            <PlateCard
-              key={plate.id}
-              plate={plate}
-              onOpen={() => openLightbox(plate)}
-              isEn={isEn}
-              aspectClass="aspect-[3/2]"
-            />
-          ))}
+  // 2. Experience Zones (Respects space-zones: alternating | grid)
+  const renderZones = () => (
+    <section
+      id="space-zones"
+      key="zones"
+      className="py-16 sm:py-24 bg-moss-soft/45 dark:bg-forest-950/40 border-b border-forest-200/60 dark:border-forest-700/50"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
+          <div className="text-xs font-mono uppercase tracking-widest text-accent-botanical font-semibold flex items-center justify-center gap-2">
+            <Sparkles className="w-4 h-4 text-accent-botanical" />
+            <span>{isEn ? '4 BOTANICAL EXPERIENCE ZONES' : '4 PHÂN KHU TRẢI NGHIỆM ĐẶC TRƯNG'}</span>
+          </div>
+          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
+            {isEn ? 'Discover Your Favorite Corner' : 'Lựa Chọn Góc Quán Yêu Thích Của Bạn'}
+          </h2>
         </div>
-      ) : (
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 sm:gap-8 space-y-6 sm:space-y-8">
-          {filteredPlates.map((plate, idx) => (
-            <div key={plate.id} className="break-inside-avoid">
+
+        {zonesLayout === 'alternating' ? (
+          <div className="space-y-8">
+            {zones.map((zone: any, idx: number) => {
+              const name = isEn && zone.nameEn ? zone.nameEn : zone.nameVi;
+              const desc = isEn && zone.descEn ? zone.descEn : zone.descVi;
+              const highlight = isEn && zone.highlightEn ? zone.highlightEn : zone.highlightVi;
+              const isReversed = idx % 2 === 1;
+
+              return (
+                <div
+                  key={zone.id || idx}
+                  className="group bg-white dark:bg-forest-900 rounded-3xl border terroir-rule overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow grid grid-cols-1 lg:grid-cols-12 items-stretch"
+                >
+                  <div
+                    className={`relative aspect-[16/10] lg:aspect-auto lg:min-h-[280px] lg:col-span-6 overflow-hidden bg-moss-soft ${
+                      isReversed ? 'lg:order-2' : 'lg:order-1'
+                    }`}
+                  >
+                    <img
+                      src={zone.imageUrl || `/uploads/gallery/fig-${String(idx * 7 + 1).padStart(2, '0')}.jpg`}
+                      alt={name}
+                      onError={(e) => {
+                        e.currentTarget.src = '/uploads/gallery/fig-01.jpg';
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/15 pointer-events-none" />
+                    <span className="absolute top-4 left-4 px-3 py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/20 text-xs font-mono uppercase font-bold text-emerald-300">
+                      ZONE 0{idx + 1}
+                    </span>
+                  </div>
+                  <div
+                    className={`p-6 sm:p-10 lg:col-span-6 flex flex-col justify-center space-y-3 ${
+                      isReversed ? 'lg:order-1' : 'lg:order-2'
+                    }`}
+                  >
+                    <span className="text-xs font-mono uppercase tracking-wider text-accent-earth font-bold">
+                      0{idx + 1} · {highlight}
+                    </span>
+                    <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
+                      {name}
+                    </h3>
+                    <p className="text-sm sm:text-base text-ink-muted leading-relaxed font-sans">
+                      {desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {zones.map((zone: any, idx: number) => {
+              const name = isEn && zone.nameEn ? zone.nameEn : zone.nameVi;
+              const desc = isEn && zone.descEn ? zone.descEn : zone.descVi;
+              const highlight = isEn && zone.highlightEn ? zone.highlightEn : zone.highlightVi;
+
+              return (
+                <div
+                  key={zone.id || idx}
+                  className="group bg-white dark:bg-forest-900 rounded-2xl border terroir-rule overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow flex flex-col justify-between"
+                >
+                  <div className="relative aspect-[16/10] overflow-hidden bg-moss-soft">
+                    <img
+                      src={zone.imageUrl || `/uploads/gallery/fig-${String(idx * 7 + 1).padStart(2, '0')}.jpg`}
+                      alt={name}
+                      onError={(e) => {
+                        e.currentTarget.src = '/uploads/gallery/fig-01.jpg';
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/20 text-xs font-mono uppercase font-bold text-emerald-300">
+                      ZONE 0{idx + 1}
+                    </span>
+                  </div>
+                  <div className="p-6 space-y-2">
+                    <span className="text-xs font-mono uppercase tracking-wider text-accent-earth font-bold block">
+                      {highlight}
+                    </span>
+                    <h3 className="font-serif text-xl font-bold text-ink-primary">
+                      {name}
+                    </h3>
+                    <p className="text-sm text-ink-muted leading-relaxed font-sans">
+                      {desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
+  // 3. Main Spatial Gallery (Respects space-gallery: masonry | grid-3)
+  const renderGallery = () => (
+    <section id="space-gallery" key="gallery" className="py-16 sm:py-24 bg-paper">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+        {/* Chapter Filter Controls */}
+        <div className="space-y-6 mb-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-1.5">
+              <div className="text-xs font-mono uppercase tracking-widest text-accent-botanical font-semibold flex items-center gap-2">
+                <Camera className="w-3.5 h-3.5" />
+                <span>{isEn ? 'FILTER BY CHAPTER' : 'PHÂN LOẠI THEO CHƯƠNG'}</span>
+              </div>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
+                {isEn ? 'Curated Visual Journey' : 'Hành Trình Khám Phá Thị Giác'}
+              </h2>
+            </div>
+
+            {/* Chapter Filter Tabs */}
+            {c?.showSpaceFilterBar !== false && (
+              <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-forest-900 p-1.5 rounded-2xl border terroir-rule shadow-subtle">
+                <button
+                  type="button"
+                  onClick={() => setSelectedChapter('all')}
+                  className={`px-3.5 py-2 rounded-xl text-sm font-sans font-semibold transition-colors ${
+                    selectedChapter === 'all'
+                      ? 'bg-accent-botanical text-white shadow-sm'
+                      : 'text-ink-muted hover:text-ink-primary'
+                  }`}
+                >
+                  {isEn ? `All (${totalCount})` : `Tất cả (${totalCount})`}
+                </button>
+                {chapters.map((ch) => {
+                  const isChActive = selectedChapter === ch.id;
+                  return (
+                    <button
+                      type="button"
+                      key={ch.id}
+                      onClick={() => setSelectedChapter(ch.id)}
+                      className={`px-3 py-2 rounded-xl text-sm font-sans font-medium transition-colors ${
+                        isChActive
+                          ? 'bg-accent-botanical text-white font-semibold shadow-sm'
+                          : 'text-ink-muted hover:text-ink-primary'
+                      }`}
+                    >
+                      {isEn ? `Ch. ${ch.id}` : `Chương ${ch.id}`} ({ch.range})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Active Chapter Overview Banner */}
+          {selectedChapter !== 'all' && (
+            <div className="p-5 bg-moss-soft/75 dark:bg-forest-900 rounded-2xl border terroir-rule text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <span className="font-mono text-xs font-bold text-accent-botanical uppercase tracking-wider">
+                  {chapters.find((ch) => ch.id === selectedChapter)?.title}
+                </span>
+                <p className="font-serif italic text-base text-ink-primary">
+                  {chapters.find((ch) => ch.id === selectedChapter)?.desc}
+                </p>
+              </div>
+              <span className="font-mono text-xs uppercase font-bold text-ink-primary self-start sm:self-auto bg-white dark:bg-forest-950 px-3 py-1.5 rounded-lg border terroir-rule">
+                {chapters.find((ch) => ch.id === selectedChapter)?.range}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Grid / Masonry of Plates */}
+        {galleryLayout === 'grid-3' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+            {filteredPlates.map((plate) => (
               <PlateCard
+                key={plate.id}
                 plate={plate}
                 onOpen={() => openLightbox(plate)}
                 isEn={isEn}
-                aspectClass={idx % 3 === 0 ? 'aspect-[4/5]' : idx % 3 === 1 ? 'aspect-[4/3]' : 'aspect-[3/4]'}
+                aspectClass="aspect-[3/2]"
               />
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        ) : (
+          <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 sm:gap-7 space-y-6 sm:space-y-7">
+            {filteredPlates.map((plate, idx) => (
+              <div key={plate.id} className="break-inside-avoid">
+                <PlateCard
+                  plate={plate}
+                  onOpen={() => openLightbox(plate)}
+                  isEn={isEn}
+                  aspectClass={idx % 3 === 0 ? 'aspect-[4/5]' : idx % 3 === 1 ? 'aspect-[4/3]' : 'aspect-[3/4]'}
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
-      {/* Quick Navigation CTAs */}
-      <div className="mt-16 text-center flex flex-wrap items-center justify-center gap-4">
-        <Link
-          href={isEn ? '/en/about' : '/gioi-thieu'}
-          prefetch={true}
-          className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-sm font-sans font-bold hover:bg-forest-50 dark:hover:bg-forest-800 border border-forest-200 dark:border-forest-700 transition-colors shadow-subtle flex items-center gap-2"
-        >
-          <BookOpen className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
-          <span>{isEn ? 'Read Sanctuary Story & Origins' : 'Tìm hiểu Câu chuyện Cội Nguồn'}</span>
-        </Link>
-        <Link
-          href={isEn ? '/en/menu' : '/thuc-don'}
-          prefetch={true}
-          className="px-6 py-3.5 bg-accent-botanical text-white rounded-xl text-sm font-sans font-bold hover:bg-forest-800 transition-colors shadow-subtle flex items-center gap-2"
-        >
-          <UtensilsCrossed className="w-4 h-4" />
-          <span>{isEn ? 'Explore Botanical Menu (~67 Items)' : 'Khám phá Thực đơn (~67 món)'}</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-        <Link
-          href={isEn ? '/en/contact' : '/lien-he'}
-          prefetch={true}
-          className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-sm font-sans font-bold hover:bg-forest-50 dark:hover:bg-forest-800 border border-forest-200 dark:border-forest-700 transition-colors shadow-subtle flex items-center gap-2"
-        >
-          <Compass className="w-4 h-4 text-accent-botanical dark:text-emerald-300" />
-          <span>{isEn ? 'Get Directions on Google Maps' : 'Chỉ đường Google Maps đến quán'}</span>
-        </Link>
+        {/* Quick Navigation CTAs */}
+        <div className="mt-16 text-center flex flex-wrap items-center justify-center gap-3.5">
+          <Link
+            href={isEn ? '/en/about' : '/gioi-thieu'}
+            prefetch={true}
+            className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-sm font-sans font-semibold hover:border-accent-botanical border terroir-rule transition-colors shadow-subtle inline-flex items-center gap-2"
+          >
+            <BookOpen className="w-4 h-4 text-accent-botanical" />
+            <span>{isEn ? 'Read Sanctuary Story & Origins' : 'Tìm hiểu Câu chuyện Cội Nguồn'}</span>
+          </Link>
+          <Link
+            href={isEn ? '/en/menu' : '/thuc-don'}
+            prefetch={true}
+            className="px-6 py-3.5 bg-accent-botanical text-white rounded-xl text-sm font-sans font-semibold hover:bg-forest-800 transition-colors shadow-subtle inline-flex items-center gap-2"
+          >
+            <UtensilsCrossed className="w-4 h-4" />
+            <span>{isEn ? 'Explore Botanical Menu (67 Items)' : 'Khám phá Thực đơn (67 món)'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href={isEn ? '/en/contact' : '/lien-he'}
+            prefetch={true}
+            className="px-6 py-3.5 bg-white dark:bg-forest-900 text-ink-primary rounded-xl text-sm font-sans font-semibold hover:border-accent-botanical border terroir-rule transition-colors shadow-subtle inline-flex items-center gap-2"
+          >
+            <Compass className="w-4 h-4 text-accent-botanical" />
+            <span>{isEn ? 'Get Directions on Google Maps' : 'Chỉ đường Google Maps đến quán'}</span>
+          </Link>
+        </div>
       </div>
     </section>
   );
 
   // 4. Booking Banner CTA
   const renderCta = () => (
-    <section key="cta" className="py-16 sm:py-20 px-4 sm:px-8 max-w-7xl mx-auto border-t border-forest-200/60 dark:border-forest-700/50">
-      <div className="p-8 sm:p-12 rounded-3xl bg-forest-900 text-white shadow-elevated flex flex-col md:flex-row items-center justify-between gap-8">
-        <div className="space-y-3 max-w-2xl">
-          <span className="text-xs font-sans uppercase tracking-widest text-emerald-300 font-semibold inline-block">
-            {isEn ? 'GROUP VISITS & SANCTUARY INQUIRY' : 'LIÊN HỆ ĐOÀN ĐÔNG & GHÉ THĂM'}
-          </span>
-          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white">
-            {isEn ? (c?.spaceCtaTitleEn || 'Planning a Group Visit or Streamside Photoshoot?') : (c?.spaceCtaTitle || 'Bạn Muốn Ghé Thăm Theo Đoàn Hoặc Chụp Ảnh Bên Suối?')}
-          </h2>
-          <p className="text-sm text-forest-200/90 leading-relaxed font-sans">
-            {isEn ? (c?.spaceCtaDescEn || 'Our natural open sanctuary is ready to welcome you. Contact our hotline for the best preparation.') : (c?.spaceCtaDesc || 'Không gian mở tự nhiên sẵn sàng chào đón bạn. Hãy liên hệ Hotline để quán chuẩn bị chu đáo nhất.')}
-          </p>
-        </div>
+    <section
+      key="cta"
+      className="py-16 sm:py-20 bg-moss-soft/45 dark:bg-forest-950/40 border-t border-forest-200/60 dark:border-forest-700/50"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="p-8 sm:p-12 rounded-3xl bg-[#16231B] dark:bg-[#17221B] text-white border border-white/10 shadow-elevated flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+          <div className="space-y-3 max-w-2xl">
+            <span className="text-xs font-mono uppercase tracking-widest text-emerald-300 font-semibold inline-block">
+              {isEn ? 'GROUP VISITS & SANCTUARY INQUIRY' : 'LIÊN HỆ ĐOÀN ĐÔNG & GHÉ THĂM'}
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white leading-tight">
+              {isEn
+                ? (c?.spaceCtaTitleEn || 'Planning a Group Visit or Streamside Photoshoot?')
+                : (c?.spaceCtaTitle || 'Bạn Muốn Ghé Thăm Theo Đoàn Hoặc Chụp Ảnh Bên Suối?')}
+            </h2>
+            <p className="text-sm sm:text-base text-[#DCE6DF] leading-relaxed font-sans">
+              {isEn
+                ? (c?.spaceCtaDescEn || 'Our natural open sanctuary is ready to welcome you. Contact our hotline for the best preparation.')
+                : (c?.spaceCtaDesc || 'Không gian mở tự nhiên sẵn sàng chào đón bạn. Hãy liên hệ Hotline để quán chuẩn bị chu đáo nhất.')}
+            </p>
+          </div>
 
-        <a href="tel:0382851688" className="shrink-0">
-          <MagneticButton className="px-8 py-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl text-sm font-sans font-bold shadow-float flex items-center gap-2.5">
-            <Phone className="w-4 h-4" />
-            <span>{isEn ? (c?.spaceCtaBtnTextEn || 'Call Hotline 038 285 1688') : (c?.spaceCtaBtnText || 'Liên Hệ Hotline 038 285 1688')}</span>
-          </MagneticButton>
-        </a>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a href="tel:0382851688">
+              <MagneticButton className="px-6 py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-sans font-bold shadow-float flex items-center gap-2">
+                <Phone className="w-4 h-4" />
+                <span>
+                  {isEn
+                    ? (c?.spaceCtaBtnTextEn || 'Call Hotline 038 285 1688')
+                    : (c?.spaceCtaBtnText || 'Hotline: 038 285 1688')}
+                </span>
+              </MagneticButton>
+            </a>
+            <a
+              href={s.links.googleMaps}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white border border-white/25 rounded-xl text-sm font-sans font-semibold transition-colors inline-flex items-center gap-2"
+            >
+              <Compass className="w-4 h-4 text-emerald-300" />
+              <span>{isEn ? 'Google Maps' : 'Chỉ đường Maps'}</span>
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   );

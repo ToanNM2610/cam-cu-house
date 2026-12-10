@@ -8,8 +8,8 @@ import { POPULAR_BANKS } from '@/lib/vietqr';
 export default function AdminDualModeSettings() {
   const { refreshData } = useApp();
   const [form, setForm] = useState<any>({
-    commerceEnabled: false,
-    enableCustomerPortal: false,
+    commerceEnabled: true,
+    enableCustomerPortal: true,
     enableDelivery: true,
     enablePickup: true,
     enableDineInBbq: true,
@@ -78,6 +78,15 @@ export default function AdminDualModeSettings() {
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success !== false) {
         setSaved(true);
+        try {
+          if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+            const ch = new BroadcastChannel('camcu_cms_sync');
+            ch.postMessage({ type: 'settings' });
+            ch.close();
+          }
+        } catch {
+          // ignore broadcast errors
+        }
         await load();
         await refreshData();
         setTimeout(() => setSaved(false), 3000);
@@ -151,7 +160,7 @@ export default function AdminDualModeSettings() {
         <Toggle
           field="commerceEnabled"
           label="Bật bán hàng online (commerceEnabled)"
-          desc="Khi TẮT (Giai đoạn 1): ẩn sạch Giỏ hàng, + Thêm vào giỏ, Thanh toán trên camcuhouse.online."
+          desc="Khi TẮT: ẩn Giỏ hàng, + Thêm vào giỏ, Thanh toán trên camcuhouse.online (chuyển về chế độ giới thiệu)."
         />
         <Toggle
           field="enableCustomerPortal"
@@ -238,9 +247,36 @@ export default function AdminDualModeSettings() {
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <QrCode className="w-4 h-4 text-emerald-700" />
-          <span>3. Cấu hình VietQR, Thanh toán &amp; Thuế VAT</span>
+          <span>3. Hình thức nhận hàng, Phương thức Thanh toán, VietQR &amp; Thuế VAT</span>
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <Toggle
+            field="enableDelivery"
+            label="Giao hàng tận nơi (Delivery)"
+            desc="Cho phép chọn khu vực giao hàng tại Gia Nghĩa."
+          />
+          <Toggle
+            field="enablePickup"
+            label="Đặt trước & Tự đến lấy (Pickup)"
+            desc="Khách đặt trước và ghé quán nhận trực tiếp."
+          />
+          <Toggle
+            field="enableDineInBbq"
+            label="Dùng tại quán / Tiệc BBQ suối"
+            desc="Đặt món dùng tại bàn hoặc tiệc BBQ bên suối."
+          />
+          <Toggle
+            field="enableCod"
+            label="Thanh toán tiền mặt (COD)"
+            desc="Thu tiền khi giao hàng hoặc tại quầy quán."
+          />
+          <Toggle
+            field="enableVietQr"
+            label="Chuyển khoản nhanh VietQR"
+            desc="Tạo mã QR chuyển khoản tự động kèm mã đơn."
+          />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-2 border-t border-slate-100">
           <div>
             <label htmlFor="dual-bank-id" className="block font-mono text-slate-600 mb-1">Ngân hàng VietQR</label>
             <select

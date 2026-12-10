@@ -8,8 +8,8 @@ export async function getCommerceModeFlags() {
       prisma.siteSettings.findUnique({ where: { id: 'default' } }).catch(() => null),
     ]);
 
-    const commerceEnabled = Boolean(cs?.commerceEnabled ?? ss?.commerceEnabled ?? false);
-    const enableCustomerPortal = Boolean(cs?.enableCustomerPortal ?? ss?.enableCustomerPortal ?? false);
+    const commerceEnabled = Boolean(cs?.commerceEnabled ?? ss?.commerceEnabled ?? true);
+    const enableCustomerPortal = Boolean(cs?.enableCustomerPortal ?? ss?.enableCustomerPortal ?? true);
 
     return {
       commerceEnabled,
@@ -18,8 +18,8 @@ export async function getCommerceModeFlags() {
     };
   } catch {
     return {
-      commerceEnabled: false,
-      enableCustomerPortal: false,
+      commerceEnabled: true,
+      enableCustomerPortal: true,
       settings: null,
     };
   }
@@ -29,7 +29,7 @@ export async function requireCommerceEnabled() {
   const { commerceEnabled } = await getCommerceModeFlags();
   if (!commerceEnabled) {
     return apiError(
-      'Tính năng bán hàng trực tuyến đang TẮT (Website đang ở Chế độ Giới thiệu Giai đoạn 1). Vui lòng liên hệ Hotline 0382 851 688.',
+      'Tính năng đặt hàng trực tuyến hiện đang tạm tắt. Vui lòng liên hệ Hotline 0382 851 688.',
       403
     );
   }
@@ -37,10 +37,10 @@ export async function requireCommerceEnabled() {
 }
 
 export async function requireCustomerPortalEnabled() {
-  const { commerceEnabled, enableCustomerPortal } = await getCommerceModeFlags();
-  if (!commerceEnabled || !enableCustomerPortal) {
+  const { enableCustomerPortal } = await getCommerceModeFlags();
+  if (!enableCustomerPortal) {
     return apiError(
-      'Cổng tài khoản khách hàng hiện đang TẮT (Chế độ Giới thiệu).',
+      'Cổng tài khoản khách hàng hiện đang tạm tắt.',
       403
     );
   }

@@ -80,6 +80,12 @@ html:not([data-font]) {
   color: #ffffff;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
 html {
   scroll-behavior: smooth;
   background-color: var(--bg-paper);
@@ -87,11 +93,16 @@ html {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
+:target {
+  scroll-margin-block-start: 7rem;
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--bg-paper);
   color: var(--ink-primary);
   overflow-x: hidden;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -100,6 +111,10 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   letter-spacing: var(--heading-letter-spacing);
+}
+
+h1, h2, h3, h4, h5, h6, p, blockquote, figcaption {
+  text-wrap: pretty;
 }
 
 /* Ensure hardcoded .font-serif and .font-display classes switch seamlessly to chosen preset */

@@ -249,10 +249,10 @@ export async function GET() {
       .filter(Boolean);
 
     const resolvedCommerceEnabled = Boolean(
-      commerceSettings?.commerceEnabled ?? siteSettings?.commerceEnabled ?? false
+      commerceSettings?.commerceEnabled ?? siteSettings?.commerceEnabled ?? true
     );
     const resolvedCustomerPortal = Boolean(
-      commerceSettings?.enableCustomerPortal ?? siteSettings?.enableCustomerPortal ?? false
+      commerceSettings?.enableCustomerPortal ?? siteSettings?.enableCustomerPortal ?? true
     );
     const resolvedNewsletter = Boolean(
       commerceSettings?.enableNewsletter ?? siteSettings?.enableNewsletter ?? false

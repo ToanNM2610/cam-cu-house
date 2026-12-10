@@ -7,15 +7,46 @@ import { initialDbData } from '@/lib/seedData';
 export type Language = 'vi' | 'en';
 export type Theme = 'light' | 'dark';
 
+export interface CartSelectedOption {
+  groupId?: string;
+  labelVi: string;
+  labelEn?: string;
+  priceDelta?: number;
+}
+
 export interface CartItem {
-  key: string; // `${menuItemId}::${variantName || ''}`
+  key: string; // `${menuItemId}::${variantName || ''}::${serializedOptions}`
   menuItemId: string;
   variantId?: string;
   nameVi: string;
   nameEn?: string;
   variantName?: string;
+  selectedOptions?: CartSelectedOption[];
   unitPrice: number;
   quantity: number;
+}
+
+function serializeSelectedOptions(options?: CartSelectedOption[]): string {
+  if (!Array.isArray(options) || options.length === 0) return '';
+  return [...options]
+    .map(
+      (o) =>
+        `${(o.groupId || '').trim()}::${(o.labelVi || '').trim().toLowerCase()}::${Math.round(
+          Number(o.priceDelta) || 0
+        )}`
+    )
+    .sort()
+    .join('|');
+}
+
+function buildCartItemKey(
+  menuItemId: string,
+  variantName?: string,
+  selectedOptions?: CartSelectedOption[]
+): string {
+  const base = `${menuItemId}::${(variantName || '').trim()}`;
+  const optSig = serializeSelectedOptions(selectedOptions);
+  return optSig ? `${base}::${optSig}` : base;
 }
 
 interface AppContextType {
@@ -129,7 +160,17 @@ export function AppProvider({
 
   const addToCart = useCallback((item: Omit<CartItem, 'key' | 'quantity'>, qty = 1) => {
     const safeQty = Math.max(1, Math.min(50, Math.round(qty) || 1));
-    const key = `${item.menuItemId}::${item.variantName || ''}`;
+    const normalizedOptions = Array.isArray(item.selectedOptions) && item.selectedOptions.length > 0
+      ? item.selectedOptions
+          .filter((o) => o && typeof o.labelVi === 'string' && o.labelVi.trim().length > 0)
+          .map((o) => ({
+            ...(o.groupId ? { groupId: o.groupId } : {}),
+            labelVi: o.labelVi.trim(),
+            ...(o.labelEn ? { labelEn: o.labelEn.trim() } : {}),
+            ...(typeof o.priceDelta === 'number' ? { priceDelta: Math.max(0, Math.round(o.priceDelta)) } : {}),
+          }))
+      : undefined;
+    const key = buildCartItemKey(item.menuItemId, item.variantName, normalizedOptions);
     setCart((prev) => {
       const existing = prev.find((c) => c.key === key);
       if (existing) {
@@ -137,7 +178,7 @@ export function AppProvider({
           c.key === key ? { ...c, quantity: Math.min(50, c.quantity + safeQty) } : c
         );
       }
-      return [...prev, { ...item, key, quantity: safeQty }];
+      return [...prev, { ...item, selectedOptions: normalizedOptions, key, quantity: safeQty }];
     });
   }, []);
 
@@ -331,7 +372,12 @@ export function AppProvider({
       try {
         channel = new BroadcastChannel('camcu_cms_sync');
         channel.onmessage = (event) => {
-          if (event.data?.type === 'CMS_UPDATED' || event.data === 'sync' || event.data?.action) {
+          if (
+            event.data?.type === 'CMS_UPDATED' ||
+            event.data?.type === 'settings' ||
+            event.data === 'sync' ||
+            event.data?.action
+          ) {
             lastRefreshAt = Date.now();
             fetchData();
             fetchComments();
