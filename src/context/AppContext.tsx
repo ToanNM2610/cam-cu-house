@@ -306,10 +306,25 @@ export function AppProvider({
     }
   }, []);
 
-  // Real-time zero-delay BroadcastChannel sync + single initial fetch on mount
+  // Real-time BroadcastChannel + tab focus sync + single initial fetch on mount
   useEffect(() => {
     fetchData();
     fetchComments();
+
+    let lastRefreshAt = Date.now();
+    const handleVisibilityOrFocus = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastRefreshAt < 4000) return;
+      lastRefreshAt = now;
+      fetchData();
+      if (!isAdminRoute()) fetchComments();
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.addEventListener('focus', handleVisibilityOrFocus);
+    }
 
     let channel: BroadcastChannel | null = null;
     if (!isAdminRoute() && typeof window !== 'undefined' && 'BroadcastChannel' in window) {
@@ -317,6 +332,7 @@ export function AppProvider({
         channel = new BroadcastChannel('camcu_cms_sync');
         channel.onmessage = (event) => {
           if (event.data?.type === 'CMS_UPDATED' || event.data === 'sync' || event.data?.action) {
+            lastRefreshAt = Date.now();
             fetchData();
             fetchComments();
           }
@@ -327,6 +343,10 @@ export function AppProvider({
     }
 
     return () => {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+        window.removeEventListener('focus', handleVisibilityOrFocus);
+      }
       if (channel) {
         channel.close();
       }

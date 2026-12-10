@@ -113,16 +113,6 @@ export default function FooterSection() {
                   WhatsApp
                 </a>
               )}
-              {s.instagramUrl && (
-                <a
-                  href={s.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-sans transition-colors"
-                >
-                  Instagram
-                </a>
-              )}
             </div>
           </div>
 

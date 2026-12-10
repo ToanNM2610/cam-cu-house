@@ -384,7 +384,6 @@ export interface CafeSettings {
 
   // International Contacts & Currency
   whatsappUrl?: string;
-  instagramUrl?: string;
   usdExchangeRate?: number;
 
   // Dual-Mode Showcase <-> Commerce Flags

@@ -3,7 +3,6 @@ import { ReviewStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { runAntiSpamGuard, commitSubmission } from "@/lib/antiSpam";
 import { mergeCommentsAndReviews } from "@/lib/review-sync";
-import rawBackupData from "@/data/backup/camcu_raw_backup.json";
 
 export const dynamic = 'force-dynamic';
 
@@ -36,25 +35,10 @@ export async function GET() {
     });
 
     const hasAnyDbRecords = allCustomerReviews.length > 0 || allGuestComments.length > 0;
-    const useFallback = !hasAnyDbRecords && (dbError || mergedReviews.length === 0);
-    const sourceType = hasAnyDbRecords && !dbError ? 'database' : 'fallback';
+    const sourceType = dbError ? 'offline' : hasAnyDbRecords ? 'database' : 'empty';
 
-    const fallbackReviews = (rawBackupData.reviews || []).map((r: any, idx: number) => ({
-      id: r.id || `fallback-${idx}`,
-      authorName: r.author || r.authorName || 'Khách ghé quán',
-      rating: Number(r.rating) || 5,
-      contentVi: r.textVi || r.content || '',
-      contentEn: r.textEn || null,
-      replyVi: null,
-      replyEn: null,
-      status: 'APPROVED',
-      isFeatured: true,
-      visitDate: r.publishedTimeVi || null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }));
-
-    const displayReviews = useFallback ? fallbackReviews : mergedReviews;
+    // Real reviews only: never fall back to fabricated/sample reviews (AGENTS.md Rule 4)
+    const displayReviews = mergedReviews;
     const totalCount = displayReviews.length;
     const avgRating =
       totalCount > 0

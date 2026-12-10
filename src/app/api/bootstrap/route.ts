@@ -480,7 +480,6 @@ export async function GET() {
             showEventsSection: settings.showEventsSection ?? true,
             showHighlightsSection: settings.showHighlightsSection ?? true,
             whatsappUrl: settings.whatsappUrl || '',
-            instagramUrl: settings.instagramUrl || '',
             usdExchangeRate: settings.usdExchangeRate ?? 25000,
             commerceEnabled: resolvedCommerceEnabled,
             enableCustomerPortal: resolvedCustomerPortal,

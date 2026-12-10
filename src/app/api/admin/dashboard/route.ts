@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { canViewFinanceMetrics } from '@/lib/rbac';
-import { normalizeReviewMatchKey } from '@/lib/review-sync';
+import { isSeededSampleReviewId, normalizeReviewMatchKey } from '@/lib/review-sync';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,12 +39,18 @@ export async function GET(req: NextRequest) {
       prisma.contactSubmission.count({ where: { status: 'NEW' } }).catch(() => 0),
       prisma.customerReview
         .findMany({
-          where: { status: 'PENDING' },
+          where: {
+            status: 'PENDING',
+            id: { notIn: ['rev-1', 'rev-2', 'rev-3', 'rev-4', 'rev-5', 'rev-6'] },
+          },
           select: { id: true, authorName: true, contentVi: true },
         })
         .catch(() => []),
       prisma.guestComment
         .findMany({
+          where: {
+            id: { notIn: ['rev-1', 'rev-2', 'rev-3', 'rev-4', 'rev-5', 'rev-6'] },
+          },
           select: { id: true, authorName: true, content: true, status: true },
         })
         .catch(() => []),
@@ -73,7 +79,11 @@ export async function GET(req: NextRequest) {
         .findMany({ take: 5, orderBy: { createdAt: 'desc' } })
         .catch(() => []),
       prisma.customerReview
-        .findMany({ take: 5, orderBy: { createdAt: 'desc' } })
+        .findMany({
+          where: { id: { notIn: ['rev-1', 'rev-2', 'rev-3', 'rev-4', 'rev-5', 'rev-6'] } },
+          take: 5,
+          orderBy: { createdAt: 'desc' },
+        })
         .catch(() => []),
       prisma.order
         .findMany({
@@ -90,6 +100,7 @@ export async function GET(req: NextRequest) {
     const guestKeys = new Set<string>();
     let unifiedPendingReviews = 0;
     for (const c of allGuestComments) {
+      if (isSeededSampleReviewId(c.id)) continue;
       guestIds.add(c.id);
       guestKeys.add(normalizeReviewMatchKey(c.authorName, c.content));
       if (c.status === 'PENDING') {
@@ -97,6 +108,7 @@ export async function GET(req: NextRequest) {
       }
     }
     for (const r of pendingCustomerReviews) {
+      if (isSeededSampleReviewId(r.id)) continue;
       const key = normalizeReviewMatchKey(r.authorName, r.contentVi);
       if (!guestIds.has(r.id) && !guestKeys.has(key)) {
         unifiedPendingReviews++;

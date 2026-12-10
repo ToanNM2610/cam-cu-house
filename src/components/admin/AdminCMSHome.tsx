@@ -455,6 +455,14 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
   const [showFeaturedSpace, setShowFeaturedSpace] = useState<boolean>(c?.showFeaturedSpace ?? true);
   const [showFeaturedReviews, setShowFeaturedReviews] = useState<boolean>(c?.showFeaturedReviews ?? true);
   const [showFeaturedEvents, setShowFeaturedEvents] = useState<boolean>(c?.showFeaturedEvents ?? true);
+  const [homeCtaBannerTitle, setHomeCtaBannerTitle] = useState(c?.homeCtaBannerTitle || 'Ghé Thăm Cẩm Cù House Cuối Tuần Này');
+  const [homeCtaBannerTitleEn, setHomeCtaBannerTitleEn] = useState(c?.homeCtaBannerTitleEn || 'Visit Cẩm Cù House This Weekend');
+  const [homeCtaBannerDesc, setHomeCtaBannerDesc] = useState(c?.homeCtaBannerDesc || 'Thưởng thức cà phê mộc bazan, lắng nghe tiếng suối reo và tận hưởng không khí trong lành nguyên bản.');
+  const [homeCtaBannerDescEn, setHomeCtaBannerDescEn] = useState(c?.homeCtaBannerDescEn || 'Savor wood-roasted basalt coffee, listen to bubbling streams, and immerse in pristine cool nature.');
+  const [homeCtaBannerBtnText, setHomeCtaBannerBtnText] = useState(c?.homeCtaBannerBtnText || 'Xem Chỉ Đường (Google Maps)');
+  const [homeCtaBannerBtnTextEn, setHomeCtaBannerBtnTextEn] = useState(c?.homeCtaBannerBtnTextEn || 'Get Directions (Google Maps)');
+  const [homeCtaBannerBtnLink, setHomeCtaBannerBtnLink] = useState(c?.homeCtaBannerBtnLink || '/lien-he');
+  const [showHomeCtaBanner, setShowHomeCtaBanner] = useState<boolean>(c?.showHomeCtaBanner ?? true);
 
   // Philosophy Section (Home)
   const [philosophyEyebrow, setPhilosophyEyebrow] = useState(c?.philosophyEyebrow || 'VỀ KHÔNG GIAN BÊN SUỐI');
@@ -608,6 +616,14 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
     setShowFeaturedSpace(c.showFeaturedSpace ?? true);
     setShowFeaturedReviews(c.showFeaturedReviews ?? true);
     setShowFeaturedEvents(c.showFeaturedEvents ?? true);
+    if (c.homeCtaBannerTitle !== undefined) setHomeCtaBannerTitle(c.homeCtaBannerTitle || '');
+    if (c.homeCtaBannerTitleEn !== undefined) setHomeCtaBannerTitleEn(c.homeCtaBannerTitleEn || '');
+    if (c.homeCtaBannerDesc !== undefined) setHomeCtaBannerDesc(c.homeCtaBannerDesc || '');
+    if (c.homeCtaBannerDescEn !== undefined) setHomeCtaBannerDescEn(c.homeCtaBannerDescEn || '');
+    if (c.homeCtaBannerBtnText !== undefined) setHomeCtaBannerBtnText(c.homeCtaBannerBtnText || '');
+    if (c.homeCtaBannerBtnTextEn !== undefined) setHomeCtaBannerBtnTextEn(c.homeCtaBannerBtnTextEn || '');
+    if (c.homeCtaBannerBtnLink !== undefined) setHomeCtaBannerBtnLink(c.homeCtaBannerBtnLink || '');
+    setShowHomeCtaBanner(c.showHomeCtaBanner ?? true);
 
     if (c.philosophyEyebrow !== undefined) setPhilosophyEyebrow(c.philosophyEyebrow);
     if (c.philosophyEyebrowEn !== undefined) setPhilosophyEyebrowEn(c.philosophyEyebrowEn || '');
@@ -782,6 +798,7 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           sectionVisibility,
 
           // Page 1
+          heroLayout: sectionLayouts['home-hero'] || 'split-right',
           heroEyebrow,
           heroEyebrowEn,
           heroTitle,
@@ -807,6 +824,14 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
           showFeaturedSpace,
           showFeaturedReviews,
           showFeaturedEvents,
+          homeCtaBannerTitle,
+          homeCtaBannerTitleEn,
+          homeCtaBannerDesc,
+          homeCtaBannerDescEn,
+          homeCtaBannerBtnText,
+          homeCtaBannerBtnTextEn,
+          homeCtaBannerBtnLink,
+          showHomeCtaBanner: isSectionEnabled('home-ctaBanner'),
           philosophyEyebrow,
           philosophyEyebrowEn,
           philosophyTitle,
@@ -1606,9 +1631,46 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   ]}
                   onChangeLayout={(val) => changeLayoutVariant('home-featuredMenu', val)}
                 >
-                  <p className="text-xs text-slate-600">
-                    Phần này tự động lấy các món được đánh dấu nổi bật từ <strong>Thực Đơn 7 Danh Mục (67 món)</strong>. Bạn có thể thay đổi kiểu hiển thị lưới 3 cột hoặc danh sách tinh gọn phía trên.
-                  </p>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Nhãn nhỏ Thực đơn (VI):' : 'Menu Eyebrow (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? menuEyebrow : menuEyebrowEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setMenuEyebrow(e.target.value) : setMenuEyebrowEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Tiêu đề Thực đơn nổi bật (VI):' : 'Menu Section Title (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? menuTitle : menuTitleEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setMenuTitle(e.target.value) : setMenuTitleEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 font-bold"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Mô tả ngắn Thực đơn (VI):' : 'Menu Section Subtitle (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? menuSubtitle : menuSubtitleEn}
+                        onChange={(e) => (activeLangTab === 'vi' ? setMenuSubtitle(e.target.value) : setMenuSubtitleEn(e.target.value))}
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                      />
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Các món hiển thị trích từ những món có Badge nổi bật trong <strong>Thực Đơn 7 Danh Mục</strong>.
+                    </p>
+                  </div>
                 </SectionCard>
               );
             }
@@ -1637,9 +1699,43 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   ]}
                   onChangeLayout={(val) => changeLayoutVariant('home-featuredSpace', val)}
                 >
-                  <p className="text-xs text-slate-600">
-                    Khu vực trích xuất 6 bản khắc tiêu biểu từ <strong>Thư Viện 30 Bản Khắc Không Gian</strong> kèm hiệu ứng mở ảnh sắc nét.
-                  </p>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Nhãn nhỏ Không gian (VI):' : 'Space Eyebrow (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? spaceEyebrow : spaceEyebrowEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setSpaceEyebrow(e.target.value) : setSpaceEyebrowEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Tiêu đề Không gian (VI):' : 'Space Section Title (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? spaceTitle : spaceTitleEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setSpaceTitle(e.target.value) : setSpaceTitleEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 font-bold"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Mô tả ngắn Không gian (VI):' : 'Space Section Subtitle (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? spaceSubtitle : spaceSubtitleEn}
+                        onChange={(e) => (activeLangTab === 'vi' ? setSpaceSubtitle(e.target.value) : setSpaceSubtitleEn(e.target.value))}
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                      />
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }
@@ -1650,7 +1746,7 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   key="featuredReviews"
                   sectionId="featuredReviews"
                   title={`Khu Vực ${idx + 1}: Đánh Giá Khách Hàng (Testimonials Preview)`}
-                  subtitle="Các lời cảm nhận thực tế từ thực khách ghé quán đã được phê duyệt."
+                  subtitle="Chỉ hiển thị cảm nhận thực tế do khách tự gửi và đã được duyệt."
                   icon={Star}
                   enabled={isSectionEnabled('home-featuredReviews') && showFeaturedReviews}
                   onToggle={() => {
@@ -1662,9 +1758,43 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   onMoveUp={() => moveSection(homeOrder, setHomeOrder, idx, 'up')}
                   onMoveDown={() => moveSection(homeOrder, setHomeOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Phần đánh giá hiển thị carousel xoay vòng các nhận xét 5 sao thực tế từ khách hàng kèm chỉ số đề xuất của quán.
-                  </p>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Nhãn nhỏ Đánh giá (VI):' : 'Reviews Eyebrow (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? reviewsEyebrow : reviewsEyebrowEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setReviewsEyebrow(e.target.value) : setReviewsEyebrowEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Tiêu đề Đánh giá (VI):' : 'Reviews Title (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? reviewsTitle : reviewsTitleEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setReviewsTitle(e.target.value) : setReviewsTitleEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 font-bold"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Mô tả ngắn Đánh giá (VI):' : 'Reviews Subtitle (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? reviewsSubtitle : reviewsSubtitleEn}
+                        onChange={(e) => (activeLangTab === 'vi' ? setReviewsSubtitle(e.target.value) : setReviewsSubtitleEn(e.target.value))}
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                      />
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }
@@ -1687,9 +1817,43 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   onMoveUp={() => moveSection(homeOrder, setHomeOrder, idx, 'up')}
                   onMoveDown={() => moveSection(homeOrder, setHomeOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Hiển thị các bài viết và sự kiện đang hoạt động từ danh mục Bản Tin & Sự Kiện.
-                  </p>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Nhãn nhỏ Tin tức (VI):' : 'News Eyebrow (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? newsEyebrow : newsEyebrowEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setNewsEyebrow(e.target.value) : setNewsEyebrowEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Tiêu đề Tin tức (VI):' : 'News Title (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? newsTitle : newsTitleEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setNewsTitle(e.target.value) : setNewsTitleEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 font-bold"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Mô tả ngắn Tin tức (VI):' : 'News Subtitle (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? newsSubtitle : newsSubtitleEn}
+                        onChange={(e) => (activeLangTab === 'vi' ? setNewsSubtitle(e.target.value) : setNewsSubtitleEn(e.target.value))}
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                      />
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }
@@ -1702,16 +1866,65 @@ export default function AdminCMSHome({ activeSubPage }: AdminCMSHomeProps) {
                   title={`Khu Vực ${idx + 1}: Banner Kêu Gọi Hành Động (CTA Banner)`}
                   subtitle="Khối banner chân trang kêu gọi khách ghé thăm hoặc gọi điện đặt chỗ BBQ bên suối."
                   icon={MapPin}
-                  enabled={isSectionEnabled('home-ctaBanner')}
-                  onToggle={() => toggleSection('home-ctaBanner')}
+                  enabled={isSectionEnabled('home-ctaBanner') && showHomeCtaBanner}
+                  onToggle={() => {
+                    toggleSection('home-ctaBanner');
+                    setShowHomeCtaBanner(!showHomeCtaBanner);
+                  }}
                   canMoveUp={idx > 0}
                   canMoveDown={idx < homeOrder.length - 1}
                   onMoveUp={() => moveSection(homeOrder, setHomeOrder, idx, 'up')}
                   onMoveDown={() => moveSection(homeOrder, setHomeOrder, idx, 'down')}
                 >
-                  <p className="text-xs text-slate-600">
-                    Banner hành động chân trang chứa 2 nút chính: Gọi Hotline (0382 851 688) và Mở Google Maps chỉ đường đến Hẻm 437 Hùng Vương.
-                  </p>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Tiêu đề Banner (VI):' : 'Banner Title (EN):'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activeLangTab === 'vi' ? homeCtaBannerTitle : homeCtaBannerTitleEn}
+                        onChange={(e) => (activeLangTab === 'vi' ? setHomeCtaBannerTitle(e.target.value) : setHomeCtaBannerTitleEn(e.target.value))}
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                        {activeLangTab === 'vi' ? 'Đoạn mô tả Banner (VI):' : 'Banner Description (EN):'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={activeLangTab === 'vi' ? homeCtaBannerDesc : homeCtaBannerDescEn}
+                        onChange={(e) => (activeLangTab === 'vi' ? setHomeCtaBannerDesc(e.target.value) : setHomeCtaBannerDescEn(e.target.value))}
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          {activeLangTab === 'vi' ? 'Chữ nút hành động (VI):' : 'CTA Button Label (EN):'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeLangTab === 'vi' ? homeCtaBannerBtnText : homeCtaBannerBtnTextEn}
+                          onChange={(e) => (activeLangTab === 'vi' ? setHomeCtaBannerBtnText(e.target.value) : setHomeCtaBannerBtnTextEn(e.target.value))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-semibold text-slate-700 mb-1">
+                          Đường dẫn nút (để trống = Google Maps):
+                        </label>
+                        <input
+                          type="text"
+                          value={homeCtaBannerBtnLink}
+                          onChange={(e) => setHomeCtaBannerBtnLink(e.target.value)}
+                          placeholder="/lien-he hoặc https://maps.app.goo.gl/..."
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-800"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </SectionCard>
               );
             }

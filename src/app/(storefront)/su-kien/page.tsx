@@ -134,7 +134,7 @@ export default function SuKienPage() {
 
           <div className="flex items-center gap-2 text-sm font-sans text-ink-muted bg-white dark:bg-forest-900 px-3 py-2 rounded-xl border border-forest-200 dark:border-forest-700 shadow-subtle">
             <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <span>{isEn ? 'Real-time sync from CMS' : 'Đồng bộ thời gian thực từ CMS'}</span>
+            <span>{isEn ? 'Seasonal dispatches' : 'Cập nhật định kỳ theo mùa'}</span>
           </div>
         </div>
       </div>

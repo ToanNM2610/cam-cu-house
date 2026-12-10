@@ -42,7 +42,6 @@ export default function AdminSettingsManager() {
   const [tiktokUrl, setTiktokUrl] = useState(s.links.tiktok);
   const [youtubeUrl, setYoutubeUrl] = useState(s.links.youtube);
   const [whatsappUrl, setWhatsappUrl] = useState(s.whatsappUrl || 'https://wa.me/84382851688');
-  const [instagramUrl, setInstagramUrl] = useState(s.instagramUrl || 'https://instagram.com/camcuhousedaknong');
   const [usdExchangeRate, setUsdExchangeRate] = useState<number>(s.usdExchangeRate || 25000);
   const [announcement, setAnnouncement] = useState(s.announcement || '');
   const [footerDesc, setFooterDesc] = useState(s.footerDesc || 'Cà phê sinh thái bên bờ suối — Xanh sạch, trong lành, hòa mình với thiên nhiên giữa lòng Gia Nghĩa, Đăk Nông.');
@@ -103,7 +102,6 @@ export default function AdminSettingsManager() {
     setTiktokUrl(s.links.tiktok);
     setYoutubeUrl(s.links.youtube);
     setWhatsappUrl(s.whatsappUrl || 'https://wa.me/84382851688');
-    setInstagramUrl(s.instagramUrl || 'https://instagram.com/camcuhousedaknong');
     setUsdExchangeRate(s.usdExchangeRate || 25000);
     setAnnouncement(s.announcement || '');
     setFooterDesc(s.footerDesc || '');
@@ -175,7 +173,6 @@ export default function AdminSettingsManager() {
             youtube: youtubeUrl.trim(),
           },
           whatsappUrl: whatsappUrl.trim(),
-          instagramUrl: instagramUrl.trim(),
           usdExchangeRate: Number(usdExchangeRate) || 25000,
           announcement: announcement.trim(),
           announcementEn: announcementEn.trim(),
@@ -1054,17 +1051,6 @@ export default function AdminSettingsManager() {
               placeholder="https://wa.me/84382851688"
               value={whatsappUrl}
               onChange={(e) => setWhatsappUrl(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono border rounded-xl focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Link Instagram:</label>
-            <input
-              type="text"
-              placeholder="https://instagram.com/camcuhousedaknong"
-              value={instagramUrl}
-              onChange={(e) => setInstagramUrl(e.target.value)}
               className="w-full px-3 py-2 text-xs font-mono border rounded-xl focus:outline-none focus:border-emerald-500"
             />
           </div>

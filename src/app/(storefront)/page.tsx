@@ -169,6 +169,31 @@ export default function HomePage() {
     ? c.philosophyCardsEn
     : (c?.philosophyCards || []);
 
+  const layouts = (c?.sectionLayouts as Record<string, string> | undefined) || {};
+  const heroLayout = layouts['home-hero'] || c?.heroLayout || 'split-right';
+  const philosophyLayout = layouts['home-philosophy'] || '3-cols';
+  const menuLayout = layouts['home-featuredMenu'] || '3-cols';
+  const spaceLayout = layouts['home-featuredSpace'] || 'masonry';
+
+  const resolveLocalizedHref = (rawHref: string | undefined | null, fallbackPath: string): { href: string; external: boolean } => {
+    const clean = (rawHref || fallbackPath).trim() || fallbackPath;
+    if (/^(https?:\/\/|mailto:|tel:)/i.test(clean)) {
+      return { href: clean, external: !clean.startsWith('tel:') && !clean.startsWith('mailto:') };
+    }
+    if (!clean.startsWith('/')) return { href: clean, external: false };
+    if (isEn && clean !== '/en' && !clean.startsWith('/en/')) {
+      if (clean === '/') return { href: '/en', external: false };
+      if (clean === '/thuc-don') return { href: '/en/menu', external: false };
+      if (clean === '/lien-he') return { href: '/en/contact', external: false };
+      if (clean === '/khong-gian') return { href: '/en/space', external: false };
+      if (clean === '/gioi-thieu') return { href: '/en/about', external: false };
+      if (clean === '/khach-hang') return { href: '/en/reviews', external: false };
+      if (clean === '/su-kien' || clean === '/tin-tuc') return { href: '/en/news', external: false };
+      return { href: `/en${clean}`, external: false };
+    }
+    return { href: clean, external: false };
+  };
+
   // Universal Section Order & Visibility Resolution
   const defaultHomeOrder = ['hero', 'philosophy', 'featuredMenu', 'featuredSpace', 'featuredReviews', 'featuredEvents', 'ctaBanner'];
   const homeOrder = (c?.homeSectionOrder && Array.isArray(c.homeSectionOrder) && c.homeSectionOrder.length > 0)
@@ -191,15 +216,33 @@ export default function HomePage() {
   /* SECTION RENDERERS                                         */
   /* ========================================================= */
 
-  // 1. Hero Section
-  const renderHero = () => (
+  // 1. Hero Section (Respects home-hero layoutVariant: split-right | split-left | full-cover)
+  const renderHero = () => {
+    const primaryCta = resolveLocalizedHref(c?.heroPrimaryCtaLink, '/thuc-don');
+    const secondaryCta = resolveLocalizedHref(c?.heroSecondaryCtaLink, '/lien-he');
+    const showVisualRight = c?.showHero3DBean !== false && c?.showHeroCoverImage !== false;
+    const isFullCover = heroLayout === 'full-cover' && showVisualRight;
+    const isSplitLeft = heroLayout === 'split-left' && showVisualRight;
+
+    return (
     <React.Fragment key="hero">
-      <section className="relative overflow-hidden py-8 sm:py-12 lg:py-16 border-b border-forest-200/50 dark:border-forest-700/40">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-8">
+      <section className={`relative overflow-hidden py-8 sm:py-12 lg:py-16 border-b border-forest-200/50 dark:border-forest-700/40 ${isFullCover ? 'text-white' : ''}`}>
+        {isFullCover && (
+          <div className="absolute inset-0 z-0">
+            <img
+              src={c?.heroCoverImage || '/uploads/gallery/fig-01.jpg'}
+              alt={isEn ? 'Cẩm Cù House streamside sanctuary' : 'Không gian bên suối Cẩm Cù House'}
+              className="w-full h-full object-cover"
+              loading="eager"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#121A15]/80 via-[#121A15]/75 to-[#121A15]/85" />
+          </div>
+        )}
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10">
           {/* Top Status & Recommendation Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-forest-200/60 dark:border-forest-700/40 mb-8 lg:mb-12">
+          <div className={`flex flex-wrap items-center justify-between gap-3 pb-4 border-b mb-8 lg:mb-12 ${isFullCover ? 'border-white/20' : 'border-forest-200/60 dark:border-forest-700/40'}`}>
             <OpenStatusBadge />
-            <div className="flex items-center gap-2.5 text-sm font-sans text-ink-muted">
+            <div className={`flex items-center gap-2.5 text-sm font-sans ${isFullCover ? 'text-[#EBF0EC]' : 'text-ink-muted'}`}>
               {approvedCount > 0 && (
                 <>
                   <span className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 shadow-subtle">
@@ -227,68 +270,89 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* 2-Column Botanical Magazine Cover Grid (Asymmetric) */}
+          {/* Botanical Magazine Cover Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Monumental Editorial Typography */}
-            <div className={`${c?.showHero3DBean !== false && c?.showHeroCoverImage !== false ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-5`}>
+            {/* Editorial Typography Column */}
+            <div className={`${showVisualRight && !isFullCover ? 'lg:col-span-7' : 'lg:col-span-12 max-w-3xl'} ${isSplitLeft ? 'lg:order-2' : 'lg:order-1'} space-y-5`}>
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-moss-soft border terroir-rule font-mono text-xs uppercase tracking-wider text-accent-earth font-semibold">
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] font-mono text-xs uppercase tracking-wider font-semibold ${isFullCover ? 'bg-black/45 border border-white/25 text-amber-200' : 'bg-moss-soft border terroir-rule text-accent-earth'}`}>
                   11.99°N · 107.69°E · 600M
                 </span>
-                <span className="text-xs font-mono tracking-widest uppercase text-accent-botanical dark:text-emerald-300 font-semibold">
+                <span className={`text-xs font-mono tracking-widest uppercase font-semibold ${isFullCover ? 'text-emerald-300' : 'text-accent-botanical dark:text-emerald-300'}`}>
                   {heroEyebrow}
                 </span>
               </div>
 
-              <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-bold text-ink-primary tracking-tight leading-[0.94]">
+              <h1 className={`font-serif text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[0.94] ${isFullCover ? 'text-white' : 'text-ink-primary'}`}>
                 {heroTitle} <br />
-                <span className="italic font-normal font-serif text-accent-botanical dark:text-emerald-300">
+                <span className={`italic font-normal font-serif ${isFullCover ? 'text-emerald-300' : 'text-accent-botanical dark:text-emerald-300'}`}>
                   {heroSubtitle}
                 </span>
               </h1>
 
-              <div className="space-y-2 border-l-2 border-accent-earth/60 pl-4">
-                <p className="font-serif text-xl sm:text-2xl text-accent-earth italic leading-relaxed">
+              <div className={`space-y-2 border-l-2 pl-4 ${isFullCover ? 'border-emerald-300/70' : 'border-accent-earth/60'}`}>
+                <p className={`font-serif text-xl sm:text-2xl italic leading-relaxed ${isFullCover ? 'text-amber-200' : 'text-accent-earth'}`}>
                   &ldquo;{heroTagline}&rdquo;
                 </p>
-                <div className="flex items-center gap-2 text-sm font-sans text-ink-muted pt-0.5">
-                  <MapPin className="w-3.5 h-3.5 text-accent-botanical dark:text-emerald-300 flex-shrink-0" />
+                <div className={`flex items-center gap-2 text-sm font-sans pt-0.5 ${isFullCover ? 'text-[#EBF0EC]' : 'text-ink-muted'}`}>
+                  <MapPin className={`w-3.5 h-3.5 flex-shrink-0 ${isFullCover ? 'text-emerald-300' : 'text-accent-botanical dark:text-emerald-300'}`} />
                   <span>{heroAddress}</span>
                 </div>
               </div>
 
-              <p className="text-sm sm:text-base text-ink-primary/85 max-w-xl leading-relaxed">
+              <p className={`text-sm sm:text-base max-w-xl leading-relaxed ${isFullCover ? 'text-white/90' : 'text-ink-primary/85'}`}>
                 {heroDescription}
               </p>
 
               {/* Direct Action Navigation CTAs */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href={isEn ? '/en/menu' : '/thuc-don'}>
-                  <MagneticButton className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-sm rounded-[6px] hover:bg-forest-800 transition-all shadow-md flex items-center gap-2 group active:scale-[0.98]">
-                    <span>{isEn ? (c?.heroPrimaryCtaTextEn || 'Explore Menu (~67 Items)') : (c?.heroPrimaryCtaText || 'Khám phá Thực đơn (~67 món)')}</span>
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                  </MagneticButton>
-                </Link>
+                {primaryCta.external ? (
+                  <a href={primaryCta.href} target="_blank" rel="noopener noreferrer">
+                    <MagneticButton className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-sm rounded-[6px] hover:bg-forest-800 transition-all shadow-md flex items-center gap-2 group active:scale-[0.98]">
+                      <span>{isEn ? (c?.heroPrimaryCtaTextEn || 'Explore Menu (~67 Items)') : (c?.heroPrimaryCtaText || 'Khám phá Thực đơn (~67 món)')}</span>
+                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                    </MagneticButton>
+                  </a>
+                ) : (
+                  <Link href={primaryCta.href}>
+                    <MagneticButton className="px-6 py-3.5 bg-accent-botanical text-white font-medium text-sm rounded-[6px] hover:bg-forest-800 transition-all shadow-md flex items-center gap-2 group active:scale-[0.98]">
+                      <span>{isEn ? (c?.heroPrimaryCtaTextEn || 'Explore Menu (~67 Items)') : (c?.heroPrimaryCtaText || 'Khám phá Thực đơn (~67 món)')}</span>
+                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                    </MagneticButton>
+                  </Link>
+                )}
 
-                <Link href={isEn ? '/en/contact' : '/lien-he'}>
-                  <MagneticButton
-                    sheen={false}
-                    className="px-5 py-3.5 terroir-glass text-ink-primary font-medium text-sm rounded-[6px] hover:border-accent-botanical transition-all shadow-subtle flex items-center gap-2 active:scale-[0.98]"
-                  >
-                    <Compass className="w-4 h-4 text-accent-earth" />
-                    <span>{isEn ? (c?.heroSecondaryCtaTextEn || 'Visit & Contact Beside Stream') : (c?.heroSecondaryCtaText || 'Ghé quán & Chỉ đường')}</span>
-                  </MagneticButton>
-                </Link>
+                {secondaryCta.external ? (
+                  <a href={secondaryCta.href} target="_blank" rel="noopener noreferrer">
+                    <MagneticButton
+                      sheen={false}
+                      className={`px-5 py-3.5 font-medium text-sm rounded-[6px] transition-all shadow-subtle flex items-center gap-2 active:scale-[0.98] ${isFullCover ? 'bg-black/50 text-white border border-white/25 hover:bg-black/70' : 'terroir-glass text-ink-primary hover:border-accent-botanical'}`}
+                    >
+                      <Compass className={`w-4 h-4 ${isFullCover ? 'text-emerald-300' : 'text-accent-earth'}`} />
+                      <span>{isEn ? (c?.heroSecondaryCtaTextEn || 'Visit & Contact Beside Stream') : (c?.heroSecondaryCtaText || 'Ghé quán & Chỉ đường')}</span>
+                    </MagneticButton>
+                  </a>
+                ) : (
+                  <Link href={secondaryCta.href}>
+                    <MagneticButton
+                      sheen={false}
+                      className={`px-5 py-3.5 font-medium text-sm rounded-[6px] transition-all shadow-subtle flex items-center gap-2 active:scale-[0.98] ${isFullCover ? 'bg-black/50 text-white border border-white/25 hover:bg-black/70' : 'terroir-glass text-ink-primary hover:border-accent-botanical'}`}
+                    >
+                      <Compass className={`w-4 h-4 ${isFullCover ? 'text-emerald-300' : 'text-accent-earth'}`} />
+                      <span>{isEn ? (c?.heroSecondaryCtaTextEn || 'Visit & Contact Beside Stream') : (c?.heroSecondaryCtaText || 'Ghé quán & Chỉ đường')}</span>
+                    </MagneticButton>
+                  </Link>
+                )}
               </div>
             </div>
 
-            {/* Right Column: 4:5 Portrait Frame + 12% Liquid Glass Caption Card */}
-            {c?.showHero3DBean !== false && c?.showHeroCoverImage !== false && (
+            {/* Cover Image Column (hidden in full-cover mode since rendered as backdrop) */}
+            {showVisualRight && !isFullCover && (
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.15, ease: EDITORIAL_EASE }}
-                className="lg:col-span-5 flex flex-col items-center justify-center w-full"
+                className={`lg:col-span-5 ${isSplitLeft ? 'lg:order-1' : 'lg:order-2'} flex flex-col items-center justify-center w-full`}
               >
                 <div className="relative w-full aspect-[4/5] max-h-[540px] rounded-[6px] overflow-hidden border terroir-rule shadow-elevated bg-moss-soft">
                   <img
@@ -364,7 +428,8 @@ export default function HomePage() {
         }
       />
     </React.Fragment>
-  );
+    );
+  };
 
   // 2. Philosophy Section
   const renderPhilosophy = () => (
@@ -387,8 +452,8 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* 3 Philosophy Manifesto Columns with 1px Swiss Vertical Dividers */}
-        <div className="grid grid-cols-1 md:grid-cols-3 border terroir-rule rounded-[6px] bg-white/75 dark:bg-forest-900/80 divide-y md:divide-y-0 md:divide-x terroir-rule mb-10">
+        {/* Philosophy Manifesto Columns (Respects home-philosophy layoutVariant: 3-cols | 2-cols) */}
+        <div className={`grid grid-cols-1 ${philosophyLayout === '2-cols' ? 'md:grid-cols-2' : 'md:grid-cols-3'} border terroir-rule rounded-[6px] bg-white/75 dark:bg-forest-900/80 divide-y md:divide-y-0 md:divide-x terroir-rule mb-10`}>
           {philosophyCards.map((card, idx) => {
             const cardTitle = isEn && card.titleEn ? card.titleEn : card.title;
             const cardDesc = isEn && card.descEn ? card.descEn : card.desc;
@@ -457,8 +522,8 @@ export default function HomePage() {
           </Link>
         </div>
 
-        {/* 2-Column Editorial Tasting Ledger (Text-Only) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-2 border-t terroir-rule pt-4">
+        {/* Editorial Tasting Ledger (Respects home-featuredMenu layoutVariant: 3-cols | compact) */}
+        <div className={`grid grid-cols-1 ${menuLayout === 'compact' ? 'max-w-4xl mx-auto' : 'md:grid-cols-2 lg:grid-cols-3 gap-x-8'} gap-y-2 border-t terroir-rule pt-4`}>
           {highlightedItems.map((item) => (
             <BestSellerCard key={item.id} item={item} isEn={isEn} />
           ))}
@@ -475,7 +540,7 @@ export default function HomePage() {
           <div className="space-y-2">
             <div className="text-xs font-sans uppercase tracking-widest text-accent-botanical dark:text-emerald-300 font-semibold flex items-center gap-2">
               <Camera className="w-3.5 h-3.5 text-accent-botanical dark:text-emerald-300" />
-              <span>{isEn ? '30 SPATIAL PLATES • STREAMSIDE SANCTUARY' : '30 BẢN KHẮC KHÔNG GIAN • BỜ SUỐI & VƯỜN LAN'}</span>
+              <span>{isEn ? (c?.spaceEyebrowEn || '30 SPATIAL PLATES • STREAMSIDE SANCTUARY') : (c?.spaceEyebrow || '30 BẢN KHẮC KHÔNG GIAN • BỜ SUỐI & VƯỜN LAN')}</span>
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-primary">
               {isEn ? (c?.spaceTitleEn || 'Photographic Sanctuary Plates') : (c?.spaceTitle || 'Không Gian Suối Mát & Hoa Cẩm Cù')}
@@ -494,19 +559,30 @@ export default function HomePage() {
           </Link>
         </div>
 
-        {/* Asymmetric 30-Plate Editorial Strip */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* 30-Plate Editorial Strip (Respects home-featuredSpace layoutVariant: masonry | carousel) */}
+        <div
+          className={
+            spaceLayout === 'carousel'
+              ? 'flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4'
+              : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
+          }
+        >
           {featuredPlates.map((plate, idx) => {
             const figNum = plate.id.replace(/[^0-9]/g, '').padStart(2, '0');
             const imgSrc = plate.imageUrl || `/uploads/gallery/fig-${figNum || '01'}.jpg`;
             const title = isEn && plate.titleEn ? plate.titleEn : plate.titleVi;
             const location = isEn && plate.locationEn ? plate.locationEn : plate.locationVi;
+            const isCarousel = spaceLayout === 'carousel';
 
             return (
-              <ScrollLayoutCard3D key={plate.id} delay={(idx % 3) * 0.06} className={idx === 0 ? 'lg:col-span-2' : ''}>
+              <ScrollLayoutCard3D
+                key={plate.id}
+                delay={(idx % 3) * 0.06}
+                className={isCarousel ? 'min-w-[280px] sm:min-w-[340px] max-w-[360px] shrink-0 snap-start' : idx === 0 ? 'lg:col-span-2' : ''}
+              >
                 <Link href={isEn ? '/en/space' : '/khong-gian'} className="group block h-full">
                   <div className="h-full bg-white dark:bg-forest-900 rounded-[6px] border terroir-rule overflow-hidden shadow-subtle hover:shadow-elevated transition-shadow duration-200 flex flex-col justify-between">
-                    <div className={`relative ${idx === 0 ? 'aspect-[16/9]' : 'aspect-[3/2]'} overflow-hidden bg-moss-soft`}>
+                    <div className={`relative ${!isCarousel && idx === 0 ? 'aspect-[16/9]' : 'aspect-[3/2]'} overflow-hidden bg-moss-soft`}>
                       <img
                         src={imgSrc}
                         alt={title}
@@ -556,7 +632,17 @@ export default function HomePage() {
               {isEn ? (c?.reviewsTitleEn || 'Voices From Beside The Stream') : (c?.reviewsTitle || 'Những Lời Chia Sẻ Ấm Áp Bên Suối')}
             </h2>
             <p className="text-sm text-ink-muted font-sans">
-              {isEn ? (c?.reviewsSubtitleEn || 'Verified guest reviews from travelers and locals visiting Cẩm Cù House.') : (c?.reviewsSubtitle || 'Đánh giá chân thực từ thực khách địa phương và du khách gần xa khi ghé thăm quán.')}
+              {(() => {
+                const rawSub = isEn
+                  ? (c?.reviewsSubtitleEn || 'Verified guest reviews from travelers and locals visiting Cẩm Cù House.')
+                  : (c?.reviewsSubtitle || 'Đánh giá chân thực từ thực khách địa phương và du khách gần xa khi ghé thăm quán.');
+                if (approvedCount === 0 && (rawSub.includes('100%') || rawSub.includes('Đề xuất') || rawSub.includes('Recommended'))) {
+                  return isEn
+                    ? 'Authentic reviews submitted directly by visitors to Cẩm Cù House.'
+                    : 'Những lời chia sẻ chân thực từ chính thực khách sau khi ghé thăm quán.';
+                }
+                return rawSub;
+              })()}
             </p>
           </div>
 
@@ -674,7 +760,13 @@ export default function HomePage() {
   );
 
   // 7. CTA Banner Section
-  const renderCtaBanner = () => (
+  const renderCtaBanner = () => {
+    const rawCtaHref = c?.homeCtaBannerBtnLink?.trim();
+    const bannerTarget = rawCtaHref
+      ? resolveLocalizedHref(rawCtaHref, s.links.googleMaps)
+      : { href: s.links.googleMaps, external: true };
+
+    return (
     <section key="ctaBanner" className="py-16 sm:py-20 bg-forest-900 text-white relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 relative z-10">
         <div className="max-w-3xl mx-auto text-center space-y-4">
@@ -696,17 +788,27 @@ export default function HomePage() {
               </MagneticButton>
             </a>
 
-            <a href={s.links.googleMaps} target="_blank" rel="noopener noreferrer">
-              <MagneticButton sheen={false} className="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-sans font-medium text-sm rounded-xl flex items-center gap-2">
-                <Compass className="w-4 h-4 text-emerald-300" />
-                <span>{isEn ? (c?.homeCtaBannerBtnTextEn || 'Get Directions (Google Maps)') : (c?.homeCtaBannerBtnText || 'Xem Chỉ Đường (Google Maps)')}</span>
-              </MagneticButton>
-            </a>
+            {bannerTarget.external ? (
+              <a href={bannerTarget.href} target="_blank" rel="noopener noreferrer">
+                <MagneticButton sheen={false} className="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-sans font-medium text-sm rounded-xl flex items-center gap-2">
+                  <Compass className="w-4 h-4 text-emerald-300" />
+                  <span>{isEn ? (c?.homeCtaBannerBtnTextEn || 'Get Directions (Google Maps)') : (c?.homeCtaBannerBtnText || 'Xem Chỉ Đường (Google Maps)')}</span>
+                </MagneticButton>
+              </a>
+            ) : (
+              <Link href={bannerTarget.href}>
+                <MagneticButton sheen={false} className="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-sans font-medium text-sm rounded-xl flex items-center gap-2">
+                  <Compass className="w-4 h-4 text-emerald-300" />
+                  <span>{isEn ? (c?.homeCtaBannerBtnTextEn || 'Get Directions (Google Maps)') : (c?.homeCtaBannerBtnText || 'Xem Chỉ Đường (Google Maps)')}</span>
+                </MagneticButton>
+              </Link>
+            )}
           </div>
         </div>
       </div>
     </section>
-  );
+    );
+  };
 
   return (
     <main className="min-h-screen pt-[72px] bg-paper text-ink-primary">

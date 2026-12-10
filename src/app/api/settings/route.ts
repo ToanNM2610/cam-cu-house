@@ -104,7 +104,6 @@ export async function GET() {
 
       // International Contacts & Currency
       whatsappUrl: settings.whatsappUrl || 'https://wa.me/84382851688',
-      instagramUrl: settings.instagramUrl || 'https://instagram.com/camcuhousedaknong',
       usdExchangeRate: settings.usdExchangeRate ?? 25000,
     };
 
@@ -266,7 +265,6 @@ export async function PATCH(req: NextRequest) {
 
     // International Contacts & Currency
     if (body.whatsappUrl !== undefined) dataToUpdate.whatsappUrl = body.whatsappUrl;
-    if (body.instagramUrl !== undefined) dataToUpdate.instagramUrl = body.instagramUrl;
     if (body.usdExchangeRate !== undefined) dataToUpdate.usdExchangeRate = Number(body.usdExchangeRate) || 25000;
 
     const [updated] = await Promise.all([
@@ -393,7 +391,6 @@ export async function PATCH(req: NextRequest) {
 
       // International Contacts & Currency
       whatsappUrl: updated.whatsappUrl || 'https://wa.me/84382851688',
-      instagramUrl: updated.instagramUrl || 'https://instagram.com/camcuhousedaknong',
       usdExchangeRate: updated.usdExchangeRate ?? 25000,
     };
 

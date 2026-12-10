@@ -1,5 +1,16 @@
 import { Prisma, ReviewStatus } from '@prisma/client';
 
+const LEGACY_SAMPLE_REVIEW_IDS = new Set(['rev-1', 'rev-2', 'rev-3', 'rev-4', 'rev-5', 'rev-6']);
+
+export function isSeededSampleReviewId(id?: string | null): boolean {
+  if (!id) return false;
+  return (
+    LEGACY_SAMPLE_REVIEW_IDS.has(id) ||
+    id.startsWith('seed-review-') ||
+    id.startsWith('fallback-')
+  );
+}
+
 export function normalizeReviewMatchKey(authorName: string, content: string): string {
   return `${authorName.trim().toLowerCase()}::${content.trim()}`;
 }
@@ -75,6 +86,7 @@ export function mergeCommentsAndReviews(
 
   // 1. GuestComment takes precedence for live moderation state when mirrored
   for (const c of guestComments) {
+    if (isSeededSampleReviewId(c.id)) continue;
     if (!includeAll && c.status !== 'APPROVED') continue;
     const key = normalizeReviewMatchKey(c.authorName, c.content);
     if (seenKeys.has(c.id) || seenKeys.has(key)) continue;
@@ -103,8 +115,9 @@ export function mergeCommentsAndReviews(
     });
   }
 
-  // 2. Include CustomerReviews not shadowed by a GuestComment (e.g., seeded reviews)
+  // 2. Include CustomerReviews submitted by real guests (exclude legacy sample seed IDs)
   for (const r of customerReviews) {
+    if (isSeededSampleReviewId(r.id)) continue;
     const key = normalizeReviewMatchKey(r.authorName, r.contentVi);
     if (guestById.has(r.id) || guestByKey.has(key)) continue;
     if (!includeAll && r.status !== ReviewStatus.APPROVED) continue;

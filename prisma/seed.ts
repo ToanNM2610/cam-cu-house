@@ -573,8 +573,8 @@ export async function seedDatabase() {
       enabled: true,
       seoTitleVi: 'Cảm Nhận & Đánh Giá Khách Quý — Cẩm Cù House',
       seoTitleEn: 'Genuine Guest Reviews — Cẩm Cù House',
-      seoDescVi: '100% Đề xuất từ khách ghé thăm Cẩm Cù House. Đọc cảm nhận chân thực về không gian suối và hương vị cà phê muối.',
-      seoDescEn: '100% Recommended by genuine guests visiting Cẩm Cù House beside the stream.',
+      seoDescVi: 'Cảm nhận thực tế từ thực khách ghé thăm Cẩm Cù House về không gian suối tự nhiên và thức uống thảo mộc.',
+      seoDescEn: 'Authentic guest reviews about Cẩm Cù House streamside sanctuary and herbal beverages.',
       sections: [
         {
           id: 'intro',
@@ -585,7 +585,7 @@ export async function seedDatabase() {
           dataVi: {
             eyebrow: 'CẢM NHẬN & ĐÁNH GIÁ THỰC TẾ',
             title: 'Những Lời Gửi Gắm Bên Dòng Suối',
-            subtitle: '100% Đề xuất từ những vị khách quý ghé thăm Cẩm Cù House',
+            subtitle: 'Cảm nhận chân thực từ những vị khách ghé thăm Cẩm Cù House',
             intro: 'Mỗi tách cà phê, mỗi buổi chiều ngồi nghe tiếng suối là một kỷ niệm đẹp. Chúng tôi trân trọng từng chia sẻ và góp ý chân tình của bạn.',
           },
           dataEn: {
@@ -1410,33 +1410,15 @@ export async function seedDatabase() {
     });
   }
 
-  // 11. CustomerReview (6 genuine reviews)
-  console.log('11. Seeding CustomerReview (6 real Google Maps reviews)...');
-  const backupReviews = backupData.reviews || [];
-  for (const r of backupReviews) {
-    await prisma.customerReview.upsert({
-      where: { id: r.id },
-      update: {
-        authorName: r.author,
-        rating: r.rating || 5,
-        contentVi: r.textVi || '',
-        contentEn: r.textEn || undefined,
-        status: ReviewStatus.APPROVED,
-        isFeatured: true,
-        visitDate: r.publishedTimeVi || undefined,
+  // 11. Cleanup legacy sample reviews so only real user-submitted reviews appear
+  console.log('11. Cleaning up legacy sample reviews (real user reviews only)...');
+  await prisma.customerReview
+    .deleteMany({
+      where: {
+        id: { in: ['rev-1', 'rev-2', 'rev-3', 'rev-4', 'rev-5', 'rev-6'] },
       },
-      create: {
-        id: r.id,
-        authorName: r.author,
-        rating: r.rating || 5,
-        contentVi: r.textVi || '',
-        contentEn: r.textEn || undefined,
-        status: ReviewStatus.APPROVED,
-        isFeatured: true,
-        visitDate: r.publishedTimeVi || undefined,
-      },
-    });
-  }
+    })
+    .catch(() => {});
 
   // 12. AdminUser (SUPER_ADMIN)
   console.log('12. Seeding AdminUser...');
